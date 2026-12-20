@@ -24,7 +24,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-18 : Le DPS ne sert plus qu'aux taps
 - [x] PC-19 : Évolutions
 - [x] PC-20 : Interface de style jeu sur console portable (inspiration entre la 4ème et la 6ème génération de pokémon)
-- [ ] PC-21 : Boîtes moins claires
+- [x] PC-21 : Boîtes moins claires
 - [ ] PC-22 : Animations du combat
 
 ## Décisions validées
@@ -44,7 +44,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Combat :** l'adversaire ne prend des dégâts que des taps, donc seulement sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
 - **Starter :** une nouvelle partie commence par le choix de Bulbizarre, Salamèche ou Carapuce, capturé comme un autre Pokémon. Le choix s'affiche tant que rien n'est capturé, sans champ dans la sauvegarde.
 - **Évolutions :** depuis la fiche, une évolution dépense 3 exemplaires normaux de la forme de base et donne un exemplaire normal de l'évolution, capturée comme un autre Pokémon. La forme de base garde toujours un exemplaire, et les shiny ne sont jamais dépensés. L'évolution n'est possible que si la zone de la forme évoluée est ouverte. Pour une branche (Évoli), le joueur choisit. La sauvegarde ne change pas.
-- **Interface :** boîtes claires à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Police Fredoka (SIL OFL 1.1), stockée en local.
+- **Interface :** boîtes gris chaud clair à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Boutons un peu plus clairs que leur boîte. Police Fredoka (SIL OFL 1.1), stockée en local.
 
 **Hors MVP :** gains hors ligne, sons.
 
@@ -547,7 +547,7 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 
 ## PC-22 : Animations du combat
 
-**Dépend de :** PC-20
+**Dépend de :** PC-21
 
 **Objectif :** rendre le combat plus vivant, sans changer les règles ni le rythme.
 

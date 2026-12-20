@@ -10,20 +10,20 @@
 :root {
   --color-bg: #1d2540;
   --color-on-bg: #f4f6fb;
-  --color-box: #f8f4e6;
+  --color-box: #d5cfc4;
   /* Inner line of the boxes, separators and tracks of the progress bars */
-  --color-box-line: #ddd5bb;
+  --color-box-line: #b9b1a2;
   --color-border: #26304f;
   --color-text: #26304f;
-  --color-muted: #6b6f82;
-  --color-button: #ffffff;
+  --color-muted: #505565;
+  --color-button: #e5e0d7;
   --color-main: #2f8a4a;
-  --color-selected: #ffe7a0;
-  --color-team: #d3eed6;
+  --color-selected: #e8d394;
+  --color-team: #bcd4bb;
   --color-accent: #f2b632;
-  --color-money: #8a5d00;
-  --color-good: #2a7a3d;
-  --color-bad: #c0392b;
+  --color-money: #6e4a00;
+  --color-good: #1f6331;
+  --color-bad: #a52a1f;
   --color-hp-track: #3a4466;
   --color-hp-high: #45c463;
   --color-hp-medium: #f2b632;
