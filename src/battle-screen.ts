@@ -1,14 +1,17 @@
 // Display of the fight. The rules are in combat.ts and game.ts.
 import type { Combat } from "./combat.ts";
+import { createElement, formatMoney } from "./dom.ts";
+import type { CombatResult } from "./progress.ts";
 import type { WildPokemon } from "./types.ts";
 
 export interface BattleScreen {
   showCombat(combat: Combat, sprite: HTMLImageElement): void;
   updateHp(combat: Combat): void;
   updateDps(dps: number): void;
+  updateMoney(money: number): void;
   /** Coordinates are relative to the battle area. */
   showHit(damage: number, x: number, y: number): void;
-  showDefeat(): void;
+  showResult(result: CombatResult): void;
 }
 
 /** Starts loading the image at once, before it is added to the page. */
@@ -24,17 +27,6 @@ export function loadSprite(wild: WildPokemon): HTMLImageElement {
   return sprite;
 }
 
-function createElement<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className: string,
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.append(...children);
-  return element;
-}
-
 export function createBattleScreen(
   parent: HTMLElement,
   onTap: (x: number, y: number) => void,
@@ -44,15 +36,17 @@ export function createBattleScreen(
   const hpText = createElement("p", "hp-text");
   const placeholder = createElement("span", "sprite-placeholder", "?");
   const spriteBox = createElement("div", "sprite", placeholder);
+  const resultText = createElement("p", "result");
+  const moneyText = createElement("p", "money");
   const dpsText = createElement("p", "team-dps");
+  const status = createElement("header", "status", moneyText, dpsText);
   const area = createElement(
     "main",
     "battle",
     name,
     createElement("div", "hp-bar", hpFill),
     hpText,
-    spriteBox,
-    dpsText,
+    createElement("div", "stage", spriteBox, resultText),
   );
 
   // Each finger sends its own pointerdown, unlike click.
@@ -63,7 +57,7 @@ export function createBattleScreen(
   });
   // Long press on a phone
   area.addEventListener("contextmenu", (event) => event.preventDefault());
-  parent.replaceChildren(area);
+  parent.append(status, area);
 
   function updateHp({ hp, wild }: Combat): void {
     hpFill.style.transform = `scaleX(${hp / wild.maxHp})`;
@@ -78,6 +72,7 @@ export function createBattleScreen(
       const { pokemon, shiny } = combat.wild;
       name.textContent = shiny ? `${pokemon.name} ✨` : pokemon.name;
       updateHp(combat);
+      resultText.textContent = "";
       // The CSS expects the image right before the placeholder.
       spriteBox.replaceChildren(sprite, placeholder);
       for (const animation of spriteBox.getAnimations()) animation.cancel();
@@ -87,6 +82,10 @@ export function createBattleScreen(
     updateDps(dps) {
       const value = dps.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
       dpsText.textContent = `Équipe : ${value} DPS`;
+    },
+
+    updateMoney(money) {
+      moneyText.textContent = formatMoney(money);
     },
 
     showHit(damage, x, y) {
@@ -106,7 +105,10 @@ export function createBattleScreen(
       animation.onfinish = () => label.remove();
     },
 
-    showDefeat() {
+    showResult({ captured, reward }) {
+      const outcome = captured ? "Capturé !" : "Il s'est enfui…";
+      resultText.textContent = `${outcome}\n+${formatMoney(reward)}`;
+      resultText.classList.toggle("is-captured", captured);
       // Stays hidden until showCombat cancels the animation.
       spriteBox.animate(
         { opacity: [1, 0], transform: ["none", "translateY(30%) scale(0.6)"] },
