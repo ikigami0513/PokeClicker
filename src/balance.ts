@@ -1,7 +1,16 @@
+import type { BiomeId } from "./biomes.ts";
 import type { Ball, PaidBall } from "./types.ts";
 
-// Difficulty: 1 for a new game, then grows with each new species caught.
-export const DIFFICULTY_PER_SPECIES = 0.5;
+/** Multiplies the HP, and therefore the rewards, and the price of the balls */
+export const BIOME_DIFFICULTIES: Record<BiomeId, number> = {
+  meadow: 2,
+  forest: 15,
+  shore: 30,
+  city: 45,
+  cave: 60,
+  mountain: 80,
+  sea: 100,
+};
 
 // Fight
 /** Time between a knockout and the next fight */
@@ -11,7 +20,7 @@ export const MAX_FRAME_SECONDS = 0.25;
 
 // Wild Pokémon
 export const HP_PER_BASE_HP = 0.5;
-/** Share of encounters reserved for Pokémon not caught yet */
+/** Share of encounters reserved for the Pokémon of the biome not caught yet */
 export const MISSING_ENCOUNTER_RATE = 0.5;
 export const SHINY_RATE = 1 / 100;
 
@@ -38,7 +47,7 @@ export const BALL_MULTIPLIERS: Record<Ball, number> = {
   superBall: 1.5,
   hyperBall: 2,
 };
-/** Multiplied by the difficulty */
+/** Multiplied by the difficulty of the biome */
 export const BALL_BASE_PRICES: Record<PaidBall, number> = {
   superBall: 15,
   hyperBall: 30,

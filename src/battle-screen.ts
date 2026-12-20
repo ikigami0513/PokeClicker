@@ -1,4 +1,5 @@
 // Display of the fight. The rules are in combat.ts and game.ts.
+import { BIOME_NAMES } from "./biomes.ts";
 import type { Combat } from "./combat.ts";
 import { createElement, formatMoney, getSpriteUrl } from "./dom.ts";
 import type { CombatResult } from "./progress.ts";
@@ -29,6 +30,7 @@ export function createBattleScreen(
   parent: HTMLElement,
   onTap: (x: number, y: number) => void,
 ): BattleScreen {
+  const biomeName = createElement("p", "biome-name");
   const name = createElement("h1", "pokemon-name");
   const hpFill = createElement("div", "hp-fill");
   const hpText = createElement("p", "hp-text");
@@ -38,6 +40,7 @@ export function createBattleScreen(
   const area = createElement(
     "main",
     "battle",
+    biomeName,
     name,
     createElement("div", "hp-bar", hpFill),
     hpText,
@@ -65,6 +68,7 @@ export function createBattleScreen(
 
     showCombat(combat, sprite) {
       const { pokemon, shiny } = combat.wild;
+      biomeName.textContent = BIOME_NAMES[pokemon.biome];
       name.textContent = shiny ? `${pokemon.name} ✨` : pokemon.name;
       updateHp(combat);
       resultText.textContent = "";

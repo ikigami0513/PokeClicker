@@ -5,7 +5,7 @@ import {
   getCaptureChance,
   getClickDamage,
   getClickUpgradeCost,
-  getDifficulty,
+  getCurrentBiome,
   getMaxHp,
   getPokedexProgress,
   getReward,
@@ -16,10 +16,27 @@ import {
 import type { Random } from "../src/game.ts";
 import type { Pokemon } from "../src/types.ts";
 
-const common: Pokemon = { id: 1, name: "Common", hp: 40, attack: 100, captureRate: 255 };
-const medium: Pokemon = { id: 2, name: "Medium", hp: 60, attack: 50, captureRate: 51 };
-const legendary: Pokemon = { id: 3, name: "Legendary", hp: 106, attack: 154, captureRate: 3 };
+const common: Pokemon = {
+  id: 1,
+  name: "Common",
+  hp: 40,
+  attack: 100,
+  captureRate: 255,
+  biome: "meadow",
+  legendary: false,
+};
+const medium: Pokemon = { ...common, id: 2, name: "Medium", hp: 60, attack: 50, captureRate: 51 };
+const legendary: Pokemon = {
+  id: 3,
+  name: "Legendary",
+  hp: 106,
+  attack: 154,
+  captureRate: 3,
+  biome: "sea",
+  legendary: true,
+};
 const pokedex = [common, medium, legendary];
+const caught = { normal: 1, shiny: 0 };
 
 /** Returns the given values in order, and fails if more are requested. */
 function sequence(...values: number[]): Random {
@@ -34,11 +51,15 @@ function assertClose(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} should be close to ${expected}`);
 }
 
-test("difficulty grows with species, not with copies", () => {
-  assert.equal(getDifficulty({}), 1);
-  assert.equal(getDifficulty({ 1: { normal: 9, shiny: 2 } }), 1.5);
-  assert.equal(getDifficulty({ 1: { normal: 1, shiny: 0 }, 2: { normal: 0, shiny: 1 } }), 2);
-  assert.equal(getDifficulty({ 1: { normal: 0, shiny: 0 } }), 1);
+test("the current biome is the first one with a missing Pokémon", () => {
+  assert.equal(getCurrentBiome(pokedex, {}), "meadow");
+  assert.equal(getCurrentBiome(pokedex, { 1: caught, 3: caught }), "meadow");
+  assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: { normal: 0, shiny: 0 } }), "meadow");
+  assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: { normal: 0, shiny: 1 } }), "sea");
+});
+
+test("a complete collection stays in the last biome", () => {
+  assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: caught, 3: caught }), "sea");
 });
 
 test("progress counts species and ignores Pokémon outside the Pokédex", () => {
@@ -52,9 +73,9 @@ test("progress counts species and ignores Pokémon outside the Pokédex", () => 
   assert.deepEqual(getPokedexProgress(pokedex, collection), { caught: 2, shiny: 1, total: 3 });
 });
 
-test("HP and rewards grow with the difficulty", () => {
-  assert.equal(getMaxHp(common, 1), 20);
-  assert.equal(getMaxHp(common, 1.5), 30);
+test("HP and rewards grow with the difficulty of the biome", () => {
+  assert.equal(getMaxHp(common), 40);
+  assert.equal(getMaxHp({ ...common, biome: "forest" }), 300);
   assert.equal(getReward(20), 4);
   assert.equal(getReward(1), 1);
 });
@@ -77,9 +98,9 @@ test("copies and shinies strengthen the team", () => {
   );
 });
 
-test("ball prices follow the difficulty", () => {
-  assert.equal(getBallPrice("superBall", 1), 15);
-  assert.equal(getBallPrice("hyperBall", 2), 60);
+test("ball prices follow the difficulty of the biome", () => {
+  assert.equal(getBallPrice("superBall", "meadow"), 30);
+  assert.equal(getBallPrice("hyperBall", "forest"), 450);
 });
 
 test("capture chance has a minimum and a maximum", () => {
@@ -97,19 +118,23 @@ test("capture succeeds only below the chance", () => {
 });
 
 // Random calls: missing or not, then index, then shiny.
-test("half of the encounters are reserved for missing Pokémon", () => {
-  const collection = { 1: { normal: 1, shiny: 0 } };
-  assert.equal(pickWildPokemon(pokedex, collection, sequence(0.49, 0, 0.5)).pokemon, medium);
-  assert.equal(pickWildPokemon(pokedex, collection, sequence(0.5, 0, 0.5)).pokemon, common);
+test("half of the encounters are reserved for the missing Pokémon of the biome", () => {
+  const collection = { 1: caught };
+  const pick = (...values: number[]): Pokemon =>
+    pickWildPokemon(pokedex, "meadow", collection, sequence(...values)).pokemon;
+  // Index 0.99 is the last candidate: never the legendary, missing but in another biome.
+  assert.equal(pick(0.49, 0, 0.5), medium);
+  assert.equal(pick(0.49, 0.99, 0.5), medium);
+  assert.equal(pick(0.5, 0, 0.5), common);
+  assert.equal(pick(0.5, 0.99, 0.5), medium);
 });
 
-test("a complete collection still gives encounters", () => {
-  const count = { normal: 1, shiny: 0 };
-  const wild = pickWildPokemon(pokedex, { 1: count, 2: count, 3: count }, sequence(0.99, 0.5));
-  assert.deepEqual(wild, { pokemon: legendary, shiny: false, maxHp: 133 });
+test("a complete biome still gives encounters", () => {
+  const wild = pickWildPokemon(pokedex, "sea", { 3: caught }, sequence(0.99, 0.5));
+  assert.deepEqual(wild, { pokemon: legendary, shiny: false, maxHp: 5300 });
 });
 
 test("one encounter out of 100 is shiny", () => {
-  assert.equal(pickWildPokemon(pokedex, {}, sequence(0, 0, 0.009)).shiny, true);
-  assert.equal(pickWildPokemon(pokedex, {}, sequence(0, 0, 0.01)).shiny, false);
+  assert.equal(pickWildPokemon(pokedex, "meadow", {}, sequence(0, 0, 0.009)).shiny, true);
+  assert.equal(pickWildPokemon(pokedex, "meadow", {}, sequence(0, 0, 0.01)).shiny, false);
 });

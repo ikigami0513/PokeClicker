@@ -5,7 +5,15 @@ import { dealDamage, getPassiveDamage, isOver, startCombat } from "../src/combat
 import type { WildPokemon } from "../src/types.ts";
 
 const wild: WildPokemon = {
-  pokemon: { id: 1, name: "Test", hp: 20, attack: 50, captureRate: 45 },
+  pokemon: {
+    id: 1,
+    name: "Test",
+    hp: 20,
+    attack: 50,
+    captureRate: 45,
+    biome: "meadow",
+    legendary: false,
+  },
   shiny: false,
   maxHp: 10,
 };

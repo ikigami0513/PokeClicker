@@ -3,10 +3,10 @@ import {
   BALL_BASE_PRICES,
   BALL_MULTIPLIERS,
   BASE_CLICK_DAMAGE,
+  BIOME_DIFFICULTIES,
   CLICK_DAMAGE_PER_LEVEL,
   CLICK_UPGRADE_BASE_COST,
   CLICK_UPGRADE_COST_GROWTH,
-  DIFFICULTY_PER_SPECIES,
   DPS_PER_ATTACK,
   HP_PER_BASE_HP,
   MAX_CAPTURE_RATE,
@@ -16,6 +16,8 @@ import {
   SHINY_COPIES,
   SHINY_RATE,
 } from "./balance.ts";
+import { BIOME_IDS } from "./biomes.ts";
+import type { BiomeId } from "./biomes.ts";
 import type {
   Ball,
   Collection,
@@ -53,13 +55,16 @@ export function getPokedexProgress(
   };
 }
 
-export function getDifficulty(collection: Collection): number {
-  const species = Object.keys(collection).filter((id) => isCaught(collection, Number(id)));
-  return 1 + species.length * DIFFICULTY_PER_SPECIES;
+/** First biome with a missing Pokémon, or the last biome once everything is caught */
+export function getCurrentBiome(pokedex: readonly Pokemon[], collection: Collection): BiomeId {
+  const incomplete = BIOME_IDS.find((biome) =>
+    pokedex.some((pokemon) => pokemon.biome === biome && !isCaught(collection, pokemon.id)),
+  );
+  return incomplete ?? BIOME_IDS[BIOME_IDS.length - 1];
 }
 
-export function getMaxHp(pokemon: Pokemon, difficulty: number): number {
-  return Math.ceil(pokemon.hp * HP_PER_BASE_HP * difficulty);
+export function getMaxHp(pokemon: Pokemon): number {
+  return Math.ceil(pokemon.hp * HP_PER_BASE_HP * BIOME_DIFFICULTIES[pokemon.biome]);
 }
 
 export function getReward(maxHp: number): number {
@@ -87,8 +92,8 @@ export function getTeamDps(pokedex: readonly Pokemon[], collection: Collection):
   return dps;
 }
 
-export function getBallPrice(ball: PaidBall, difficulty: number): number {
-  return Math.ceil(BALL_BASE_PRICES[ball] * difficulty);
+export function getBallPrice(ball: PaidBall, biome: BiomeId): number {
+  return Math.ceil(BALL_BASE_PRICES[ball] * BIOME_DIFFICULTIES[biome]);
 }
 
 /** Probability from 0 to 1 */
@@ -105,18 +110,21 @@ export function rollCapture(
   return random() < getCaptureChance(pokemon, ball);
 }
 
+/** Picks a Pokémon living in the given biome. */
 export function pickWildPokemon(
   pokedex: readonly Pokemon[],
+  biome: BiomeId,
   collection: Collection,
   random: Random = Math.random,
 ): WildPokemon {
-  const missing = pokedex.filter((pokemon) => !isCaught(collection, pokemon.id));
+  const inhabitants = pokedex.filter((pokemon) => pokemon.biome === biome);
+  const missing = inhabitants.filter((pokemon) => !isCaught(collection, pokemon.id));
   const pickMissing = missing.length > 0 && random() < MISSING_ENCOUNTER_RATE;
-  const candidates = pickMissing ? missing : pokedex;
+  const candidates = pickMissing ? missing : inhabitants;
   const pokemon = candidates[Math.floor(random() * candidates.length)];
   return {
     pokemon,
     shiny: random() < SHINY_RATE,
-    maxHp: getMaxHp(pokemon, getDifficulty(collection)),
+    maxHp: getMaxHp(pokemon),
   };
 }

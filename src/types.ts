@@ -1,3 +1,5 @@
+import type { BiomeId } from "./biomes.ts";
+
 export interface Pokemon {
   id: number;
   /** French name */
@@ -8,6 +10,9 @@ export interface Pokemon {
   attack: number;
   /** From 1 (hardest) to 255 (easiest) */
   captureRate: number;
+  biome: BiomeId;
+  /** Legendary or mythical */
+  legendary: boolean;
 }
 
 export interface WildPokemon {

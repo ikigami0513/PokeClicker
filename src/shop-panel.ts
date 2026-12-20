@@ -7,7 +7,7 @@ import type { ShopItem } from "./progress.ts";
 import type { Ball, Pokemon, SaveData } from "./types.ts";
 
 export interface ShopPanel {
-  /** The capture chances are those of the given Pokémon. */
+  /** The capture chances are those of the given Pokémon, and the prices those of its biome. */
   update(save: SaveData, pokemon: Pokemon, selectedBall: Ball): void;
 }
 
@@ -67,7 +67,7 @@ export function createShopPanel(
         button.ariaPressed = String(ball === selectedBall);
       }
       for (const { item, detail, button } of shopButtons) {
-        const price = getPrice(save, item);
+        const price = getPrice(save, item, pokemon.biome);
         detail.textContent = formatMoney(price);
         button.disabled = save.money < price;
       }

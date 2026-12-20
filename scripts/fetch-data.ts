@@ -3,6 +3,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import type { BiomeId } from "../src/biomes.ts";
 import type { Pokemon } from "../src/types.ts";
 
 const DEFAULT_LIMIT = 151;
@@ -23,6 +24,26 @@ function parseLimit(arg: string | undefined): number {
   }
   return Number(arg);
 }
+
+/** Used before the habitat: PokéAPI gives legendary Pokémon the habitat "rare". */
+const MANUAL_BIOMES: Partial<Record<number, BiomeId>> = {
+  144: "sea", // Artikodin
+  145: "city", // Électhor
+  146: "mountain", // Sulfura
+  150: "cave", // Mewtwo
+  151: "forest", // Mew
+};
+
+const HABITAT_BIOMES: Partial<Record<string, BiomeId>> = {
+  grassland: "meadow",
+  forest: "forest",
+  "waters-edge": "shore",
+  urban: "city",
+  cave: "cave",
+  "rough-terrain": "cave",
+  mountain: "mountain",
+  sea: "sea",
+};
 
 /** Downloads a resource completely. Any failure mentions the URL. */
 async function download(url: string): Promise<Buffer> {
@@ -77,6 +98,20 @@ function requireText(value: unknown, label: string): string {
   return value;
 }
 
+function requireBoolean(value: unknown, label: string): boolean {
+  if (typeof value !== "boolean") throw new Error(`Missing ${label}`);
+  return value;
+}
+
+function getBiome(id: number, species: unknown): BiomeId {
+  const manualBiome = MANUAL_BIOMES[id];
+  if (manualBiome !== undefined) return manualBiome;
+  const habitat = getProperty(getProperty(species, "habitat"), "name");
+  const biome = typeof habitat === "string" ? HABITAT_BIOMES[habitat] : undefined;
+  if (biome === undefined) throw new Error(`No biome for Pokémon ${id} (habitat: ${habitat})`);
+  return biome;
+}
+
 async function fetchPokemon(id: number): Promise<Pokemon> {
   const pokemon = await fetchJson(`${API_URL}/pokemon/${id}`);
   const species = await fetchJson(`${API_URL}/pokemon-species/${id}`);
@@ -87,6 +122,8 @@ async function fetchPokemon(id: number): Promise<Pokemon> {
       getProperty(findByResourceName(stats, "stat", name), "base_stat"),
       `${name} stat for Pokémon ${id}`,
     );
+  const speciesFlag = (key: string): boolean =>
+    requireBoolean(getProperty(species, key), `${key} for Pokémon ${id}`);
   const frenchName = findByResourceName(getProperty(species, "names"), "language", "fr");
 
   return {
@@ -98,6 +135,8 @@ async function fetchPokemon(id: number): Promise<Pokemon> {
       getProperty(species, "capture_rate"),
       `capture rate for Pokémon ${id}`,
     ),
+    biome: getBiome(id, species),
+    legendary: speciesFlag("is_legendary") || speciesFlag("is_mythical"),
   };
 }
 

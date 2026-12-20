@@ -92,6 +92,12 @@ body {
   cursor: pointer;
 }
 
+.biome-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #b4bacb;
+}
+
 .pokemon-name {
   font-size: 1.75rem;
   text-align: center;

@@ -2,15 +2,21 @@ import "./style.css";
 import { NEXT_FIGHT_DELAY_MS } from "./balance.ts";
 import { createBattleScreen, loadSprite } from "./battle-screen.ts";
 import { dealDamage, getPassiveDamage, isOver, startCombat } from "./combat.ts";
-import pokedex from "./data/pokemon.json";
 import { createElement } from "./dom.ts";
-import { getClickDamage, getPokedexProgress, getTeamDps, pickWildPokemon } from "./game.ts";
+import {
+  getClickDamage,
+  getCurrentBiome,
+  getPokedexProgress,
+  getTeamDps,
+  pickWildPokemon,
+} from "./game.ts";
+import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
 import { buy, finishCombat, getUsableBall } from "./progress.ts";
 import { SAVE_KEY, loadGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
 import { POKEDEX_HASH, createStatusBar } from "./status-bar.ts";
-import type { Ball } from "./types.ts";
+import type { Ball, WildPokemon } from "./types.ts";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (app === null) throw new Error("Missing #app element");
@@ -18,7 +24,7 @@ if (app === null) throw new Error("Missing #app element");
 const save = loadGame();
 let teamDps = getTeamDps(pokedex, save.collection);
 let selectedBall: Ball = "pokeBall";
-let combat = startCombat(pickWildPokemon(pokedex, save.collection));
+let combat = startCombat(pickNextWild());
 
 const statusBar = createStatusBar(app);
 const battleView = createElement("div", "view");
@@ -41,13 +47,19 @@ const shopPanel = createShopPanel(
     updateProgress();
   },
   (item) => {
-    if (!buy(save, item)) return;
+    if (!buy(save, item, combat.wild.pokemon.biome)) return;
     saveGame(save);
     updateProgress();
   },
 );
 
 const pokedexScreen = createPokedexScreen(pokedexView, pokedex, save.collection);
+
+/** The biome changes by itself when its last missing Pokémon is caught. */
+function pickNextWild(): WildPokemon {
+  const biome = getCurrentBiome(pokedex, save.collection);
+  return pickWildPokemon(pokedex, biome, save.collection);
+}
 
 /** The open view is kept in the address, for reloads and for the back button. */
 function showCurrentView(): void {
@@ -81,7 +93,7 @@ function endCombat(): void {
   updateProgress();
 
   // Picked now so that the image loads during the delay. The fight never waits for it.
-  const wild = pickWildPokemon(pokedex, save.collection);
+  const wild = pickNextWild();
   const sprite = loadSprite(wild);
   setTimeout(() => {
     combat = startCombat(wild);

@@ -10,7 +10,10 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-4 : Capture et boutique
 - [x] PC-5 : Pokédex
 - [x] PC-6 : Finitions PWA
-- [ ] PC-7 : Passage à 1 025 Pokémon
+- [x] PC-7 : Biomes
+- [ ] PC-8 : Runs
+- [ ] PC-9 : Menu-monde, déblocage et équilibrage
+- [ ] PC-10 : 1 025 Pokémon et régions
 
 ## Décisions validées
 
@@ -20,9 +23,13 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Équipe :** tous les Pokémon capturés contribuent au DPS, et les doublons le renforcent. Pas d'écran de gestion d'équipe.
 - **Échec de capture :** le Pokémon fuit, mais le joueur gagne quand même les Pokédollars.
 - **Balls :** Poké Ball gratuite et illimitée, Super Ball et Hyper Ball payantes.
-- **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste.
+- **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste. À partir de PC-7, ce biais s'applique dans le biome.
+- **Biomes :** Kanto est découpé en 7 biomes. Les autres régions arrivent avec PC-10.
+- **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié.
+- **Runs :** 10 Pokémon dont un boss final, sans défaite possible.
+- **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
 
-**Hors MVP :** évolutions, types et faiblesses, zones, gains hors ligne, sons.
+**Hors MVP :** évolutions, types et faiblesses, gains hors ligne, sons.
 
 ---
 
@@ -156,14 +163,98 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Un sprite indisponible hors ligne ne bloque pas la partie.
 - `npm run build` passe.
 
-## PC-7 : Passage à 1 025 Pokémon
+## PC-7 : Biomes
 
 **Dépend de :** PC-6
 
-**Objectif :** proposer la collection complète.
+**Objectif :** répartir les 151 Pokémon dans des biomes de difficulté croissante.
+
+| Ordre | Biome | Habitats PokéAPI | Espèces | Légendaire ou fabuleux | Difficulté |
+|---|---|---|---|---|---|
+| 1 | Prairie | `grassland` | 35 | – | 2 |
+| 2 | Forêt | `forest` | 22 | Mew | 15 |
+| 3 | Rivages | `waters-edge` | 19 | – | 30 |
+| 4 | Ville | `urban` | 23 | Électhor | 45 |
+| 5 | Grottes | `cave`, `rough-terrain` | 17 | Mewtwo | 60 |
+| 6 | Montagne | `mountain` | 19 | Sulfura | 80 |
+| 7 | Mer | `sea` | 16 | Artikodin | 100 |
+
+**À faire**
+- Ajouter le biome et l'indicateur légendaire (fabuleux compris) aux données générées. Le biome vient d'une courte table manuelle, sinon de l'habitat PokéAPI.
+- Calculer les PV selon la difficulté du biome, et non plus selon le nombre d'espèces capturées.
+- Tirer les Pokémon sauvages dans le biome, avec le biais vers les manquants de ce biome.
+- Choisir automatiquement le premier biome incomplet, en attendant le menu-monde. Une fois tout capturé, rester dans le dernier.
+- Afficher le nom du biome pendant le combat.
+- Calculer le prix des Balls selon la difficulté du biome en cours.
+
+**Critères d'acceptation**
+- Chacun des 151 Pokémon appartient à un seul biome, et la répartition correspond au tableau.
+- Un Pokémon sans biome fait échouer le script clairement.
+- Les 151 Pokémon restent accessibles sans menu-monde.
+- Une sauvegarde existante reste valide, sans changement de format.
+- `npm test` et `npm run build` passent.
+
+## PC-8 : Runs
+
+**Dépend de :** PC-7
+
+**Objectif :** jouer par runs de 10 Pokémon, terminés par un boss et un bilan.
+
+**À faire**
+- Enchaîner 9 Pokémon du biome, puis un boss avec plus de PV et une meilleure récompense.
+- Réserver les légendaires au rôle de boss. Un légendaire manquant est toujours le boss de son biome.
+- Afficher l'avancement du run.
+- Afficher un bilan (captures, argent gagné) avec un bouton « Relancer ».
+- Arrêter le DPS passif pendant le bilan.
+
+**À trancher**
+- Choix du boss quand le biome n'a pas de légendaire, ou qu'il est déjà capturé.
+- PV et récompense du boss.
+
+**Décision**
+- Un run interrompu par un rechargement est perdu. Les captures et l'argent sont conservés, car ils sont sauvegardés à chaque K.-O.
+
+**Critères d'acceptation**
+- Un run compte exactement 10 Pokémon, dont le boss en dernier.
+- Le biome ne change pas pendant un run.
+- Le bilan correspond aux gains du run.
+- Aucun combat ne démarre tant que le run suivant n'est pas lancé, même pendant la consultation du Pokédex.
+- `npm test` et `npm run build` passent.
+
+## PC-9 : Menu-monde, déblocage et équilibrage
+
+**Dépend de :** PC-8
+
+**Objectif :** choisir son biome et débloquer les suivants.
+
+**À faire**
+- Créer le menu-monde : liste des biomes avec progression, verrou et condition d'ouverture.
+- Ouvrir un biome quand 60 % des espèces du précédent sont capturées, sans compter les légendaires.
+- Remplacer le choix automatique du biome par celui du joueur.
+- Calculer le prix des Balls selon le biome débloqué le plus avancé, pour qu'il ne baisse pas en revenant en arrière.
+- Régler les difficultés, le boss et le seuil de déblocage, avec les runs inclus.
+
+**À trancher**
+- Quitter un run en cours pour changer de biome.
+- Biome sélectionné après un rechargement.
+
+**Critères d'acceptation**
+- Un biome verrouillé ne peut pas être lancé, et sa condition d'ouverture est visible.
+- Le déblocage est calculé depuis la collection, sans changer le format de la sauvegarde.
+- Une sauvegarde existante retrouve les biomes correspondant à sa collection.
+- Le menu-monde tient sur un téléphone en portrait.
+- `npm test` et `npm run build` passent.
+
+## PC-10 : 1 025 Pokémon et régions
+
+**Dépend de :** PC-9
+
+**Objectif :** proposer la collection complète, région par région.
 
 **À faire**
 - Relancer le script avec une limite de 1 025.
+- Ajouter les régions et leurs biomes au menu-monde.
+- Déduire le biome du type principal quand l'habitat manque (absent après le n° 386), puis corriger la répartition avec la table manuelle.
 - Traiter les noms ou sprites manquants dans PokéAPI.
 - Réduire les images : environ 271 Mo, trop pour tout mettre en cache à l'installation.
 - Contrôler le poids du build et la fluidité du Pokédex.
@@ -171,6 +262,7 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 
 **Critères d'acceptation**
 - Les 1 025 Pokémon ont un nom français et un sprite normal. Les shiny absents ont une solution de repli.
+- Chaque Pokémon appartient à un biome, et aucun biome n'est vide ou presque.
 - Une sauvegarde commencée avec 151 Pokémon reste valide.
 - Le Pokédex défile sans saccade sur téléphone.
 - `npm run build` passe.

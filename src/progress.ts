@@ -1,12 +1,7 @@
 // Rules that change the save: end of a fight and purchases. Nothing here touches the DOM
 // or the storage.
-import {
-  getBallPrice,
-  getClickUpgradeCost,
-  getDifficulty,
-  getReward,
-  rollCapture,
-} from "./game.ts";
+import type { BiomeId } from "./biomes.ts";
+import { getBallPrice, getClickUpgradeCost, getReward, rollCapture } from "./game.ts";
 import type { Random } from "./game.ts";
 import type { Ball, BallStock, PaidBall, SaveData, WildPokemon } from "./types.ts";
 
@@ -44,14 +39,15 @@ export function finishCombat(
   return { captured, reward };
 }
 
-export function getPrice(save: SaveData, item: ShopItem): number {
+/** The price of the balls depends on the biome. */
+export function getPrice(save: SaveData, item: ShopItem, biome: BiomeId): number {
   if (item === "clickUpgrade") return getClickUpgradeCost(save.upgrades);
-  return getBallPrice(item, getDifficulty(save.collection));
+  return getBallPrice(item, biome);
 }
 
 /** Returns false, and changes nothing, if there is not enough money. */
-export function buy(save: SaveData, item: ShopItem): boolean {
-  const price = getPrice(save, item);
+export function buy(save: SaveData, item: ShopItem, biome: BiomeId): boolean {
+  const price = getPrice(save, item, biome);
   if (save.money < price) return false;
   save.money -= price;
   if (item === "clickUpgrade") save.upgrades.clickLevel++;
