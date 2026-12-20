@@ -3,6 +3,12 @@ import type { Ball, PaidBall } from "./types.ts";
 // Difficulty: 1 for a new game, then grows with each new species caught.
 export const DIFFICULTY_PER_SPECIES = 0.5;
 
+// Fight
+/** Time between a knockout and the next fight */
+export const NEXT_FIGHT_DELAY_MS = 1000;
+/** Longest time one frame can count for, so that a paused tab earns nothing */
+export const MAX_FRAME_SECONDS = 0.25;
+
 // Wild Pokémon
 export const HP_PER_BASE_HP = 0.5;
 /** Share of encounters reserved for Pokémon not caught yet */

@@ -28,3 +28,86 @@ body {
   display: flex;
   flex-direction: column;
 }
+
+/* Battle screen: the whole area can be tapped */
+.battle {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  overflow: hidden;
+  /* Every finger is a tap: no scroll, no pinch zoom */
+  touch-action: none;
+  cursor: pointer;
+}
+
+.pokemon-name {
+  font-size: 1.75rem;
+  text-align: center;
+}
+
+.hp-bar {
+  width: 100%;
+  max-width: 320px;
+  height: 16px;
+  border-radius: 8px;
+  background-color: #343846;
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
+  background-color: #4cc26a;
+  transform-origin: left;
+}
+
+.hp-text,
+.team-dps {
+  color: #b4bacb;
+  font-variant-numeric: tabular-nums;
+}
+
+.sprite {
+  position: relative;
+  width: min(80%, 45dvh);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.sprite-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  visibility: hidden;
+}
+
+.sprite-image.is-loaded {
+  visibility: visible;
+}
+
+.sprite-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 6rem;
+  color: #343846;
+}
+
+.sprite-image.is-loaded + .sprite-placeholder {
+  display: none;
+}
+
+.damage {
+  position: absolute;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ffd75e;
+  text-shadow: 0 1px 3px #000;
+  pointer-events: none;
+}

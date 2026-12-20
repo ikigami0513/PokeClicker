@@ -6,7 +6,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 
 - [x] PC-1 : Types et données
 - [x] PC-2 : Logique de jeu et sauvegarde
-- [ ] PC-3 : Écran de combat
+- [x] PC-3 : Écran de combat
 - [ ] PC-4 : Capture et boutique
 - [ ] PC-5 : Pokédex
 - [ ] PC-6 : Finitions PWA
