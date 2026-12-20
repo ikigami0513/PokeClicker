@@ -282,6 +282,11 @@ body {
   color: #1a1c24;
 }
 
+.summary-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* Ball choice and shop, outside the battle area so that buttons never attack */
 .panel {
   padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
@@ -785,12 +790,6 @@ body {
   gap: 8px;
 }
 
-.team-empty {
-  padding: 0 16px;
-  color: #b4bacb;
-  text-align: center;
-}
-
 .cell.is-empty {
   opacity: 0.45;
 }
@@ -804,6 +803,53 @@ body {
 /* Team full */
 .team-list .cell:disabled {
   opacity: 0.45;
+}
+
+/* Start of a new game: the starters side by side, in the middle of the screen */
+.starter-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  padding: 16px;
+}
+
+.starter-title {
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.starters {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  list-style: none;
+}
+
+.starter {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px 12px;
+  border: none;
+  border-radius: 8px;
+  background-color: #343846;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.starter-image {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.starter-name {
+  font-weight: 700;
 }
 
 /* Small phones: keep as much height as possible for the sprite */

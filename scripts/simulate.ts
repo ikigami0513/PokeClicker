@@ -1,7 +1,8 @@
 // Balancing simulation: time to catch every non-legendary Pokémon, with and without taps.
-// The player always fights with the best team for the zone, buys every click upgrade it can
-// afford and only uses Poké Balls. Usage: npm run simulate [-- <taps per second>]
-import { NEXT_FIGHT_DELAY_MS } from "../src/balance.ts";
+// Each game starts with a different starter. The player always fights with the best team for
+// the zone, buys every click upgrade it can afford and only uses Poké Balls.
+// Usage: npm run simulate [-- <taps per second>]
+import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "../src/balance.ts";
 import type { Zone } from "../src/biomes.ts";
 import {
   getBestTeam,
@@ -13,7 +14,7 @@ import {
 } from "../src/game.ts";
 import type { Random } from "../src/game.ts";
 import { pokedex } from "../src/pokedex.ts";
-import { buy, finishCombat } from "../src/progress.ts";
+import { buy, chooseStarter, finishCombat } from "../src/progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "../src/run.ts";
 import { createNewSave } from "../src/save.ts";
 import type { Collection } from "../src/types.ts";
@@ -57,12 +58,10 @@ function pickZone(collection: Collection): Zone {
   return (open.find(({ caught, total }) => caught < total) ?? furthest).zone;
 }
 
-/**
- * Returns the time in seconds. Without a team, nothing happens without taps: the player then
- * taps at the default rate until the first capture.
- */
-function simulate(tapsPerSecond: number, random: Random): number {
+/** Returns the time in seconds. */
+function simulate(tapsPerSecond: number, random: Random, starter: number): number {
   const save = createNewSave();
+  chooseStarter(save, starter);
   let seconds = 0;
   while (!isComplete(save.collection)) {
     const zone = pickZone(save.collection);
@@ -71,8 +70,7 @@ function simulate(tapsPerSecond: number, random: Random): number {
     while (!isRunOver(run)) {
       const wild = pickOpponent(run, pokedex, save.collection, random);
       const teamDps = getTeamDps(pokedex, save.collection, save.team, [wild.pokemon]);
-      const taps = save.team.length === 0 ? DEFAULT_TAPS_PER_SECOND : tapsPerSecond;
-      const dps = teamDps + taps * getClickDamage(save.upgrades, teamDps);
+      const dps = teamDps + tapsPerSecond * getClickDamage(save.upgrades, teamDps);
       seconds += wild.maxHp / dps + NEXT_FIGHT_DELAY_MS / 1000;
       recordCombat(run, wild, finishCombat(save, wild, "pokeBall", random));
       while (buy(save, "clickUpgrade", zone));
@@ -83,7 +81,10 @@ function simulate(tapsPerSecond: number, random: Random): number {
 }
 
 function getAverageHours(tapsPerSecond: number): number {
-  const total = SEEDS.reduce((sum, seed) => sum + simulate(tapsPerSecond, createRandom(seed)), 0);
+  const total = SEEDS.reduce((sum, seed, index) => {
+    const starter = STARTER_IDS[index % STARTER_IDS.length];
+    return sum + simulate(tapsPerSecond, createRandom(seed), starter);
+  }, 0);
   return total / SEEDS.length / 3600;
 }
 

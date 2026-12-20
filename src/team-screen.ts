@@ -82,11 +82,6 @@ export function createTeamScreen(
   const launchButton = createElement("button", "summary-button is-main", "Lancer le run");
   launchButton.type = "button";
   launchButton.addEventListener("click", () => onLaunch([...team]));
-  const emptyText = createElement(
-    "p",
-    "team-empty",
-    "Aucun Pokémon capturé pour l'instant : le run se lance sans équipe.",
-  );
   const grid = createElement("ul", "grid team-list");
   parent.append(
     createElement(
@@ -98,7 +93,6 @@ export function createTeamScreen(
       dpsText,
       createElement("div", "team-actions", bestButton, launchButton),
     ),
-    emptyText,
     grid,
   );
 
@@ -158,6 +152,8 @@ export function createTeamScreen(
     const neutralDps = getTeamDps(pokedex, collection, team);
     dpsText.textContent = `${team.length}/${TEAM_SIZE} · ${formatNumber(dps, 1)} DPS dans la zone`;
     markEffectiveness(dpsText, neutralDps === 0 ? 1 : dps / neutralDps);
+    // No run without a Pokémon
+    launchButton.disabled = team.length === 0;
     for (const [id, button] of cells) {
       const selected = team.includes(id);
       button.ariaPressed = String(selected);
@@ -172,7 +168,6 @@ export function createTeamScreen(
     grid.replaceChildren(
       ...Array.from(cells.values(), (button) => createElement("li", "grid-item", button)),
     );
-    emptyText.hidden = caught.length > 0;
   }
 
   return {

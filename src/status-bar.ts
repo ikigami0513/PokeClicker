@@ -17,7 +17,7 @@ export function parseDetailsHash(hash: string): number | null {
   return id === undefined ? null : Number(id);
 }
 
-export type View = "battle" | "details" | "pokedex" | "team" | "world";
+export type View = "battle" | "details" | "pokedex" | "starter" | "team" | "world";
 
 export interface StatusBar {
   updateMoney(money: number): void;
@@ -55,10 +55,12 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
     },
 
     showNavigation(view, hasBattle) {
+      // The starter must be chosen first.
+      const choosing = view === "starter";
       battleLink.hidden = view === "battle" || !hasBattle;
-      worldLink.hidden = view === "world";
+      worldLink.hidden = view === "world" || choosing;
       // The details have their own button to go back to the Pokédex.
-      pokedexLink.hidden = view === "pokedex" || view === "details";
+      pokedexLink.hidden = view === "pokedex" || view === "details" || choosing;
     },
   };
 }

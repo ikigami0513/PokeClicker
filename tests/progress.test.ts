@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Zone } from "../src/biomes.ts";
-import { buy, finishCombat, getPrice, getUsableBall } from "../src/progress.ts";
+import { getWorldProgress } from "../src/game.ts";
+import { pokedex } from "../src/pokedex.ts";
+import { buy, chooseStarter, finishCombat, getPrice, getUsableBall } from "../src/progress.ts";
 import { createNewSave } from "../src/save.ts";
 import type { WildPokemon } from "../src/types.ts";
 
@@ -111,4 +113,13 @@ test("only ball prices follow the zone", () => {
   assert.equal(getPrice(save, "superBall", forest), 225);
   assert.equal(getPrice(save, "clickUpgrade", meadow), 10);
   assert.equal(getPrice(save, "clickUpgrade", forest), 10);
+});
+
+test("the starter is caught like any other Pokémon", () => {
+  const save = createNewSave();
+  chooseStarter(save, 1);
+  assert.deepEqual(save.collection, { 1: { normal: 1, shiny: 0 } });
+  assert.deepEqual(save.team, [1]);
+  // Bulbizarre lives in the meadow, so it counts to open the forest.
+  assert.equal(getWorldProgress(pokedex, save.collection)[0].caught, 1);
 });

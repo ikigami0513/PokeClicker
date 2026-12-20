@@ -19,6 +19,10 @@ export const LAST_DIFFICULTY = 600;
 /** Share of the species of a zone to catch to open the next one, without the legendary ones */
 export const UNLOCK_RATE = 0.6;
 
+// Start
+/** Offered at the start of a new game: Bulbizarre, Salamèche and Carapuce */
+export const STARTER_IDS: readonly number[] = [1, 4, 7];
+
 // Fight
 /** Time between a knockout and the next fight */
 export const NEXT_FIGHT_DELAY_MS = 1000;

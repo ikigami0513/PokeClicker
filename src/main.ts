@@ -1,5 +1,5 @@
 import "./style.css";
-import { NEXT_FIGHT_DELAY_MS } from "./balance.ts";
+import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "./balance.ts";
 import { createBattleScreen, loadSprite } from "./battle-screen.ts";
 import { isSameZone } from "./biomes.ts";
 import type { RegionId, Zone } from "./biomes.ts";
@@ -8,15 +8,22 @@ import type { Combat } from "./combat.ts";
 import { createDetailsLoader } from "./details.ts";
 import { createDetailsScreen } from "./details-screen.ts";
 import { createElement, getDetailsUrl } from "./dom.ts";
-import { getClickDamage, getFurthestZone, getTeamDps, isCaught } from "./game.ts";
+import {
+  getClickDamage,
+  getFurthestZone,
+  getPokedexProgress,
+  getTeamDps,
+  isCaught,
+} from "./game.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
-import { buy, finishCombat, getUsableBall } from "./progress.ts";
+import { buy, chooseStarter, finishCombat, getUsableBall } from "./progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "./run.ts";
 import type { Run } from "./run.ts";
 import { createRunSummary } from "./run-summary.ts";
 import { SAVE_KEY, loadGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
+import { createStarterScreen } from "./starter-screen.ts";
 import {
   POKEDEX_HASH,
   TEAM_HASH,
@@ -61,11 +68,12 @@ const worldView = createElement("div", "view");
 const pokedexView = createElement("div", "view");
 const detailsView = createElement("div", "view");
 const teamView = createElement("div", "view");
+const starterView = createElement("div", "view");
 // The run is not saved, so the game always starts on the world menu.
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
 showCurrentView();
-app.append(battleView, worldView, pokedexView, detailsView, teamView);
+app.append(battleView, worldView, pokedexView, detailsView, teamView, starterView);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
@@ -129,6 +137,22 @@ const teamScreen = createTeamScreen(teamView, pokedex, (team) => {
   showCurrentView();
 });
 
+const starters = pokedex.filter(({ id }) => STARTER_IDS.includes(id));
+// The address is still the one of the world menu, which opens next.
+createStarterScreen(starterView, starters, (pokemon) => {
+  chooseStarter(save, pokemon.id);
+  saveGame(save);
+  teamDps = getTeamDps(pokedex, save.collection, save.team);
+  pokedexScreen.update(save.collection, pokemon);
+  updateProgress();
+  showCurrentView();
+});
+
+/** A new game, or an old save without any capture */
+function needsStarter(): boolean {
+  return getPokedexProgress(pokedex, save.collection).caught === 0;
+}
+
 /** Zone of the run in progress, or null before the first run and during the summary */
 function getRunZone(): Zone | null {
   return battle === null || isRunOver(battle.run) ? null : battle.run.zone;
@@ -142,6 +166,7 @@ function getOpenPokemon(): Pokemon | null {
 }
 
 function getCurrentView(openPokemon: Pokemon | null): View {
+  if (needsStarter()) return "starter";
   if (openPokemon !== null) return "details";
   if (location.hash.startsWith(POKEDEX_HASH)) return "pokedex";
   if (location.hash === TEAM_HASH && teamZone !== null) return "team";
@@ -159,6 +184,7 @@ function showCurrentView(): void {
   pokedexView.hidden = view !== "pokedex";
   detailsView.hidden = view !== "details";
   teamView.hidden = view !== "team";
+  starterView.hidden = view !== "starter";
   if (openPokemon !== null) detailsScreen.show(openPokemon, save.collection);
   statusBar.showNavigation(view, battle !== null);
 }

@@ -58,3 +58,12 @@ export function buy(save: SaveData, item: ShopItem, zone: Zone): boolean {
   else save.balls[item]++;
   return true;
 }
+
+/**
+ * The starter is caught like any other Pokémon: it counts in the Pokédex and to open its zone.
+ * Only for a collection without any capture.
+ */
+export function chooseStarter(save: SaveData, id: number): void {
+  save.collection[id] = { normal: 1, shiny: 0 };
+  save.team = [id];
+}

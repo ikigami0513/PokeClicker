@@ -20,8 +20,9 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-14 : Types et efficacités
 - [x] PC-15 : Combat seulement à l'écran
 - [x] PC-16 : Rôle des taps
-- [ ] PC-17 : Choix d'un starter
-- [ ] PC-18 : Évolutions
+- [x] PC-17 : Choix d'un starter
+- [ ] PC-18 : Le DPS ne sert plus qu'aux taps
+- [ ] PC-19 : Évolutions
 
 ## Décisions validées
 
@@ -38,6 +39,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
 - **Taps :** un tap inflige 1 + une part du DPS de l'équipe contre l'adversaire : les types comptent donc aussi pour les taps. Cette part vaut 25 %, et chaque amélioration au clic ajoute 1 point. Sans taper, un run va environ 3 fois moins vite qu'à 3 taps/s, et il faut au moins un Pokémon dans l'équipe. `npm run simulate` donne les durées.
 - **Combat :** l'adversaire ne prend des dégâts que sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
+- **Starter :** une nouvelle partie commence par le choix de Bulbizarre, Salamèche ou Carapuce, capturé comme un autre Pokémon. Le choix s'affiche tant que rien n'est capturé, sans champ dans la sauvegarde.
 
 **Hors MVP :** évolutions, gains hors ligne, sons.
 
@@ -430,9 +432,36 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Une sauvegarde existante avec des Pokémon garde sa progression et n'affiche pas le choix.
 - `npm test` et `npm run build` passent.
 
-## PC-18 : Évolutions
+## PC-18 : Le DPS ne sert plus qu'aux taps
 
 **Dépend de :** PC-17
+
+**Objectif :** sans taper, l'adversaire ne prend plus aucun dégât. Le DPS de l'équipe ne sert plus qu'à renforcer les taps.
+
+**Constat**
+- L'équipe inflige son DPS en continu sur l'écran de combat. Un run se termine donc sans taper, environ 3 fois moins vite qu'à 3 taps/s.
+
+**À faire**
+- Supprimer les dégâts passifs de l'équipe.
+- Garder le DPS de l'équipe contre l'adversaire, types compris, comme base des taps.
+- Refaire l'équilibrage par simulation, sans changer la durée totale à 3 taps/s. Supprimer seulement les dégâts passifs la fait passer d'environ 35 h à 49,5 h.
+- Adapter `npm run simulate`, dont la mesure sans taper n'a plus de sens.
+- Mettre à jour les décisions « Taps » et « Combat ».
+
+**À trancher**
+- Formule : garder « 1 + part × DPS » et augmenter la puissance de l'équipe, ou augmenter la part.
+- Affichage : garder « DPS » (barre du haut, combat, écran d'équipe), ou afficher des dégâts par tap.
+- Mesure de la simulation qui remplace « sans taper », par exemple 1 tap/s.
+
+**Critères d'acceptation**
+- Sans taper, les PV de l'adversaire ne baissent jamais.
+- À 3 taps/s, la durée totale reste proche de la référence.
+- Une sauvegarde existante reste valide.
+- `npm test` et `npm run build` passent.
+
+## PC-19 : Évolutions
+
+**Dépend de :** PC-18
 
 **Objectif :** faire évoluer les Pokémon capturés.
 
