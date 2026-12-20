@@ -1,4 +1,5 @@
 // Display of one caught Pokémon. The rules are in game.ts.
+import { EVOLUTION_COST } from "./balance.ts";
 import { loadSprite } from "./battle-screen.ts";
 import { getZoneName } from "./biomes.ts";
 import type { DetailsMap } from "./details.ts";
@@ -10,14 +11,21 @@ import {
   formatNumber,
   formatPercent,
 } from "./dom.ts";
-import { getCaptureChance, getPokemonDps, getTeamMultiplier } from "./game.ts";
+import {
+  getCaptureChance,
+  getEvolutionRequirement,
+  getEvolutions,
+  getPokemonDps,
+  getTeamMultiplier,
+  isZoneOpen,
+} from "./game.ts";
 import type { Collection, Pokemon, PokemonDetails } from "./types.ts";
 
 export interface DetailsScreen {
   /** Opens on the shiny image if the player has it, like the Pokédex. */
   show(pokemon: Pokemon, collection: Collection): void;
-  /** Refreshes the copies if the Pokémon that was just caught is the one on display. */
-  update(collection: Collection, caughtPokemon: Pokemon): void;
+  /** Refreshes the copies and the evolutions if the given Pokémon is the one on display. */
+  update(collection: Collection, changedPokemon: Pokemon): void;
 }
 
 function createRow(label: string, value: string): HTMLDivElement {
@@ -47,6 +55,7 @@ export function createDetailsScreen(
   pokedex: readonly Pokemon[],
   loadDetails: () => Promise<DetailsMap | null>,
   onBack: () => void,
+  onEvolve: (base: Pokemon, target: Pokemon) => void,
 ): DetailsScreen {
   let current: Pokemon | null = null;
 
@@ -65,6 +74,7 @@ export function createDetailsScreen(
   const legendaryBadge = createElement("p", "badge is-legendary", "Légendaire");
   const description = createElement("section", "details-description");
   const rows = createElement("dl", "details-rows");
+  const evolutions = createElement("section", "details-evolutions");
   const content = createElement(
     "main",
     "details",
@@ -76,6 +86,7 @@ export function createDetailsScreen(
     legendaryBadge,
     description,
     rows,
+    evolutions,
   );
   parent.append(createElement("div", "details-bar", backButton), content);
 
@@ -107,6 +118,43 @@ export function createDetailsScreen(
         createRow(`Capture, ${label}`, formatPercent(getCaptureChance(pokemon, ball))),
       ),
     );
+    showEvolutions(pokemon, collection);
+  }
+
+  /** Hidden for a Pokémon that does not evolve */
+  function showEvolutions(pokemon: Pokemon, collection: Collection): void {
+    const targets = getEvolutions(pokedex, pokemon.id);
+    evolutions.hidden = targets.length === 0;
+    const count = collection[pokemon.id] ?? { normal: 0, shiny: 0 };
+    const required = getEvolutionRequirement(count);
+    evolutions.replaceChildren(
+      createElement(
+        "p",
+        "details-category",
+        `Une évolution coûte ${EVOLUTION_COST} exemplaires normaux. Le dernier est toujours gardé.`,
+      ),
+      ...targets.map((target) => {
+        const zoneOpen = isZoneOpen(pokedex, collection, target);
+        const condition = zoneOpen
+          ? `${formatNumber(count.normal, 0)}/${required} exemplaires normaux`
+          : `Zone fermée : ${getZoneName(target)}`;
+        const button = createElement("button", "panel-button", "Faire évoluer");
+        button.type = "button";
+        button.disabled = !zoneOpen || count.normal < required;
+        button.addEventListener("click", () => onEvolve(pokemon, target));
+        return createElement(
+          "div",
+          "details-evolution",
+          createElement(
+            "div",
+            "details-evolution-text",
+            createElement("p", "details-value", target.name),
+            createElement("p", "details-label", condition),
+          ),
+          button,
+        );
+      }),
+    );
   }
 
   async function showDescription(pokemon: Pokemon): Promise<void> {
@@ -134,8 +182,8 @@ export function createDetailsScreen(
       void showDescription(pokemon);
     },
 
-    update(collection, caughtPokemon) {
-      if (current?.id === caughtPokemon.id) updateCopies(caughtPokemon, collection);
+    update(collection, changedPokemon) {
+      if (current?.id === changedPokemon.id) updateCopies(changedPokemon, collection);
     },
   };
 }

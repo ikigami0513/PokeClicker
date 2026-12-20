@@ -22,7 +22,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-16 : Rôle des taps
 - [x] PC-17 : Choix d'un starter
 - [x] PC-18 : Le DPS ne sert plus qu'aux taps
-- [ ] PC-19 : Évolutions
+- [x] PC-19 : Évolutions
 - [ ] PC-20 : Interface de style jeu vidéo rétro
 
 ## Décisions validées
@@ -30,7 +30,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Dépendances :** aucune nouvelle dépendance d'exécution. Node 22 exécute directement le script de données en TypeScript.
 - **Sprites :** stockés en local au format WebP, tous mis en cache à l'installation.
 - **Sauvegarde :** `localStorage`, avec des compteurs par Pokémon.
-- **Équipe :** jusqu'à 6 Pokémon, choisis avant chaque run (« Relancer » compris), à partir de la dernière équipe. Seule l'équipe attaque, et les doublons la renforcent. Chaque espèce capturée ajoute 1 % au DPS de l'équipe. Pendant un run, l'équipe ne change pas, sauf une nouvelle espèce qui prend une place libre.
+- **Équipe :** jusqu'à 6 Pokémon, choisis avant chaque run (« Relancer » compris), à partir de la dernière équipe. Seule l'équipe attaque, et les doublons la renforcent. Chaque espèce capturée ajoute 1 % au DPS de l'équipe. Pendant un run, l'équipe ne change pas, sauf une nouvelle espèce, capturée ou obtenue par évolution, qui prend une place libre.
 - **Échec de capture :** le Pokémon fuit, mais le joueur gagne quand même les Pokédollars.
 - **Balls :** Poké Ball gratuite et illimitée, Super Ball et Hyper Ball payantes.
 - **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste. À partir de PC-7, ce biais s'applique dans le biome.
@@ -41,8 +41,9 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Taps :** seuls les taps infligent des dégâts : sans taper, l'adversaire ne perd aucun PV. Un tap inflige 1 + une part du DPS de l'équipe contre l'adversaire : les types comptent donc. Cette part vaut 25 %, et chaque amélioration au clic ajoute 1 point. Le DPS de l'équipe ne sert qu'à renforcer les taps, et s'affiche comme sa « puissance ». À 1 tap/s, un run va environ 3 fois moins vite qu'à 3 taps/s. Il faut au moins un Pokémon dans l'équipe. `npm run simulate` donne les durées.
 - **Combat :** l'adversaire ne prend des dégâts que des taps, donc seulement sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
 - **Starter :** une nouvelle partie commence par le choix de Bulbizarre, Salamèche ou Carapuce, capturé comme un autre Pokémon. Le choix s'affiche tant que rien n'est capturé, sans champ dans la sauvegarde.
+- **Évolutions :** depuis la fiche, une évolution dépense 3 exemplaires normaux de la forme de base et donne un exemplaire normal de l'évolution, capturée comme un autre Pokémon. La forme de base garde toujours un exemplaire, et les shiny ne sont jamais dépensés. L'évolution n'est possible que si la zone de la forme évoluée est ouverte. Pour une branche (Évoli), le joueur choisit. La sauvegarde ne change pas.
 
-**Hors MVP :** évolutions, gains hors ligne, sons.
+**Hors MVP :** gains hors ligne, sons.
 
 ---
 

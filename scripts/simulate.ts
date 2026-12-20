@@ -1,8 +1,10 @@
 // Balancing simulation: time to catch every non-legendary Pokémon, at two tapping speeds.
 // Each game starts with a different starter. The player always fights with the best team for
-// the zone, buys every click upgrade it can afford and only uses Poké Balls.
+// the zone, buys every click upgrade it can afford and only uses Poké Balls. After each run, it
+// evolves into every missing species it can.
 // Usage: npm run simulate [-- <taps per second>]
 import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "../src/balance.ts";
+import { isSameZone } from "../src/biomes.ts";
 import type { Zone } from "../src/biomes.ts";
 import {
   getBestTeam,
@@ -11,13 +13,15 @@ import {
   getTeamDps,
   getWorldProgress,
   getZoneInhabitants,
+  hasEvolutionCopies,
+  isCaught,
 } from "../src/game.ts";
 import type { Random } from "../src/game.ts";
 import { pokedex } from "../src/pokedex.ts";
-import { buy, chooseStarter, finishCombat } from "../src/progress.ts";
+import { buy, chooseStarter, evolve, finishCombat } from "../src/progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "../src/run.ts";
 import { createNewSave } from "../src/save.ts";
-import type { Collection } from "../src/types.ts";
+import type { Collection, SaveData } from "../src/types.ts";
 
 const DEFAULT_TAPS_PER_SECOND = 3;
 /** Compared with the given speed, for a player who taps slowly */
@@ -46,6 +50,7 @@ function createRandom(seed: number): Random {
 }
 
 const nonLegendaries = pokedex.filter(({ legendary }) => !legendary);
+const evolvedForms = pokedex.filter(({ evolvesFrom }) => evolvesFrom !== undefined);
 
 function isComplete(collection: Collection): boolean {
   const { caught, total } = getPokedexProgress(nonLegendaries, collection);
@@ -58,6 +63,19 @@ function pickZone(collection: Collection): Zone {
   const furthest = open[open.length - 1];
   if (furthest.missingForNext > 0) return furthest.zone;
   return (open.find(({ caught, total }) => caught < total) ?? furthest).zone;
+}
+
+/** The open zones are computed once, and only if needed: it is slow. */
+function evolveMissing(save: SaveData): void {
+  const ready = evolvedForms.filter(
+    (pokemon) =>
+      !isCaught(save.collection, pokemon.id) && hasEvolutionCopies(save.collection, pokemon),
+  );
+  if (ready.length === 0) return;
+  const open = getWorldProgress(pokedex, save.collection).filter(({ unlocked }) => unlocked);
+  for (const pokemon of ready) {
+    if (open.some(({ zone }) => isSameZone(zone, pokemon))) evolve(save, pokedex, pokemon);
+  }
 }
 
 /** Returns the time in seconds. */
@@ -78,6 +96,7 @@ function simulate(tapsPerSecond: number, random: Random, starter: number): numbe
       recordCombat(run, wild, finishCombat(save, wild, "pokeBall", random));
       while (buy(save, "clickUpgrade", zone));
     }
+    evolveMissing(save);
     seconds += SECONDS_BETWEEN_RUNS;
   }
   return seconds;

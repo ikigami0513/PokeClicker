@@ -17,7 +17,7 @@ import {
 } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
-import { buy, chooseStarter, finishCombat, getUsableBall } from "./progress.ts";
+import { buy, chooseStarter, evolve, finishCombat, getUsableBall } from "./progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "./run.ts";
 import type { Run } from "./run.ts";
 import { createRunSummary } from "./run-summary.ts";
@@ -124,6 +124,20 @@ const detailsScreen = createDetailsScreen(
   pokedex,
   createDetailsLoader(getDetailsUrl()),
   () => history.back(),
+  (base, target) => {
+    if (!evolve(save, pokedex, target)) return;
+    saveGame(save);
+    teamDps = getTeamDps(pokedex, save.collection, save.team);
+    // The fight in progress is not on display, but its taps change too.
+    if (battle !== null) {
+      battle.dps = getTeamDps(pokedex, save.collection, save.team, [battle.combat.wild.pokemon]);
+      showTapDamage(battle);
+    }
+    pokedexScreen.update(save.collection, base);
+    pokedexScreen.update(save.collection, target);
+    detailsScreen.update(save.collection, base);
+    updateProgress();
+  },
 );
 
 const teamScreen = createTeamScreen(teamView, pokedex, (team) => {
@@ -218,7 +232,10 @@ function showTapDamage(current: Battle): void {
   battleScreen.showTapDamage(getClickDamage(save.upgrades, current.dps), current.dps, teamDps);
 }
 
-/** The team only changes between two fights, so its damage is computed once per fight. */
+/**
+ * The team only changes between two fights, so its damage is computed once per fight. An
+ * evolution computes it again.
+ */
 function showCombat(current: Battle, sprite: HTMLImageElement): void {
   const { combat, run } = current;
   current.dps = getTeamDps(pokedex, save.collection, save.team, [combat.wild.pokemon]);

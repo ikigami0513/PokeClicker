@@ -3,9 +3,16 @@ import { test } from "node:test";
 import type { Zone } from "../src/biomes.ts";
 import { getWorldProgress } from "../src/game.ts";
 import { pokedex } from "../src/pokedex.ts";
-import { buy, chooseStarter, finishCombat, getPrice, getUsableBall } from "../src/progress.ts";
+import {
+  buy,
+  chooseStarter,
+  evolve,
+  finishCombat,
+  getPrice,
+  getUsableBall,
+} from "../src/progress.ts";
 import { createNewSave } from "../src/save.ts";
-import type { WildPokemon } from "../src/types.ts";
+import type { Pokemon, WildPokemon } from "../src/types.ts";
 
 const meadow: Zone = { region: "kanto", biome: "meadow" };
 const forest: Zone = { region: "kanto", biome: "forest" };
@@ -122,4 +129,51 @@ test("the starter is caught like any other Pokémon", () => {
   assert.deepEqual(save.team, [1]);
   // Bulbizarre lives in the meadow, so it counts to open the forest.
   assert.equal(getWorldProgress(pokedex, save.collection)[0].caught, 1);
+});
+
+function findPokemon(id: number): Pokemon {
+  const pokemon = pokedex.find((other) => other.id === id);
+  assert.ok(pokemon !== undefined, `Missing Pokémon ${id}`);
+  return pokemon;
+}
+
+test("an evolution spends 3 normal copies, keeps the last one and joins the team", () => {
+  const save = createNewSave();
+  save.collection[1] = { normal: 4, shiny: 0 };
+  save.team = [1];
+  assert.equal(evolve(save, pokedex, findPokemon(2)), true);
+  assert.deepEqual(save.collection, { 1: { normal: 1, shiny: 0 }, 2: { normal: 1, shiny: 0 } });
+  assert.deepEqual(save.team, [1, 2]);
+});
+
+test("a shiny copy is never spent and can be the one kept", () => {
+  const save = createNewSave();
+  save.collection[1] = { normal: 3, shiny: 1 };
+  assert.equal(evolve(save, pokedex, findPokemon(2)), true);
+  assert.deepEqual(save.collection[1], { normal: 0, shiny: 1 });
+});
+
+test("a refused evolution changes nothing", () => {
+  const save = createNewSave();
+  save.collection[1] = { normal: 3, shiny: 0 };
+  save.collection[133] = { normal: 10, shiny: 0 };
+  const before = structuredClone(save);
+  // Not enough copies
+  assert.equal(evolve(save, pokedex, findPokemon(2)), false);
+  // Bulbizarre does not evolve from anything.
+  assert.equal(evolve(save, pokedex, findPokemon(1)), false);
+  // Phyllali lives in a zone of Sinnoh that is not open.
+  assert.equal(evolve(save, pokedex, findPokemon(470)), false);
+  assert.deepEqual(save, before);
+});
+
+test("an evolution into another region waits for its zone", () => {
+  const save = createNewSave();
+  for (const { id, legendary } of pokedex) {
+    if (!legendary) save.collection[id] = { normal: 1, shiny: 0 };
+  }
+  delete save.collection[470];
+  save.collection[133] = { normal: 4, shiny: 0 };
+  assert.equal(evolve(save, pokedex, findPokemon(470)), true);
+  assert.deepEqual(save.collection[470], { normal: 1, shiny: 0 });
 });

@@ -11,6 +11,7 @@ import {
   CLICK_UPGRADE_COST_GROWTH,
   COLLECTION_BONUS_PER_SPECIES,
   DPS_PER_ATTACK,
+  EVOLUTION_COST,
   FIRST_DIFFICULTY_AFTER_KANTO,
   HP_PER_BASE_HP,
   KANTO_DIFFICULTIES,
@@ -118,6 +119,16 @@ export function getWorldProgress(
 export function getFurthestZone(pokedex: readonly Pokemon[], collection: Collection): Zone {
   const unlocked = getWorldProgress(pokedex, collection).filter((progress) => progress.unlocked);
   return unlocked[unlocked.length - 1].zone;
+}
+
+export function isZoneOpen(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+  zone: Zone,
+): boolean {
+  return getWorldProgress(pokedex, collection).some(
+    (progress) => progress.unlocked && isSameZone(progress.zone, zone),
+  );
 }
 
 export function getMaxHp(pokemon: Pokemon, boss: boolean): number {
@@ -237,6 +248,26 @@ export function getBestTeam(
   return getCaughtByDps(pokedex, collection, opponents)
     .slice(0, TEAM_SIZE)
     .map(({ id }) => id);
+}
+
+/** Forms the given Pokémon evolves into: several for a branch, like Évoli */
+export function getEvolutions(pokedex: readonly Pokemon[], id: number): Pokemon[] {
+  return pokedex.filter(({ evolvesFrom }) => evolvesFrom === id);
+}
+
+/**
+ * Normal copies of the base form needed to evolve: the cost, and one more to keep, unless a
+ * shiny copy stays. The shiny copies are never spent.
+ */
+export function getEvolutionRequirement({ shiny }: CaptureCount): number {
+  return EVOLUTION_COST + (shiny > 0 ? 0 : 1);
+}
+
+/** The zone of the evolved form must be open too. */
+export function hasEvolutionCopies(collection: Collection, target: Pokemon): boolean {
+  if (target.evolvesFrom === undefined) return false;
+  const base = collection[target.evolvesFrom];
+  return base !== undefined && base.normal >= getEvolutionRequirement(base);
 }
 
 export function getBallPrice(ball: PaidBall, zone: Zone): number {

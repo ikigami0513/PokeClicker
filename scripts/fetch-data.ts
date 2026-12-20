@@ -258,6 +258,33 @@ function getDescription(id: number, species: unknown): string {
   return text.replace(/[ \n\f\r]+/g, " ").trim();
 }
 
+/** Id of the species this one evolves from, or undefined for a base form */
+function getEvolvesFrom(id: number, species: unknown): number | undefined {
+  const ancestor = getProperty(species, "evolves_from_species");
+  if (ancestor === null) return undefined;
+  const url = requireText(getProperty(ancestor, "url"), `ancestor of Pokémon ${id}`);
+  const ancestorId = /\/pokemon-species\/(\d+)\/$/.exec(url)?.[1];
+  if (ancestorId === undefined || Number(ancestorId) === id) {
+    throw new Error(`Invalid ancestor of Pokémon ${id}: ${url}`);
+  }
+  return Number(ancestorId);
+}
+
+/**
+ * Every ancestor must be generated too. Only a limit can leave one out, such as Pichu (n° 172)
+ * for Pikachu: the link is then dropped.
+ */
+function checkAncestors(pokedex: Pokemon[], limit: number): void {
+  const ids = new Set(pokedex.map(({ id }) => id));
+  for (const pokemon of pokedex) {
+    const { id, evolvesFrom } = pokemon;
+    if (evolvesFrom === undefined || ids.has(evolvesFrom)) continue;
+    if (limit >= DEFAULT_LIMIT) throw new Error(`Unknown ancestor ${evolvesFrom} of Pokémon ${id}`);
+    console.warn(`Ancestor ${evolvesFrom} of Pokémon ${id} is beyond the limit: left out`);
+    delete pokemon.evolvesFrom;
+  }
+}
+
 async function fetchPokemon(id: number): Promise<{ pokemon: Pokemon; details: PokemonDetails }> {
   const pokemon = await fetchJson(`${API_URL}/pokemon/${id}`);
   const species = await fetchJson(`${API_URL}/pokemon-species/${id}`);
@@ -292,6 +319,8 @@ async function fetchPokemon(id: number): Promise<{ pokemon: Pokemon; details: Po
       region,
       biome: getBiome(id, region, species, types[0]),
       legendary: speciesFlag("is_legendary") || speciesFlag("is_mythical"),
+      // Left out of the JSON file when undefined
+      evolvesFrom: getEvolvesFrom(id, species),
     },
     details: {
       id,
@@ -362,6 +391,7 @@ async function main(): Promise<void> {
     }
   }
   await Promise.all(Array.from({ length: MAX_CONCURRENT_REQUESTS }, worker));
+  checkAncestors(pokedex, limit);
 
   // Written last, so a failure above leaves the previous files untouched.
   await writeEntries(`${DETAILS_DIR}/details.json`, details);

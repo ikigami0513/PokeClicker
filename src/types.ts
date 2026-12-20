@@ -17,6 +17,8 @@ export interface Pokemon {
   biome: BiomeId;
   /** Legendary or mythical */
   legendary: boolean;
+  /** Id of the species it evolves from, missing for a base form */
+  evolvesFrom?: number;
 }
 
 /** Texts and figures that no rule of the game uses, kept in a separate file */

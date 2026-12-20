@@ -12,6 +12,8 @@ import {
   getClickUpgradeCost,
   getDifficulty,
   getEffectiveness,
+  getEvolutionRequirement,
+  getEvolutions,
   getFurthestZone,
   getMaxHp,
   getPokedexProgress,
@@ -329,4 +331,19 @@ test("without a legendary Pokémon, every inhabitant can be the boss", () => {
 test("one encounter out of 100 is shiny", () => {
   assert.equal(pickWildPokemon(pokedex, meadow, {}, sequence(0, 0, 0.009)).shiny, true);
   assert.equal(pickWildPokemon(pokedex, meadow, {}, sequence(0, 0, 0.01)).shiny, false);
+});
+
+test("each evolved species knows its ancestor, with branches", () => {
+  const ids = (id: number): number[] => getEvolutions(fullPokedex, id).map((pokemon) => pokemon.id);
+  assert.deepEqual(ids(1), [2]);
+  // Pichu comes from Johto.
+  assert.deepEqual(ids(172), [25]);
+  assert.deepEqual(ids(133), [134, 135, 136, 196, 197, 470, 471, 700]);
+  assert.deepEqual(ids(3), []);
+  assert.equal(fullPokedex.find(({ id }) => id === 150)?.evolvesFrom, undefined);
+});
+
+test("an evolution needs 3 normal copies, and one more to keep without a shiny", () => {
+  assert.equal(getEvolutionRequirement({ normal: 0, shiny: 0 }), 4);
+  assert.equal(getEvolutionRequirement({ normal: 0, shiny: 1 }), 3);
 });
