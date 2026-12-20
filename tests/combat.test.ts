@@ -11,6 +11,7 @@ const wild: WildPokemon = {
     hp: 20,
     attack: 50,
     captureRate: 45,
+    region: "kanto",
     biome: "meadow",
     legendary: false,
   },

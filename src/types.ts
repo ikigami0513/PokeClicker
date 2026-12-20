@@ -1,4 +1,4 @@
-import type { BiomeId } from "./biomes.ts";
+import type { BiomeId, RegionId } from "./biomes.ts";
 
 export interface Pokemon {
   id: number;
@@ -10,9 +10,25 @@ export interface Pokemon {
   attack: number;
   /** From 1 (hardest) to 255 (easiest) */
   captureRate: number;
+  region: RegionId;
   biome: BiomeId;
   /** Legendary or mythical */
   legendary: boolean;
+}
+
+/** Texts and figures that no rule of the game uses, kept in a separate file */
+export interface PokemonDetails {
+  id: number;
+  /** In French, without the word "Pokémon": "Souris" for Pikachu */
+  category: string;
+  /** PokéAPI names, main type first */
+  types: string[];
+  /** In decimeters */
+  height: number;
+  /** In hectograms */
+  weight: number;
+  /** French Pokédex entry of the most recent game that has one */
+  description: string;
 }
 
 export interface WildPokemon {

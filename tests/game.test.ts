@@ -18,7 +18,7 @@ import {
   rollCapture,
 } from "../src/game.ts";
 import type { Random } from "../src/game.ts";
-import { pokedex as fullPokedex } from "../src/pokedex.ts";
+import { pokedex as kanto } from "../src/pokedex.ts";
 import type { Collection, Pokemon, WildPokemon } from "../src/types.ts";
 
 const common: Pokemon = {
@@ -27,6 +27,7 @@ const common: Pokemon = {
   hp: 40,
   attack: 100,
   captureRate: 255,
+  region: "kanto",
   biome: "meadow",
   legendary: false,
 };
@@ -37,13 +38,13 @@ const legendary: Pokemon = {
   hp: 106,
   attack: 154,
   captureRate: 3,
+  region: "kanto",
   biome: "sea",
   legendary: true,
 };
 const seaCommon: Pokemon = { ...common, id: 4, name: "Sea common", biome: "sea" };
 const pokedex = [common, medium, legendary, seaCommon];
 const caught = { normal: 1, shiny: 0 };
-const kanto = fullPokedex.filter(({ id }) => id <= 151);
 
 /** Returns the given values in order, and fails if more are requested. */
 function sequence(...values: number[]): Random {

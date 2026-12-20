@@ -13,18 +13,20 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-7 : Biomes
 - [x] PC-8 : Runs
 - [x] PC-9 : Menu-monde, déblocage et équilibrage
-- [ ] PC-10 : 1 025 Pokémon et régions
+- [x] PC-10 : Données et images
+- [ ] PC-11 : Régions et équilibrage
+- [ ] PC-12 : Fiche Pokémon
 
 ## Décisions validées
 
 - **Dépendances :** aucune nouvelle dépendance d'exécution. Node 22 exécute directement le script de données en TypeScript.
-- **Sprites :** stockés en local, tous mis en cache à l'installation.
+- **Sprites :** stockés en local au format WebP, tous mis en cache à l'installation.
 - **Sauvegarde :** `localStorage`, avec des compteurs par Pokémon.
 - **Équipe :** tous les Pokémon capturés contribuent au DPS, et les doublons le renforcent. Pas d'écran de gestion d'équipe.
 - **Échec de capture :** le Pokémon fuit, mais le joueur gagne quand même les Pokédollars.
 - **Balls :** Poké Ball gratuite et illimitée, Super Ball et Hyper Ball payantes.
 - **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste. À partir de PC-7, ce biais s'applique dans le biome.
-- **Biomes :** Kanto est découpé en 7 biomes. Les autres régions arrivent avec PC-10.
+- **Biomes :** Kanto est découpé en 7 biomes. Les autres régions, de 6 biomes chacune, arrivent avec PC-11.
 - **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié.
 - **Runs :** 10 Pokémon dont un boss final, sans défaite possible. Les légendaires n'apparaissent qu'en boss, avec 25 % de chance dans leur biome, même déjà capturés.
 - **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
@@ -246,24 +248,61 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Le menu-monde tient sur un téléphone en portrait.
 - `npm test` et `npm run build` passent.
 
-## PC-10 : 1 025 Pokémon et régions
+## PC-10 : Données et images
 
 **Dépend de :** PC-9
 
-**Objectif :** proposer la collection complète, région par région.
+**Objectif :** disposer des 1 025 Pokémon, de leurs descriptions et d'images légères. Le jeu reste limité à Kanto.
 
 **À faire**
-- Relancer le script avec une limite de 1 025.
-- Ajouter les régions et leurs biomes au menu-monde.
-- Déduire le biome du type principal quand l'habitat manque (absent après le n° 386), puis corriger la répartition avec la table manuelle.
-- Traiter les noms ou sprites manquants dans PokéAPI.
-- Réduire les images : environ 271 Mo, trop pour tout mettre en cache à l'installation.
-- Contrôler le poids du build et la fluidité du Pokédex.
-- Revoir l'équilibrage pour une collection plus longue.
+- Générer les 1 025 Pokémon, avec leur région et leur biome.
+- Télécharger les informations de la future fiche : catégorie, types, taille, poids, description.
+- Convertir les images en WebP, à leur taille d'origine.
+
+**Décisions**
+- La région vient de la génération. Après Kanto, chaque région a 6 biomes : les mêmes thèmes, avec la Mer fusionnée dans les Rivages.
+- Après Kanto, le biome vient du type principal, car les habitats manquent après le n° 386. La table manuelle corrige la répartition : au moins 8 espèces et au plus 3 légendaires par biome.
+- Les informations de la fiche vont dans `public/data/details.json`, ignoré par git comme les sprites : le dépôt est public et ces textes appartiennent à Nintendo / The Pokémon Company.
+- La conversion des images demande ImageMagick (commande `magick`).
 
 **Critères d'acceptation**
-- Les 1 025 Pokémon ont un nom français et un sprite normal. Les shiny absents ont une solution de repli.
-- Chaque Pokémon appartient à un biome, et aucun biome n'est vide ou presque.
-- Une sauvegarde commencée avec 151 Pokémon reste valide.
-- Le Pokédex défile sans saccade sur téléphone.
-- `npm run build` passe.
+- Les 1 025 Pokémon ont un nom français, une description, un sprite normal et un shiny. Une donnée manquante fait échouer le script.
+- Chaque Pokémon appartient à un biome, et la répartition de Kanto ne change pas.
+- Le cache hors ligne est plus léger qu'avec les 302 images PNG (43 Mo).
+- Une sauvegarde existante reste valide.
+- `npm test` et `npm run build` passent.
+
+## PC-11 : Régions et équilibrage
+
+**Dépend de :** PC-10
+
+**Objectif :** jouer les 1 025 Pokémon, région par région.
+
+**À faire**
+- Ajouter un sélecteur de région au menu-monde, à la place du titre, et au Pokédex.
+- Étendre le déblocage en chaîne : le premier biome d'une région s'ouvre quand 60 % du dernier biome de la précédente est capturé.
+- Régler les difficultés après Kanto, avec une hausse régulière de 110 à 600 comme point de départ.
+- Quand un biome a plusieurs légendaires, tirer d'abord un manquant. La chance de 25 % ne change pas.
+
+**Critères d'acceptation**
+- Les 1 025 Pokémon sont accessibles.
+- Une sauvegarde commencée avec 151 Pokémon reste valide, sans changement de format.
+- À 3 taps/s, une simulation donne environ 30 h pour les non-légendaires.
+- Le menu-monde et le Pokédex restent fluides et lisibles sur téléphone.
+- `npm test` et `npm run build` passent.
+
+## PC-12 : Fiche Pokémon
+
+**Dépend de :** PC-11
+
+**Objectif :** consulter le détail d'un Pokémon capturé.
+
+**À faire**
+- Ouvrir la fiche en touchant un Pokémon capturé du Pokédex. Les manquants ne sont pas cliquables.
+- Afficher l'image (normale ou shiny si possédé), le numéro, le nom, la catégorie, les types, la taille, le poids et la description.
+- Afficher la région, le biome, le statut légendaire, les exemplaires, l'apport au DPS et la chance de capture par Ball.
+
+**Critères d'acceptation**
+- Le bouton retour ramène à la grille, à la même position.
+- La fiche fonctionne hors ligne. Sans `details.json`, elle s'affiche sans la description et sans planter.
+- `npm test` et `npm run build` passent.

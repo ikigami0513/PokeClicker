@@ -28,8 +28,9 @@ export default defineConfig({
       // Already matched by globPatterns below
       includeManifestIcons: false,
       workbox: {
-        // Sprites included: the installed game has no server to download them from later
-        globPatterns: ["**/*.{js,css,html,svg,png}"],
+        // Sprites and descriptions included: the installed game has no server to download
+        // them from later
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,json}"],
       },
       manifest: {
         lang: "fr",

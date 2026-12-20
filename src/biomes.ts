@@ -1,3 +1,22 @@
+/** In the order of the games */
+export const REGION_IDS = [
+  "kanto",
+  "johto",
+  "hoenn",
+  "sinnoh",
+  "unova",
+  "kalos",
+  "alola",
+  "galar",
+  "paldea",
+] as const;
+
+export type RegionId = (typeof REGION_IDS)[number];
+
+export function isRegionId(value: string): value is RegionId {
+  return REGION_IDS.some((id) => id === value);
+}
+
 /** From the easiest to the hardest. This is also the order in which they open. */
 export const BIOME_IDS = [
   "meadow",
