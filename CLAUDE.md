@@ -1,6 +1,6 @@
 # PokeClicker
 
-Petit jeu Pokémon clicker / collection, jouable sur téléphone en mode portrait. PWA 100 % front-end en Vite + Vanilla TypeScript, sans backend. Les tickets sont dans [ROADMAP.md](ROADMAP.md).
+Petit jeu Pokémon clicker / collection, jouable sur téléphone en mode portrait. PWA 100 % front-end en Vite + Vanilla TypeScript, sans backend. Les tickets sont dans [ROADMAP.md](ROADMAP.md). L'installation sur téléphone et les mises à jour sans perte de la sauvegarde sont décrites dans [DEPLOY.md](DEPLOY.md).
 
 Le propriétaire du projet veut maîtriser tout le code : il valide l'idée, puis le code, avant toute écriture.
 
