@@ -1,0 +1,30 @@
+/* Minimal mobile-first reset for a portrait clicker game */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #1a1c24;
+  color: #f4f6fb;
+  font-family: system-ui, -apple-system, sans-serif;
+  /* Prevent double-tap zoom and accidental text selection during rapid tapping */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
