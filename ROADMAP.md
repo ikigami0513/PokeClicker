@@ -24,6 +24,8 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-18 : Le DPS ne sert plus qu'aux taps
 - [x] PC-19 : Évolutions
 - [x] PC-20 : Interface de style jeu sur console portable (inspiration entre la 4ème et la 6ème génération de pokémon)
+- [ ] PC-21 : Boîtes moins claires
+- [ ] PC-22 : Animations du combat
 
 ## Décisions validées
 
@@ -514,4 +516,67 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Aucun graphisme ni aucune police tirés d'un jeu existant.
 - Tous les écrans restent utilisables sur téléphone en mode portrait.
 - Le jeu fonctionne hors ligne avec la nouvelle police.
+- `npm run build` passe.
+
+## PC-21 : Boîtes moins claires
+
+**Dépend de :** PC-20
+
+**Objectif :** des boîtes moins éblouissantes, qui restent bien distinctes du fond sombre.
+
+**Constat**
+- Les boîtes crème très clair (`#f8f4e6`) et les boutons blancs purs tranchent trop sur le fond bleu nuit : l'interface paraît trop claire et trop vive.
+
+**À faire**
+- Choisir une teinte de boîte plus douce, moins lumineuse et moins saturée, qui garde un net contraste avec le fond.
+- Ajuster en conséquence les couleurs liées : lignes intérieures, boutons, sélection, équipe, piste des barres.
+- Revérifier le contraste des textes dans les boîtes (texte, texte atténué, argent, efficacités) et des badges de types.
+- Mettre à jour la décision « Interface » si la description des boîtes change.
+
+**À trancher**
+- Teinte : gris-bleu clair, beige plus soutenu ou gris chaud. Le choix se fait sur des captures d'écran.
+- Le fond : le garder tel quel, ou l'assombrir un peu pour conserver l'écart.
+- Les boutons : plus clairs que la boîte, ou de la même teinte avec un relief plus marqué.
+
+**Critères d'acceptation**
+- Les changements restent dans les variables de `:root`, sauf exception justifiée.
+- Les textes des boîtes ont un contraste d'au moins 4,5:1, et les boîtes d'au moins 3:1 avec le fond.
+- Les badges de types restent lisibles, avec les mêmes règles de texte blanc ou foncé.
+- Tous les écrans restent lisibles sur téléphone en mode portrait.
+- `npm run build` passe.
+
+## PC-22 : Animations du combat
+
+**Dépend de :** PC-20
+
+**Objectif :** rendre le combat plus vivant, sans changer les règles ni le rythme.
+
+**Constat**
+- L'entrée est un fondu de 200 ms avec agrandissement. Le K.-O. est le même fondu de 400 ms, que le Pokémon soit capturé ou non.
+- La barre de PV change de taille d'un coup.
+- `prefers-reduced-motion` n'est pris en compte nulle part.
+
+**À faire**
+- Entrée : l'adversaire glisse depuis le côté. Le boss a une entrée plus marquée.
+- Shiny : un scintillement en CSS à l'entrée, sans image.
+- Fin de combat : le sprite rétrécit jusqu'à disparaître en cas de capture, et sort par le côté en cas de fuite.
+- PV : la barre descend par une transition courte, mais ne s'anime pas quand elle se remplit au début d'un combat.
+- Mouvement réduit : avec `prefers-reduced-motion`, garder de simples fondus, sans déplacement.
+
+**Décisions**
+- API Web Animations dans `battle-screen.ts` pour le sprite, comme aujourd'hui. Transition CSS pour la barre de PV.
+- Les taps comptent pendant l'entrée, pour ne pas changer le rythme ni les durées de `npm run simulate`.
+- `NEXT_FIGHT_DELAY_MS` reste à 1 000 ms. La fin de combat tient dans environ 500 ms.
+
+**À trancher**
+- Durées et courbes exactes, à régler à l'écran.
+- Forme du scintillement shiny, et sa durée : à l'entrée seulement, ou pendant tout le combat.
+
+**Hors périmètre :** Ball qui tremble (graphisme à créer), animations des autres écrans, sons.
+
+**Critères d'acceptation**
+- Les taps rapides restent tous comptés, y compris pendant l'entrée et pendant la descente de la barre.
+- Un K.-O. ne déclenche qu'une seule fin de combat, et son animation se termine avant le combat suivant ou le bilan.
+- Quitter l'écran de combat pendant une animation, puis y revenir, ne laisse pas le sprite caché ou figé.
+- Avec `prefers-reduced-motion`, rien ne se déplace.
 - `npm run build` passe.
