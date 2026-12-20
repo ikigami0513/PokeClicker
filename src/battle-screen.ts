@@ -1,6 +1,6 @@
 // Display of the fight. The rules are in combat.ts and game.ts.
 import { RUN_LENGTH } from "./balance.ts";
-import { BIOME_NAMES } from "./biomes.ts";
+import { getZoneName } from "./biomes.ts";
 import type { Combat } from "./combat.ts";
 import { createElement, formatMoney, formatName, getSpriteUrl } from "./dom.ts";
 import type { CombatResult } from "./progress.ts";
@@ -34,7 +34,7 @@ export function createBattleScreen(
   parent: HTMLElement,
   onTap: (x: number, y: number) => void,
 ): BattleScreen {
-  const biomeName = createElement("p", "biome-name");
+  const zoneName = createElement("p", "zone-name");
   const name = createElement("h1", "pokemon-name");
   const hpFill = createElement("div", "hp-fill");
   const hpText = createElement("p", "hp-text");
@@ -44,7 +44,7 @@ export function createBattleScreen(
   const area = createElement(
     "main",
     "battle",
-    biomeName,
+    zoneName,
     name,
     createElement("div", "hp-bar", hpFill),
     hpText,
@@ -74,8 +74,8 @@ export function createBattleScreen(
       const { wild } = combat;
       area.hidden = false;
       const step = wild.boss ? "Boss" : `${run.finishedCombats + 1}/${RUN_LENGTH}`;
-      biomeName.textContent = `${BIOME_NAMES[run.biome]} · ${step}`;
-      biomeName.classList.toggle("is-boss", wild.boss);
+      zoneName.textContent = `${getZoneName(run.zone)} · ${step}`;
+      zoneName.classList.toggle("is-boss", wild.boss);
       name.textContent = formatName(wild);
       updateHp(combat);
       resultText.textContent = "";

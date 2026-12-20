@@ -1,7 +1,7 @@
-// Rules of a run: several wild Pokémon of one biome, then a boss. Nothing here touches the
+// Rules of a run: several wild Pokémon of one zone, then a boss. Nothing here touches the
 // DOM or the storage. A run is not saved: reloading the page loses it, but not its gains.
 import { RUN_LENGTH } from "./balance.ts";
-import type { BiomeId } from "./biomes.ts";
+import type { Zone } from "./biomes.ts";
 import { pickBoss, pickWildPokemon } from "./game.ts";
 import type { Random } from "./game.ts";
 import type { CombatResult } from "./progress.ts";
@@ -9,15 +9,15 @@ import type { Collection, Pokemon, WildPokemon } from "./types.ts";
 
 export interface Run {
   /** Never changes during the run */
-  readonly biome: BiomeId;
+  readonly zone: Zone;
   finishedCombats: number;
   captures: WildPokemon[];
   /** Money earned in the fights of the run. Purchases are not deducted. */
   money: number;
 }
 
-export function startRun(biome: BiomeId): Run {
-  return { biome, finishedCombats: 0, captures: [], money: 0 };
+export function startRun(zone: Zone): Run {
+  return { zone, finishedCombats: 0, captures: [], money: 0 };
 }
 
 export function isRunOver(run: Run): boolean {
@@ -32,8 +32,8 @@ export function pickOpponent(
   random: Random = Math.random,
 ): WildPokemon {
   return run.finishedCombats === RUN_LENGTH - 1
-    ? pickBoss(pokedex, run.biome, random)
-    : pickWildPokemon(pokedex, run.biome, collection, random);
+    ? pickBoss(pokedex, run.zone, collection, random)
+    : pickWildPokemon(pokedex, run.zone, collection, random);
 }
 
 /** Adds a finished fight to the run. Call it once per knockout. */

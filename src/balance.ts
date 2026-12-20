@@ -1,8 +1,8 @@
 import type { BiomeId } from "./biomes.ts";
 import type { Ball, PaidBall } from "./types.ts";
 
-/** Multiplies the HP, and therefore the rewards, and the price of the balls */
-export const BIOME_DIFFICULTIES: Record<BiomeId, number> = {
+// Difficulty of a zone: multiplies the HP, and therefore the rewards, and the price of the balls
+export const KANTO_DIFFICULTIES: Record<BiomeId, number> = {
   meadow: 2,
   forest: 15,
   shore: 30,
@@ -11,9 +11,12 @@ export const BIOME_DIFFICULTIES: Record<BiomeId, number> = {
   mountain: 70,
   sea: 100,
 };
+/** After Kanto, the difficulty rises by the same amount from each zone to the next. */
+export const FIRST_DIFFICULTY_AFTER_KANTO = 110;
+export const LAST_DIFFICULTY = 600;
 
 // World
-/** Share of the species of a biome to catch to open the next one, without the legendary ones */
+/** Share of the species of a zone to catch to open the next one, without the legendary ones */
 export const UNLOCK_RATE = 0.6;
 
 // Fight
@@ -25,7 +28,7 @@ export const MAX_FRAME_SECONDS = 0.25;
 // Run
 /** Number of fights, boss included */
 export const RUN_LENGTH = 10;
-/** Chance that the boss is the legendary Pokémon of the biome, if there is one */
+/** Chance that the boss is the legendary Pokémon of the zone, if there is one */
 export const LEGENDARY_BOSS_RATE = 0.25;
 export const BOSS_HP_MULTIPLIER = 5;
 /** Applied on top of the reward for the extra HP */
@@ -33,7 +36,7 @@ export const BOSS_REWARD_MULTIPLIER = 1.5;
 
 // Wild Pokémon
 export const HP_PER_BASE_HP = 0.5;
-/** Share of encounters reserved for the Pokémon of the biome not caught yet */
+/** Share of encounters reserved for the Pokémon of the zone not caught yet */
 export const MISSING_ENCOUNTER_RATE = 0.5;
 export const SHINY_RATE = 1 / 100;
 
@@ -43,6 +46,8 @@ export const MONEY_PER_HP = 0.2;
 // Click damage
 export const BASE_CLICK_DAMAGE = 1;
 export const CLICK_DAMAGE_PER_LEVEL = 1;
+/** Share of the team DPS added to each tap, so that taps still matter late in the game */
+export const CLICK_TEAM_DPS_SHARE = 0.05;
 export const CLICK_UPGRADE_BASE_COST = 10;
 export const CLICK_UPGRADE_COST_GROWTH = 1.25;
 
@@ -60,7 +65,7 @@ export const BALL_MULTIPLIERS: Record<Ball, number> = {
   superBall: 1.5,
   hyperBall: 2,
 };
-/** Multiplied by the difficulty of the biome */
+/** Multiplied by the difficulty of the zone */
 export const BALL_BASE_PRICES: Record<PaidBall, number> = {
   superBall: 15,
   hyperBall: 30,

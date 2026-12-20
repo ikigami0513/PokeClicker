@@ -1,40 +1,48 @@
-// Display of the world menu: one card per biome. The rules are in game.ts.
-import { BIOME_NAMES } from "./biomes.ts";
-import type { BiomeId } from "./biomes.ts";
+// Display of the world menu: one card per biome of the selected region. The rules are in game.ts.
+import { BIOME_NAMES, REGION_NAMES, ZONES, isSameZone } from "./biomes.ts";
+import type { RegionId, Zone } from "./biomes.ts";
 import { createElement } from "./dom.ts";
 import { getWorldProgress, isCaught } from "./game.ts";
-import type { BiomeProgress } from "./game.ts";
+import type { ZoneProgress } from "./game.ts";
+import { createRegionSelector } from "./region-selector.ts";
 import type { Collection, Pokemon } from "./types.ts";
 
 export interface WorldScreen {
-  /** The biome is the one of the run in progress, or null if there is none. */
-  update(collection: Collection, runBiome: BiomeId | null): void;
+  /** Replaces the cards. They stay empty until the next call to update. */
+  showRegion(region: RegionId): void;
+  /** The zone is the one of the run in progress, or null if there is none. */
+  update(collection: Collection, runZone: Zone | null): void;
 }
 
 interface Card {
   element: HTMLLIElement;
-  /** The previous biome is undefined for the first one. */
+  /** Position of the zone in the world */
+  index: number;
+  /** The previous zone is undefined for the first one. */
   update(
-    progress: BiomeProgress,
-    previous: BiomeProgress | undefined,
+    progress: ZoneProgress,
+    previous: ZoneProgress | undefined,
     collection: Collection,
-    runBiome: BiomeId | null,
+    runZone: Zone | null,
   ): void;
 }
 
-/** What to do to open the biome that follows the given one */
-function getUnlockCondition({ biome, missingForNext }: BiomeProgress): string {
-  const name = BIOME_NAMES[biome];
-  // Possible with an old save, whose Pokémon were not caught biome by biome
+/** What to do in the previous zone to open one of the given region */
+function getUnlockCondition({ zone, missingForNext }: ZoneProgress, region: RegionId): string {
+  const biomeName = BIOME_NAMES[zone.biome];
+  const name =
+    zone.region === region ? biomeName : `${biomeName} (${REGION_NAMES[zone.region]})`;
+  // Possible with an old save, whose Pokémon were not caught zone by zone
   if (missingForNext === 0) return `À débloquer d'abord : ${name}`;
   const species = missingForNext === 1 ? "espèce" : "espèces";
   return `${name} : ${missingForNext} ${species} à capturer`;
 }
 
 function createCard(
-  biome: BiomeId,
+  zone: Zone,
+  index: number,
   legendaries: readonly Pokemon[],
-  onChoose: (biome: BiomeId) => void,
+  onChoose: (zone: Zone) => void,
 ): Card {
   const countText = createElement("span", "biome-count");
   const progressFill = createElement("div", "progress-fill");
@@ -42,7 +50,7 @@ function createCard(
   const detail = createElement("p", "biome-detail");
   const button = createElement("button", "biome-button");
   button.type = "button";
-  button.addEventListener("click", () => onChoose(biome));
+  button.addEventListener("click", () => onChoose(zone));
   const element = createElement(
     "li",
     "biome-card",
@@ -52,7 +60,7 @@ function createCard(
       createElement(
         "div",
         "biome-heading",
-        createElement("h2", "biome-title", BIOME_NAMES[biome]),
+        createElement("h2", "biome-title", BIOME_NAMES[zone.biome]),
         countText,
       ),
       progressBar,
@@ -63,21 +71,24 @@ function createCard(
 
   return {
     element,
-    update({ unlocked, caught, total }, previous, collection, runBiome) {
+    index,
+    update({ unlocked, caught, total }, previous, collection, runZone) {
       element.classList.toggle("is-locked", !unlocked);
       countText.textContent = `${caught}/${total}`;
       progressFill.style.transform = `scaleX(${caught / total})`;
       button.disabled = !unlocked;
 
       if (!unlocked && previous !== undefined) {
-        detail.textContent = getUnlockCondition(previous);
+        detail.textContent = getUnlockCondition(previous, zone.region);
         button.textContent = "Verrouillé";
         return;
       }
       const names = legendaries.map(({ id, name }) => (isCaught(collection, id) ? name : "???"));
-      detail.textContent = names.length > 0 ? `Légendaire : ${names.join(", ")}` : "";
-      if (runBiome === null) button.textContent = "Partir";
-      else button.textContent = runBiome === biome ? "Reprendre" : "Quitter le run et partir";
+      const label = names.length > 1 ? "Légendaires" : "Légendaire";
+      detail.textContent = names.length > 0 ? `${label} : ${names.join(", ")}` : "";
+      if (runZone === null) button.textContent = "Partir";
+      else if (isSameZone(runZone, zone)) button.textContent = "Reprendre";
+      else button.textContent = "Quitter le run et partir";
     },
   };
 }
@@ -85,24 +96,33 @@ function createCard(
 export function createWorldScreen(
   parent: HTMLElement,
   pokedex: readonly Pokemon[],
-  collection: Collection,
-  onChoose: (biome: BiomeId) => void,
+  onChooseZone: (zone: Zone) => void,
+  onChooseRegion: (region: RegionId) => void,
 ): WorldScreen {
-  const cards = getWorldProgress(pokedex, collection).map(({ biome }) => {
-    const legendaries = pokedex.filter((pokemon) => pokemon.biome === biome && pokemon.legendary);
-    return createCard(biome, legendaries, onChoose);
-  });
-  parent.append(
-    createElement("h1", "world-title", "Choisis un biome"),
-    createElement("ul", "world", ...cards.map(({ element }) => element)),
-  );
+  const selector = createRegionSelector(onChooseRegion);
+  const list = createElement("ul", "world");
+  let cards: Card[] = [];
+  parent.append(selector.element, list);
 
   return {
-    update(collection, runBiome) {
-      const world = getWorldProgress(pokedex, collection);
-      cards.forEach((card, index) => {
-        card.update(world[index], world[index - 1], collection, runBiome);
+    showRegion(region) {
+      selector.show(region);
+      cards = ZONES.flatMap((zone, index) => {
+        if (zone.region !== region) return [];
+        const legendaries = pokedex.filter(
+          (pokemon) => isSameZone(pokemon, zone) && pokemon.legendary,
+        );
+        return [createCard(zone, index, legendaries, onChooseZone)];
       });
+      list.replaceChildren(...cards.map(({ element }) => element));
+      list.scrollTop = 0;
+    },
+
+    update(collection, runZone) {
+      const world = getWorldProgress(pokedex, collection);
+      for (const card of cards) {
+        card.update(world[card.index], world[card.index - 1], collection, runZone);
+      }
     },
   };
 }

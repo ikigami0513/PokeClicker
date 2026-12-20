@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Zone } from "../src/biomes.ts";
 import { buy, finishCombat, getPrice, getUsableBall } from "../src/progress.ts";
 import { createNewSave } from "../src/save.ts";
 import type { WildPokemon } from "../src/types.ts";
+
+const meadow: Zone = { region: "kanto", biome: "meadow" };
+const forest: Zone = { region: "kanto", biome: "forest" };
 
 // Capture chance: 0.2 with a Poké Ball, 0.3 with a Super Ball, 0.4 with a Hyper Ball.
 const wild: WildPokemon = {
@@ -65,9 +69,9 @@ test("a ball out of stock is replaced by the Poké Ball", () => {
 test("a purchase takes the exact price", () => {
   const save = createNewSave();
   save.money = 10 + 30 + 60;
-  assert.equal(buy(save, "clickUpgrade", "meadow"), true);
-  assert.equal(buy(save, "superBall", "meadow"), true);
-  assert.equal(buy(save, "hyperBall", "meadow"), true);
+  assert.equal(buy(save, "clickUpgrade", meadow), true);
+  assert.equal(buy(save, "superBall", meadow), true);
+  assert.equal(buy(save, "hyperBall", meadow), true);
   assert.equal(save.money, 0);
   assert.equal(save.upgrades.clickLevel, 1);
   assert.deepEqual(save.balls, { superBall: 1, hyperBall: 1 });
@@ -76,17 +80,17 @@ test("a purchase takes the exact price", () => {
 test("a purchase without enough money changes nothing", () => {
   for (const item of ["clickUpgrade", "superBall", "hyperBall"] as const) {
     const save = createNewSave();
-    save.money = getPrice(save, item, "meadow") - 1;
+    save.money = getPrice(save, item, meadow) - 1;
     const before = structuredClone(save);
-    assert.equal(buy(save, item, "meadow"), false);
+    assert.equal(buy(save, item, meadow), false);
     assert.deepEqual(save, before);
   }
 });
 
-test("only ball prices follow the biome", () => {
+test("only ball prices follow the zone", () => {
   const save = createNewSave();
-  assert.equal(getPrice(save, "superBall", "meadow"), 30);
-  assert.equal(getPrice(save, "superBall", "forest"), 225);
-  assert.equal(getPrice(save, "clickUpgrade", "meadow"), 10);
-  assert.equal(getPrice(save, "clickUpgrade", "forest"), 10);
+  assert.equal(getPrice(save, "superBall", meadow), 30);
+  assert.equal(getPrice(save, "superBall", forest), 225);
+  assert.equal(getPrice(save, "clickUpgrade", meadow), 10);
+  assert.equal(getPrice(save, "clickUpgrade", forest), 10);
 });

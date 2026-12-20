@@ -14,24 +14,26 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-8 : Runs
 - [x] PC-9 : Menu-monde, déblocage et équilibrage
 - [x] PC-10 : Données et images
-- [ ] PC-11 : Régions et équilibrage
+- [x] PC-11 : Régions et équilibrage
 - [ ] PC-12 : Fiche Pokémon
+- [ ] PC-13 : Équipe de 6
+- [ ] PC-14 : Types et efficacités
 
 ## Décisions validées
 
 - **Dépendances :** aucune nouvelle dépendance d'exécution. Node 22 exécute directement le script de données en TypeScript.
 - **Sprites :** stockés en local au format WebP, tous mis en cache à l'installation.
 - **Sauvegarde :** `localStorage`, avec des compteurs par Pokémon.
-- **Équipe :** tous les Pokémon capturés contribuent au DPS, et les doublons le renforcent. Pas d'écran de gestion d'équipe.
+- **Équipe :** tous les Pokémon capturés contribuent au DPS, et les doublons le renforcent. Pas d'écran de gestion d'équipe avant PC-13, qui revoit cette règle.
 - **Échec de capture :** le Pokémon fuit, mais le joueur gagne quand même les Pokédollars.
 - **Balls :** Poké Ball gratuite et illimitée, Super Ball et Hyper Ball payantes.
 - **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste. À partir de PC-7, ce biais s'applique dans le biome.
-- **Biomes :** Kanto est découpé en 7 biomes. Les autres régions, de 6 biomes chacune, arrivent avec PC-11.
+- **Biomes :** Kanto est découpé en 7 biomes. Les 8 autres régions en ont 6 chacune, dans le même ordre, sans la Mer. Une zone est un biome d'une région.
 - **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié.
 - **Runs :** 10 Pokémon dont un boss final, sans défaite possible. Les légendaires n'apparaissent qu'en boss, avec 25 % de chance dans leur biome, même déjà capturés.
 - **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
 
-**Hors MVP :** évolutions, types et faiblesses, gains hors ligne, sons.
+**Hors MVP :** évolutions, gains hors ligne, sons.
 
 ---
 
@@ -283,6 +285,12 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Étendre le déblocage en chaîne : le premier biome d'une région s'ouvre quand 60 % du dernier biome de la précédente est capturé.
 - Régler les difficultés après Kanto, avec une hausse régulière de 110 à 600 comme point de départ.
 - Quand un biome a plusieurs légendaires, tirer d'abord un manquant. La chance de 25 % ne change pas.
+- Ajouter 5 % du DPS de l'équipe à chaque tap, pour que les taps comptent encore en fin de partie.
+
+**Décisions**
+- Le menu-monde et le Pokédex affichent la même région : la plus avancée au chargement, puis la dernière consultée. Elle ne change jamais toute seule.
+- Les régions verrouillées sont consultables.
+- Le Pokédex affiche la progression de la région et le total.
 
 **Critères d'acceptation**
 - Les 1 025 Pokémon sont accessibles.
@@ -305,4 +313,47 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 **Critères d'acceptation**
 - Le bouton retour ramène à la grille, à la même position.
 - La fiche fonctionne hors ligne. Sans `details.json`, elle s'affiche sans la description et sans planter.
+- `npm test` et `npm run build` passent.
+
+## PC-13 : Équipe de 6
+
+**Dépend de :** PC-12
+
+**Objectif :** préparer une équipe de 6 Pokémon avant de lancer un run.
+
+**À faire**
+- Créer l'écran de préparation : choisir jusqu'à 6 Pokémon capturés, et retrouver la dernière équipe.
+- Calculer le DPS avec l'équipe choisie.
+- Sauvegarder l'équipe, en convertissant les sauvegardes existantes.
+- Refaire l'équilibrage par simulation.
+
+**À trancher**
+- Rôle des Pokémon hors de l'équipe. Aujourd'hui, toute la collection fait le DPS (environ 1 000 pour 931 espèces) : 6 Pokémon seuls n'en feraient qu'une petite part. Piste : l'équipe fait l'essentiel des dégâts, et la collection donne un bonus.
+- Relance d'un run : garder la même équipe sans repasser par la préparation, ou non.
+- Équipe modifiable pendant un run, ou non.
+
+**Critères d'acceptation**
+- Une sauvegarde existante garde sa progression et peut lancer un run.
+- Un run peut être lancé avec moins de 6 Pokémon, même sans aucun au début du jeu.
+- `npm test` et `npm run build` passent.
+
+## PC-14 : Types et efficacités
+
+**Dépend de :** PC-13
+
+**Objectif :** tenir compte des types de l'équipe et du Pokémon affronté dans les dégâts.
+
+**À faire**
+- Ajouter les types de chaque Pokémon à `src/data/pokemon.json` : ils ne sont aujourd'hui que dans `details.json`, ignoré par git.
+- Ajouter la table des 18 types.
+- Calculer les dégâts de chaque membre de l'équipe selon les types du Pokémon affronté.
+- Afficher les types et l'efficacité en combat, et aider au choix dans l'écran de préparation.
+- Vérifier l'équilibrage par simulation.
+
+**À trancher**
+- Cas des immunités : aucun dégât comme dans les jeux, ou dégâts réduits.
+- Effet des types sur les taps, ou seulement sur l'équipe.
+
+**Critères d'acceptation**
+- Une équipe adaptée au biome est nettement plus rapide, mais aucune équipe ne bloque un run.
 - `npm test` et `npm run build` passent.

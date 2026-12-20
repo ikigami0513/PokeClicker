@@ -1,19 +1,25 @@
 // Display of the summary at the end of a run. The rules are in run.ts.
 import { RUN_LENGTH } from "./balance.ts";
-import { BIOME_NAMES } from "./biomes.ts";
-import type { BiomeId } from "./biomes.ts";
+import { BIOME_NAMES, REGION_NAMES, getZoneName, isSameZone } from "./biomes.ts";
+import type { Zone } from "./biomes.ts";
 import { createElement, formatMoney, formatName } from "./dom.ts";
 import type { Run } from "./run.ts";
 import { WORLD_HASH } from "./status-bar.ts";
 
 export interface RunSummary {
-  /** The unlocked biome is the one that opened during the run, or null. */
-  show(run: Run, unlockedBiome: BiomeId | null): void;
+  /** The last two are the furthest open zones at the start and at the end of the run. */
+  show(run: Run, previousZone: Zone, furthestZone: Zone): void;
   hide(): void;
 }
 
+function getUnlockText(previous: Zone, furthest: Zone): string {
+  return previous.region === furthest.region
+    ? `Nouveau biome : ${BIOME_NAMES[furthest.biome]}`
+    : `Nouvelle région : ${REGION_NAMES[furthest.region]}`;
+}
+
 export function createRunSummary(parent: HTMLElement, onRestart: () => void): RunSummary {
-  const biomeName = createElement("p", "biome-name");
+  const zoneName = createElement("p", "zone-name");
   const moneyText = createElement("p", "money");
   const captureCount = createElement("p", "summary-count");
   const unlockText = createElement("p", "summary-unlock");
@@ -26,7 +32,7 @@ export function createRunSummary(parent: HTMLElement, onRestart: () => void): Ru
   const summary = createElement(
     "main",
     "summary",
-    biomeName,
+    zoneName,
     createElement("h1", "summary-title", "Run terminé"),
     moneyText,
     unlockText,
@@ -38,12 +44,11 @@ export function createRunSummary(parent: HTMLElement, onRestart: () => void): Ru
   parent.append(summary);
 
   return {
-    show({ biome, captures, money }, unlockedBiome) {
-      biomeName.textContent = BIOME_NAMES[biome];
+    show({ zone, captures, money }, previousZone, furthestZone) {
+      zoneName.textContent = getZoneName(zone);
       moneyText.textContent = `+${formatMoney(money)}`;
-      unlockText.hidden = unlockedBiome === null;
-      unlockText.textContent =
-        unlockedBiome === null ? "" : `Nouveau biome : ${BIOME_NAMES[unlockedBiome]}`;
+      unlockText.hidden = isSameZone(previousZone, furthestZone);
+      unlockText.textContent = getUnlockText(previousZone, furthestZone);
       captureCount.textContent = `Captures : ${captures.length}/${RUN_LENGTH}`;
       captureList.replaceChildren(
         ...captures.map((wild) => createElement("li", "", formatName(wild))),

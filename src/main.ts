@@ -1,11 +1,12 @@
 import "./style.css";
 import { NEXT_FIGHT_DELAY_MS } from "./balance.ts";
 import { createBattleScreen, loadSprite } from "./battle-screen.ts";
-import type { BiomeId } from "./biomes.ts";
+import { isSameZone } from "./biomes.ts";
+import type { RegionId, Zone } from "./biomes.ts";
 import { dealDamage, getPassiveDamage, isOver, startCombat } from "./combat.ts";
 import type { Combat } from "./combat.ts";
 import { createElement } from "./dom.ts";
-import { getClickDamage, getFurthestBiome, getTeamDps } from "./game.ts";
+import { getClickDamage, getFurthestZone, getTeamDps } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
 import { buy, finishCombat, getUsableBall } from "./progress.ts";
@@ -25,14 +26,14 @@ if (app === null) throw new Error("Missing #app element");
 interface Battle {
   run: Run;
   combat: Combat;
-  /** Furthest open biome at the start of the run, to announce a new one in the summary */
-  furthestBiome: BiomeId;
+  /** Furthest open zone at the start of the run, to announce a new one in the summary */
+  furthestZone: Zone;
 }
 
 const save = loadGame();
 let teamDps = getTeamDps(pokedex, save.collection);
 let selectedBall: Ball = "pokeBall";
-/** Null until the player chooses a biome */
+/** Null until the player chooses a zone */
 let battle: Battle | null = null;
 /** Timer of the next fight or of the summary */
 let nextStep: number | undefined;
@@ -49,13 +50,13 @@ app.append(battleView, worldView, pokedexView);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
-  const damage = getClickDamage(save.upgrades);
+  const damage = getClickDamage(save.upgrades, teamDps);
   battleScreen.showHit(damage, x, y);
   hit(battle, damage);
 });
 
 const runSummary = createRunSummary(battleView, () => {
-  if (battle !== null) beginRun(battle.run.biome);
+  if (battle !== null) beginRun(battle.run.zone);
 });
 
 const shopPanel = createShopPanel(
@@ -65,24 +66,30 @@ const shopPanel = createShopPanel(
     updateProgress();
   },
   (item) => {
-    if (!buy(save, item, getFurthestBiome(pokedex, save.collection))) return;
+    if (!buy(save, item, getFurthestZone(pokedex, save.collection))) return;
     saveGame(save);
     updateProgress();
   },
 );
 
-const worldScreen = createWorldScreen(worldView, pokedex, save.collection, (biome) => {
-  if (biome !== getRunBiome()) beginRun(biome);
-  location.hash = "";
-  // The address does not change if the menu was shown for lack of a fight.
-  showCurrentView();
-});
+const worldScreen = createWorldScreen(
+  worldView,
+  pokedex,
+  (zone) => {
+    const runZone = getRunZone();
+    if (runZone === null || !isSameZone(zone, runZone)) beginRun(zone);
+    location.hash = "";
+    // The address does not change if the menu was shown for lack of a fight.
+    showCurrentView();
+  },
+  showRegion,
+);
 
-const pokedexScreen = createPokedexScreen(pokedexView, pokedex, save.collection);
+const pokedexScreen = createPokedexScreen(pokedexView, pokedex, showRegion);
 
-/** Biome of the run in progress, or null before the first run and during the summary */
-function getRunBiome(): BiomeId | null {
-  return battle === null || isRunOver(battle.run) ? null : battle.run.biome;
+/** Zone of the run in progress, or null before the first run and during the summary */
+function getRunZone(): Zone | null {
+  return battle === null || isRunOver(battle.run) ? null : battle.run.zone;
 }
 
 function getCurrentView(): View {
@@ -99,14 +106,21 @@ function showCurrentView(): void {
   statusBar.showNavigation(view, battle !== null);
 }
 
+/** The world menu and the Pokédex always show the same region. */
+function showRegion(region: RegionId): void {
+  worldScreen.showRegion(region);
+  worldScreen.update(save.collection, getRunZone());
+  pokedexScreen.showRegion(region, save.collection);
+}
+
 /** Displays everything that depends on the save or on the selected ball, except the Pokédex. */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
   statusBar.updateDps(teamDps);
-  worldScreen.update(save.collection, getRunBiome());
+  worldScreen.update(save.collection, getRunZone());
   if (battle === null) return;
-  const priceBiome = getFurthestBiome(pokedex, save.collection);
-  shopPanel.update(save, battle.combat.wild.pokemon, priceBiome, selectedBall);
+  const priceZone = getFurthestZone(pokedex, save.collection);
+  shopPanel.update(save, battle.combat.wild.pokemon, priceZone, selectedBall);
 }
 
 function hit(current: Battle, damage: number): void {
@@ -121,13 +135,13 @@ function showCombat({ combat, run }: Battle, sprite: HTMLImageElement): void {
 }
 
 /** Also leaves the run in progress, if there is one. Its gains are already saved. */
-function beginRun(biome: BiomeId): void {
+function beginRun(zone: Zone): void {
   clearTimeout(nextStep);
   runSummary.hide();
-  const run = startRun(biome);
+  const run = startRun(zone);
   const wild = pickOpponent(run, pokedex, save.collection);
-  const furthestBiome = getFurthestBiome(pokedex, save.collection);
-  battle = { run, combat: startCombat(wild), furthestBiome };
+  const furthestZone = getFurthestZone(pokedex, save.collection);
+  battle = { run, combat: startCombat(wild), furthestZone };
   showCombat(battle, loadSprite(wild));
 }
 
@@ -145,10 +159,10 @@ function endCombat(current: Battle): void {
 
   // The last fight stays over during the summary, so neither taps nor the team do anything.
   if (isRunOver(run)) {
-    const furthestBiome = getFurthestBiome(pokedex, save.collection);
+    const furthestZone = getFurthestZone(pokedex, save.collection);
     nextStep = window.setTimeout(() => {
       battleScreen.hide();
-      runSummary.show(run, furthestBiome === current.furthestBiome ? null : furthestBiome);
+      runSummary.show(run, current.furthestZone, furthestZone);
     }, NEXT_FIGHT_DELAY_MS);
     return;
   }
@@ -180,5 +194,6 @@ function runFrame(time: number): void {
   requestAnimationFrame(runFrame);
 }
 
+showRegion(getFurthestZone(pokedex, save.collection).region);
 updateProgress();
 requestAnimationFrame(runFrame);

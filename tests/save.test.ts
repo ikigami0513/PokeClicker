@@ -37,7 +37,6 @@ const save: SaveData = {
   money: 250,
   upgrades: { clickLevel: 4 },
   balls: { superBall: 2, hyperBall: 1 },
-  // 1025 is outside the current Pokédex but must stay valid.
   collection: { 25: { normal: 3, shiny: 1 }, 1025: { normal: 1, shiny: 0 } },
 };
 

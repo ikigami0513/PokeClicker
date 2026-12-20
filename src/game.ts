@@ -3,14 +3,17 @@ import {
   BALL_BASE_PRICES,
   BALL_MULTIPLIERS,
   BASE_CLICK_DAMAGE,
-  BIOME_DIFFICULTIES,
   BOSS_HP_MULTIPLIER,
   BOSS_REWARD_MULTIPLIER,
   CLICK_DAMAGE_PER_LEVEL,
+  CLICK_TEAM_DPS_SHARE,
   CLICK_UPGRADE_BASE_COST,
   CLICK_UPGRADE_COST_GROWTH,
   DPS_PER_ATTACK,
+  FIRST_DIFFICULTY_AFTER_KANTO,
   HP_PER_BASE_HP,
+  KANTO_DIFFICULTIES,
+  LAST_DIFFICULTY,
   LEGENDARY_BOSS_RATE,
   MAX_CAPTURE_RATE,
   MIN_CAPTURE_CHANCE,
@@ -20,8 +23,8 @@ import {
   SHINY_RATE,
   UNLOCK_RATE,
 } from "./balance.ts";
-import { BIOME_IDS } from "./biomes.ts";
-import type { BiomeId } from "./biomes.ts";
+import { ZONES, isSameZone } from "./biomes.ts";
+import type { Zone } from "./biomes.ts";
 import type {
   Ball,
   Collection,
@@ -33,6 +36,16 @@ import type {
 
 /** Returns a number from 0 (included) to 1 (excluded), like Math.random. */
 export type Random = () => number;
+
+const ZONES_AFTER_KANTO = ZONES.filter(({ region }) => region !== "kanto");
+
+export function getDifficulty(zone: Zone): number {
+  if (zone.region === "kanto") return KANTO_DIFFICULTIES[zone.biome];
+  const index = ZONES_AFTER_KANTO.findIndex((other) => isSameZone(other, zone));
+  const step =
+    (LAST_DIFFICULTY - FIRST_DIFFICULTY_AFTER_KANTO) / (ZONES_AFTER_KANTO.length - 1);
+  return Math.round(FIRST_DIFFICULTY_AFTER_KANTO + index * step);
+}
 
 export function isCaught(collection: Collection, id: number): boolean {
   const count = collection[id];
@@ -59,46 +72,48 @@ export function getPokedexProgress(
   };
 }
 
-export interface BiomeProgress {
-  biome: BiomeId;
+export interface ZoneProgress {
+  zone: Zone;
   unlocked: boolean;
   /** Species caught at least once, without the legendary ones */
   caught: number;
-  /** Every species of the biome, without the legendary ones */
+  /** Every species of the zone, without the legendary ones */
   total: number;
-  /** Species still to catch here before the next biome can open */
+  /** Species still to catch here before the next zone can open */
   missingForNext: number;
 }
 
 /**
- * Progress of every biome, in order. A biome opens when the previous one is open and has
- * enough species caught, so there is never a locked biome between two open ones.
+ * Progress of every zone, in the order of ZONES. A zone opens when the previous one is open and
+ * has enough species caught, so there is never a locked zone between two open ones.
  */
 export function getWorldProgress(
   pokedex: readonly Pokemon[],
   collection: Collection,
-): BiomeProgress[] {
-  const world: BiomeProgress[] = [];
+): ZoneProgress[] {
+  const world: ZoneProgress[] = [];
   let unlocked = true;
-  for (const biome of BIOME_IDS) {
-    const inhabitants = pokedex.filter((pokemon) => pokemon.biome === biome && !pokemon.legendary);
+  for (const zone of ZONES) {
+    const inhabitants = pokedex.filter(
+      (pokemon) => isSameZone(pokemon, zone) && !pokemon.legendary,
+    );
     const { caught, total } = getPokedexProgress(inhabitants, collection);
     const missingForNext = Math.max(0, Math.ceil(total * UNLOCK_RATE) - caught);
-    world.push({ biome, unlocked, caught, total, missingForNext });
+    world.push({ zone, unlocked, caught, total, missingForNext });
     unlocked = unlocked && missingForNext === 0;
   }
   return world;
 }
 
-/** Last open biome. It sets the price of the balls, whatever the biome of the run. */
-export function getFurthestBiome(pokedex: readonly Pokemon[], collection: Collection): BiomeId {
+/** Last open zone. It sets the price of the balls, whatever the zone of the run. */
+export function getFurthestZone(pokedex: readonly Pokemon[], collection: Collection): Zone {
   const unlocked = getWorldProgress(pokedex, collection).filter((progress) => progress.unlocked);
-  return unlocked[unlocked.length - 1].biome;
+  return unlocked[unlocked.length - 1].zone;
 }
 
 export function getMaxHp(pokemon: Pokemon, boss: boolean): number {
   const multiplier = boss ? BOSS_HP_MULTIPLIER : 1;
-  return Math.ceil(pokemon.hp * HP_PER_BASE_HP * BIOME_DIFFICULTIES[pokemon.biome] * multiplier);
+  return Math.ceil(pokemon.hp * HP_PER_BASE_HP * getDifficulty(pokemon) * multiplier);
 }
 
 export function getReward({ maxHp, boss }: WildPokemon): number {
@@ -106,8 +121,9 @@ export function getReward({ maxHp, boss }: WildPokemon): number {
   return Math.max(1, Math.round(maxHp * MONEY_PER_HP * multiplier));
 }
 
-export function getClickDamage(upgrades: Upgrades): number {
-  return BASE_CLICK_DAMAGE + upgrades.clickLevel * CLICK_DAMAGE_PER_LEVEL;
+export function getClickDamage(upgrades: Upgrades, teamDps: number): number {
+  const ownDamage = BASE_CLICK_DAMAGE + upgrades.clickLevel * CLICK_DAMAGE_PER_LEVEL;
+  return ownDamage + Math.round(teamDps * CLICK_TEAM_DPS_SHARE);
 }
 
 /** Cost of the next click upgrade */
@@ -127,8 +143,8 @@ export function getTeamDps(pokedex: readonly Pokemon[], collection: Collection):
   return dps;
 }
 
-export function getBallPrice(ball: PaidBall, biome: BiomeId): number {
-  return Math.ceil(BALL_BASE_PRICES[ball] * BIOME_DIFFICULTIES[biome]);
+export function getBallPrice(ball: PaidBall, zone: Zone): number {
+  return Math.ceil(BALL_BASE_PRICES[ball] * getDifficulty(zone));
 }
 
 /** Probability from 0 to 1 */
@@ -149,29 +165,37 @@ function createWild(pokemon: Pokemon, boss: boolean, random: Random): WildPokemo
   return { pokemon, shiny: random() < SHINY_RATE, boss, maxHp: getMaxHp(pokemon, boss) };
 }
 
-/** Picks a Pokémon living in the given biome. The legendary ones only appear as a boss. */
+/** Picks a Pokémon living in the given zone. The legendary ones only appear as a boss. */
 export function pickWildPokemon(
   pokedex: readonly Pokemon[],
-  biome: BiomeId,
+  zone: Zone,
   collection: Collection,
   random: Random = Math.random,
 ): WildPokemon {
-  const inhabitants = pokedex.filter((pokemon) => pokemon.biome === biome && !pokemon.legendary);
+  const inhabitants = pokedex.filter(
+    (pokemon) => isSameZone(pokemon, zone) && !pokemon.legendary,
+  );
   const missing = inhabitants.filter((pokemon) => !isCaught(collection, pokemon.id));
   const pickMissing = missing.length > 0 && random() < MISSING_ENCOUNTER_RATE;
   const candidates = pickMissing ? missing : inhabitants;
   return createWild(candidates[Math.floor(random() * candidates.length)], false, random);
 }
 
-/** Picks the boss of the given biome. Whether it is already caught makes no difference. */
+/**
+ * Picks the boss of the given zone. The chance of a legendary Pokémon is the same once they are
+ * all caught, but a missing one comes first.
+ */
 export function pickBoss(
   pokedex: readonly Pokemon[],
-  biome: BiomeId,
+  zone: Zone,
+  collection: Collection,
   random: Random = Math.random,
 ): WildPokemon {
-  const inhabitants = pokedex.filter((pokemon) => pokemon.biome === biome);
-  const hasLegendary = inhabitants.some(({ legendary }) => legendary);
-  const pickLegendary = hasLegendary && random() < LEGENDARY_BOSS_RATE;
-  const candidates = inhabitants.filter(({ legendary }) => legendary === pickLegendary);
+  const inhabitants = pokedex.filter((pokemon) => isSameZone(pokemon, zone));
+  const legendaries = inhabitants.filter(({ legendary }) => legendary);
+  const missing = legendaries.filter(({ id }) => !isCaught(collection, id));
+  const pickLegendary = legendaries.length > 0 && random() < LEGENDARY_BOSS_RATE;
+  let candidates = inhabitants.filter(({ legendary }) => !legendary);
+  if (pickLegendary) candidates = missing.length > 0 ? missing : legendaries;
   return createWild(candidates[Math.floor(random() * candidates.length)], true, random);
 }
