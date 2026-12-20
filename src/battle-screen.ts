@@ -18,7 +18,10 @@ export interface BattleScreen {
 }
 
 /** Starts loading the image at once, before it is added to the page. */
-export function loadSprite(wild: WildPokemon): HTMLImageElement {
+export function loadSprite({
+  pokemon,
+  shiny,
+}: Pick<WildPokemon, "pokemon" | "shiny">): HTMLImageElement {
   const sprite = new Image();
   sprite.className = "sprite-image";
   // The name is already displayed as text.
@@ -26,7 +29,7 @@ export function loadSprite(wild: WildPokemon): HTMLImageElement {
   sprite.draggable = false;
   // Until then, and if the image is missing, the CSS shows the placeholder.
   sprite.addEventListener("load", () => sprite.classList.add("is-loaded"));
-  sprite.src = getSpriteUrl(wild.pokemon, wild.shiny);
+  sprite.src = getSpriteUrl(pokemon, shiny);
   return sprite;
 }
 

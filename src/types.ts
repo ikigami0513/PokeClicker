@@ -1,4 +1,5 @@
 import type { BiomeId, RegionId } from "./biomes.ts";
+import type { TypeId } from "./pokemon-types.ts";
 
 export interface Pokemon {
   id: number;
@@ -21,8 +22,8 @@ export interface PokemonDetails {
   id: number;
   /** In French, without the word "Pokémon": "Souris" for Pikachu */
   category: string;
-  /** PokéAPI names, main type first */
-  types: string[];
+  /** Main type first */
+  types: TypeId[];
   /** In decimeters */
   height: number;
   /** In hectograms */

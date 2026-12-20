@@ -1,7 +1,7 @@
 // Display of the ball choice and of the shop. The rules are in progress.ts and game.ts.
 import { CLICK_DAMAGE_PER_LEVEL } from "./balance.ts";
 import type { Zone } from "./biomes.ts";
-import { createElement, formatMoney } from "./dom.ts";
+import { BALLS, createElement, formatMoney, formatPercent } from "./dom.ts";
 import { getCaptureChance } from "./game.ts";
 import { getPrice } from "./progress.ts";
 import type { ShopItem } from "./progress.ts";
@@ -11,12 +11,6 @@ export interface ShopPanel {
   /** The capture chances are those of the given Pokémon, and the prices those of the zone. */
   update(save: SaveData, pokemon: Pokemon, priceZone: Zone, selectedBall: Ball): void;
 }
-
-const BALLS: { ball: Ball; label: string }[] = [
-  { ball: "pokeBall", label: "Poké Ball" },
-  { ball: "superBall", label: "Super Ball" },
-  { ball: "hyperBall", label: "Hyper Ball" },
-];
 
 const SHOP_ITEMS: { item: ShopItem; label: string }[] = [
   { item: "clickUpgrade", label: `Dégâts +${CLICK_DAMAGE_PER_LEVEL}` },
@@ -60,9 +54,7 @@ export function createShopPanel(
     update(save, pokemon, priceZone, selectedBall) {
       for (const { ball, detail, button } of ballButtons) {
         const stock = ball === "pokeBall" ? Infinity : save.balls[ball];
-        const chance = getCaptureChance(pokemon, ball).toLocaleString("fr-FR", {
-          style: "percent",
-        });
+        const chance = formatPercent(getCaptureChance(pokemon, ball));
         detail.textContent = `×${stock.toLocaleString("fr-FR")} · ${chance}`;
         button.disabled = stock === 0;
         button.ariaPressed = String(ball === selectedBall);

@@ -5,8 +5,10 @@ import { isSameZone } from "./biomes.ts";
 import type { RegionId, Zone } from "./biomes.ts";
 import { dealDamage, getPassiveDamage, isOver, startCombat } from "./combat.ts";
 import type { Combat } from "./combat.ts";
-import { createElement } from "./dom.ts";
-import { getClickDamage, getFurthestZone, getTeamDps } from "./game.ts";
+import { createDetailsLoader } from "./details.ts";
+import { createDetailsScreen } from "./details-screen.ts";
+import { createElement, getDetailsUrl } from "./dom.ts";
+import { getClickDamage, getFurthestZone, getTeamDps, isCaught } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
 import { buy, finishCombat, getUsableBall } from "./progress.ts";
@@ -15,9 +17,15 @@ import type { Run } from "./run.ts";
 import { createRunSummary } from "./run-summary.ts";
 import { SAVE_KEY, loadGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
-import { POKEDEX_HASH, WORLD_HASH, createStatusBar } from "./status-bar.ts";
+import {
+  POKEDEX_HASH,
+  WORLD_HASH,
+  createStatusBar,
+  getDetailsHash,
+  parseDetailsHash,
+} from "./status-bar.ts";
 import type { View } from "./status-bar.ts";
-import type { Ball } from "./types.ts";
+import type { Ball, Pokemon } from "./types.ts";
 import { createWorldScreen } from "./world-screen.ts";
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -42,11 +50,12 @@ const statusBar = createStatusBar(app);
 const battleView = createElement("div", "view");
 const worldView = createElement("div", "view");
 const pokedexView = createElement("div", "view");
+const detailsView = createElement("div", "view");
 // The run is not saved, so the game always starts on the world menu.
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
 showCurrentView();
-app.append(battleView, worldView, pokedexView);
+app.append(battleView, worldView, pokedexView, detailsView);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
@@ -85,24 +94,46 @@ const worldScreen = createWorldScreen(
   showRegion,
 );
 
-const pokedexScreen = createPokedexScreen(pokedexView, pokedex, showRegion);
+const pokedexScreen = createPokedexScreen(pokedexView, pokedex, showRegion, ({ id }) => {
+  location.hash = getDetailsHash(id);
+});
+
+// The details only open from the Pokédex, so it is always the previous page. A link would add
+// a page, and the back button would then open the details again.
+const detailsScreen = createDetailsScreen(
+  detailsView,
+  createDetailsLoader(getDetailsUrl()),
+  () => history.back(),
+);
 
 /** Zone of the run in progress, or null before the first run and during the summary */
 function getRunZone(): Zone | null {
   return battle === null || isRunOver(battle.run) ? null : battle.run.zone;
 }
 
-function getCurrentView(): View {
-  if (location.hash === POKEDEX_HASH) return "pokedex";
+/** Pokémon of the address, or null if it has none or if the Pokémon is not caught */
+function getOpenPokemon(): Pokemon | null {
+  const id = parseDetailsHash(location.hash);
+  if (id === null || !isCaught(save.collection, id)) return null;
+  return pokedex.find((pokemon) => pokemon.id === id) ?? null;
+}
+
+function getCurrentView(openPokemon: Pokemon | null): View {
+  if (openPokemon !== null) return "details";
+  if (location.hash.startsWith(POKEDEX_HASH)) return "pokedex";
   return location.hash === WORLD_HASH || battle === null ? "world" : "battle";
 }
 
 /** The open view is kept in the address, for the back button. */
 function showCurrentView(): void {
-  const view = getCurrentView();
+  const openPokemon = getOpenPokemon();
+  const view = getCurrentView(openPokemon);
   battleView.hidden = view !== "battle";
   worldView.hidden = view !== "world";
+  // The browser keeps the scroll position of the hidden grid.
   pokedexView.hidden = view !== "pokedex";
+  detailsView.hidden = view !== "details";
+  if (openPokemon !== null) detailsScreen.show(openPokemon, save.collection);
   statusBar.showNavigation(view, battle !== null);
 }
 
@@ -113,7 +144,10 @@ function showRegion(region: RegionId): void {
   pokedexScreen.showRegion(region, save.collection);
 }
 
-/** Displays everything that depends on the save or on the selected ball, except the Pokédex. */
+/**
+ * Displays everything that depends on the save or on the selected ball, except the Pokédex and
+ * the details.
+ */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
   statusBar.updateDps(teamDps);
@@ -154,7 +188,10 @@ function endCombat(current: Battle): void {
   selectedBall = getUsableBall(save.balls, selectedBall);
   teamDps = getTeamDps(pokedex, save.collection);
   battleScreen.showResult(result, wild.shiny);
-  if (result.captured) pokedexScreen.update(save.collection, wild.pokemon);
+  if (result.captured) {
+    pokedexScreen.update(save.collection, wild.pokemon);
+    detailsScreen.update(save.collection, wild.pokemon);
+  }
   updateProgress();
 
   // The last fight stays over during the summary, so neither taps nor the team do anything.

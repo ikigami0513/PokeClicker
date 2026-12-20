@@ -15,7 +15,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-9 : Menu-monde, déblocage et équilibrage
 - [x] PC-10 : Données et images
 - [x] PC-11 : Régions et équilibrage
-- [ ] PC-12 : Fiche Pokémon
+- [x] PC-12 : Fiche Pokémon
 - [ ] PC-13 : Équipe de 6
 - [ ] PC-14 : Types et efficacités
 

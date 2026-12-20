@@ -11,6 +11,7 @@ import {
   getFurthestZone,
   getMaxHp,
   getPokedexProgress,
+  getPokemonDps,
   getReward,
   getTeamDps,
   getWorldProgress,
@@ -188,6 +189,13 @@ test("copies and shinies strengthen the team", () => {
     getTeamDps(pokedex, { 1: { normal: 1, shiny: 0 }, 2: { normal: 1, shiny: 0 } }),
     1.5,
   );
+});
+
+test("the team DPS is the sum of what each Pokémon brings", () => {
+  const count = { normal: 6, shiny: 1 };
+  assertClose(getPokemonDps(common, count), 4);
+  assertClose(getPokemonDps(medium, count), 2);
+  assertClose(getTeamDps(pokedex, { 1: count, 2: count }), 6);
 });
 
 test("ball prices follow the difficulty of the zone", () => {

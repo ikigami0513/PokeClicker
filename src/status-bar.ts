@@ -5,7 +5,18 @@ import { createElement, formatMoney } from "./dom.ts";
 export const POKEDEX_HASH = "#pokedex";
 export const WORLD_HASH = "#world";
 
-export type View = "battle" | "pokedex" | "world";
+/** Address of the details of a Pokémon. It starts like the one of the Pokédex. */
+export function getDetailsHash(id: number): string {
+  return `${POKEDEX_HASH}/${id}`;
+}
+
+/** Returns null if the address is not the one of a Pokémon. */
+export function parseDetailsHash(hash: string): number | null {
+  const id = /^#pokedex\/([1-9]\d*)$/.exec(hash)?.[1];
+  return id === undefined ? null : Number(id);
+}
+
+export type View = "battle" | "details" | "pokedex" | "world";
 
 export interface StatusBar {
   updateMoney(money: number): void;
@@ -45,7 +56,8 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
     showNavigation(view, hasBattle) {
       battleLink.hidden = view === "battle" || !hasBattle;
       worldLink.hidden = view === "world";
-      pokedexLink.hidden = view === "pokedex";
+      // The details have their own button to go back to the Pokédex.
+      pokedexLink.hidden = view === "pokedex" || view === "details";
     },
   };
 }

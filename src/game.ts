@@ -27,6 +27,7 @@ import { ZONES, isSameZone } from "./biomes.ts";
 import type { Zone } from "./biomes.ts";
 import type {
   Ball,
+  CaptureCount,
   Collection,
   PaidBall,
   Pokemon,
@@ -131,14 +132,17 @@ export function getClickUpgradeCost(upgrades: Upgrades): number {
   return Math.ceil(CLICK_UPGRADE_BASE_COST * CLICK_UPGRADE_COST_GROWTH ** upgrades.clickLevel);
 }
 
-/** Every species caught contributes. Extra copies help less and less (square root). */
+/** Share of the team DPS given by one species. Extra copies help less and less (square root). */
+export function getPokemonDps(pokemon: Pokemon, { normal, shiny }: CaptureCount): number {
+  return pokemon.attack * DPS_PER_ATTACK * Math.sqrt(normal + shiny * SHINY_COPIES);
+}
+
+/** Every species caught contributes. */
 export function getTeamDps(pokedex: readonly Pokemon[], collection: Collection): number {
   let dps = 0;
   for (const pokemon of pokedex) {
     const count = collection[pokemon.id];
-    if (count === undefined) continue;
-    const copies = count.normal + count.shiny * SHINY_COPIES;
-    dps += pokemon.attack * DPS_PER_ATTACK * Math.sqrt(copies);
+    if (count !== undefined) dps += getPokemonDps(pokemon, count);
   }
   return dps;
 }

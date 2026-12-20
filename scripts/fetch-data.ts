@@ -7,6 +7,8 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { BiomeId, RegionId } from "../src/biomes.ts";
+import { isTypeId } from "../src/pokemon-types.ts";
+import type { TypeId } from "../src/pokemon-types.ts";
 import type { Pokemon, PokemonDetails } from "../src/types.ts";
 
 const DEFAULT_LIMIT = 1025;
@@ -219,7 +221,7 @@ function getBiome(id: number, region: RegionId, species: unknown, mainType: stri
 }
 
 /** Main type first */
-function getTypes(id: number, pokemon: unknown): string[] {
+function getTypes(id: number, pokemon: unknown): TypeId[] {
   const list = getProperty(pokemon, "types");
   if (!Array.isArray(list) || list.length === 0) throw new Error(`Missing types for Pokémon ${id}`);
   return list
@@ -231,7 +233,10 @@ function getTypes(id: number, pokemon: unknown): string[] {
       ),
     }))
     .sort((a, b) => a.slot - b.slot)
-    .map(({ name }) => name);
+    .map(({ name }) => {
+      if (!isTypeId(name)) throw new Error(`Unknown type "${name}" for Pokémon ${id}`);
+      return name;
+    });
 }
 
 /** French Pokédex entry of the most recent game: PokéAPI numbers the games in its addresses. */

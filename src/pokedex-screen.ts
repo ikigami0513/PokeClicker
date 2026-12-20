@@ -1,6 +1,6 @@
 // Display of the collection: progress, and one cell per Pokémon of the selected region.
 import type { RegionId } from "./biomes.ts";
-import { createElement, getSpriteUrl } from "./dom.ts";
+import { createElement, formatCounts, getSpriteUrl } from "./dom.ts";
 import { getPokedexProgress, isCaught } from "./game.ts";
 import { createRegionSelector } from "./region-selector.ts";
 import type { Collection, Pokemon } from "./types.ts";
@@ -17,7 +17,7 @@ interface Cell {
   update(collection: Collection): void;
 }
 
-function createCell(pokemon: Pokemon): Cell {
+function createCell(pokemon: Pokemon, onChoose: (pokemon: Pokemon) => void): Cell {
   const image = createElement("img", "cell-image");
   image.alt = "";
   image.draggable = false;
@@ -31,31 +31,31 @@ function createCell(pokemon: Pokemon): Cell {
   const name = createElement("span", "cell-name");
   const counts = createElement("span", "cell-counts");
   const number = `N° ${String(pokemon.id).padStart(3, "0")}`;
-  const element = createElement(
-    "li",
+  const button = createElement(
+    "button",
     "cell",
     createElement("span", "cell-number", number),
     // The CSS expects the image right before the placeholder.
-    createElement("div", "cell-picture", image, placeholder),
+    createElement("span", "cell-picture", image, placeholder),
     name,
     counts,
   );
+  button.type = "button";
+  button.addEventListener("click", () => onChoose(pokemon));
 
   return {
-    element,
+    element: createElement("li", "grid-item", button),
     update(collection) {
-      const { normal, shiny } = collection[pokemon.id] ?? { normal: 0, shiny: 0 };
+      const count = collection[pokemon.id] ?? { normal: 0, shiny: 0 };
+      const hasShiny = count.shiny > 0;
       const caught = isCaught(collection, pokemon.id);
-      element.classList.toggle("is-missing", !caught);
-      element.classList.toggle("is-shiny", shiny > 0);
+      button.disabled = !caught;
+      button.classList.toggle("is-missing", !caught);
+      button.classList.toggle("is-shiny", hasShiny);
       name.textContent = caught ? pokemon.name : "???";
+      counts.textContent = formatCounts(count);
 
-      const parts: string[] = [];
-      if (normal > 0) parts.push(`×${normal.toLocaleString("fr-FR")}`);
-      if (shiny > 0) parts.push(`✨${shiny.toLocaleString("fr-FR")}`);
-      counts.textContent = parts.join(" ");
-
-      const url = getSpriteUrl(pokemon, shiny > 0);
+      const url = getSpriteUrl(pokemon, hasShiny);
       if (image.getAttribute("src") !== url) {
         image.classList.remove("is-loaded");
         image.src = url;
@@ -68,6 +68,7 @@ export function createPokedexScreen(
   parent: HTMLElement,
   pokedex: readonly Pokemon[],
   onChooseRegion: (region: RegionId) => void,
+  onChoosePokemon: (pokemon: Pokemon) => void,
 ): PokedexScreen {
   const selector = createRegionSelector(onChooseRegion);
   const caughtText = createElement("p", "progress-caught");
@@ -103,7 +104,9 @@ export function createPokedexScreen(
     showRegion(region, collection) {
       selector.show(region);
       inhabitants = pokedex.filter((pokemon) => pokemon.region === region);
-      cells = new Map(inhabitants.map((pokemon) => [pokemon.id, createCell(pokemon)]));
+      cells = new Map(
+        inhabitants.map((pokemon) => [pokemon.id, createCell(pokemon, onChoosePokemon)]),
+      );
       for (const cell of cells.values()) cell.update(collection);
       grid.replaceChildren(...Array.from(cells.values(), ({ element }) => element));
       grid.scrollTop = 0;
