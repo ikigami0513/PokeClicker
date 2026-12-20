@@ -1,8 +1,8 @@
 // Display of the ball choice and of the shop. The rules are in progress.ts and game.ts.
-import { CLICK_DAMAGE_PER_LEVEL } from "./balance.ts";
+import { CLICK_SHARE_PER_LEVEL } from "./balance.ts";
 import type { Zone } from "./biomes.ts";
 import { BALLS, createElement, formatMoney, formatPercent } from "./dom.ts";
-import { getCaptureChance } from "./game.ts";
+import { getCaptureChance, getClickShare } from "./game.ts";
 import { getPrice } from "./progress.ts";
 import type { ShopItem } from "./progress.ts";
 import type { Ball, Pokemon, SaveData } from "./types.ts";
@@ -13,7 +13,7 @@ export interface ShopPanel {
 }
 
 const SHOP_ITEMS: { item: ShopItem; label: string }[] = [
-  { item: "clickUpgrade", label: `Dégâts +${CLICK_DAMAGE_PER_LEVEL}` },
+  { item: "clickUpgrade", label: `Taps +${formatPercent(CLICK_SHARE_PER_LEVEL)}` },
   { item: "superBall", label: "Super Ball +1" },
   { item: "hyperBall", label: "Hyper Ball +1" },
 ];
@@ -61,7 +61,10 @@ export function createShopPanel(
       }
       for (const { item, detail, button } of shopButtons) {
         const price = getPrice(save, item, priceZone);
-        detail.textContent = formatMoney(price);
+        const money = formatMoney(price);
+        // The click upgrade also shows the share of the team DPS dealt by each tap.
+        const share = formatPercent(getClickShare(save.upgrades));
+        detail.textContent = item === "clickUpgrade" ? `${share} · ${money}` : money;
         button.disabled = save.money < price;
       }
     },

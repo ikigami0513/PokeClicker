@@ -5,7 +5,7 @@ import {
   BASE_CLICK_DAMAGE,
   BOSS_HP_MULTIPLIER,
   BOSS_REWARD_MULTIPLIER,
-  CLICK_DAMAGE_PER_LEVEL,
+  CLICK_SHARE_PER_LEVEL,
   CLICK_TEAM_DPS_SHARE,
   CLICK_UPGRADE_BASE_COST,
   CLICK_UPGRADE_COST_GROWTH,
@@ -130,9 +130,14 @@ export function getReward({ maxHp, boss }: WildPokemon): number {
   return Math.max(1, Math.round(maxHp * MONEY_PER_HP * multiplier));
 }
 
+/** Share of the team DPS dealt by each tap */
+export function getClickShare(upgrades: Upgrades): number {
+  return CLICK_TEAM_DPS_SHARE + upgrades.clickLevel * CLICK_SHARE_PER_LEVEL;
+}
+
+/** The team DPS is the one against the opponent, so the types count for the taps too. */
 export function getClickDamage(upgrades: Upgrades, teamDps: number): number {
-  const ownDamage = BASE_CLICK_DAMAGE + upgrades.clickLevel * CLICK_DAMAGE_PER_LEVEL;
-  return ownDamage + Math.round(teamDps * CLICK_TEAM_DPS_SHARE);
+  return BASE_CLICK_DAMAGE + Math.round(teamDps * getClickShare(upgrades));
 }
 
 /** Cost of the next click upgrade */

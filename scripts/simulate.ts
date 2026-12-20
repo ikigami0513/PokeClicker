@@ -1,0 +1,94 @@
+// Balancing simulation: time to catch every non-legendary Pokémon, with and without taps.
+// The player always fights with the best team for the zone, buys every click upgrade it can
+// afford and only uses Poké Balls. Usage: npm run simulate [-- <taps per second>]
+import { NEXT_FIGHT_DELAY_MS } from "../src/balance.ts";
+import type { Zone } from "../src/biomes.ts";
+import {
+  getBestTeam,
+  getClickDamage,
+  getPokedexProgress,
+  getTeamDps,
+  getWorldProgress,
+  getZoneInhabitants,
+} from "../src/game.ts";
+import type { Random } from "../src/game.ts";
+import { pokedex } from "../src/pokedex.ts";
+import { buy, finishCombat } from "../src/progress.ts";
+import { isRunOver, pickOpponent, recordCombat, startRun } from "../src/run.ts";
+import { createNewSave } from "../src/save.ts";
+import type { Collection } from "../src/types.ts";
+
+const DEFAULT_TAPS_PER_SECOND = 3;
+/** Each result is the average over this many games, with different random draws. */
+const SEEDS = [1, 2, 3];
+/** Time spent on the summary and on the team screen between two runs */
+const SECONDS_BETWEEN_RUNS = 5;
+
+function parseTapsPerSecond(arg: string | undefined): number {
+  if (arg === undefined) return DEFAULT_TAPS_PER_SECOND;
+  const value = Number(arg);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`Invalid number of taps per second: "${arg}"`);
+  }
+  return value;
+}
+
+/** Same numbers for the same seed, so that two settings can be compared. */
+function createRandom(seed: number): Random {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+const nonLegendaries = pokedex.filter(({ legendary }) => !legendary);
+
+function isComplete(collection: Collection): boolean {
+  const { caught, total } = getPokedexProgress(nonLegendaries, collection);
+  return caught === total;
+}
+
+/** The furthest open zone until the next one opens, then the first one with missing species */
+function pickZone(collection: Collection): Zone {
+  const open = getWorldProgress(pokedex, collection).filter(({ unlocked }) => unlocked);
+  const furthest = open[open.length - 1];
+  if (furthest.missingForNext > 0) return furthest.zone;
+  return (open.find(({ caught, total }) => caught < total) ?? furthest).zone;
+}
+
+/**
+ * Returns the time in seconds. Without a team, nothing happens without taps: the player then
+ * taps at the default rate until the first capture.
+ */
+function simulate(tapsPerSecond: number, random: Random): number {
+  const save = createNewSave();
+  let seconds = 0;
+  while (!isComplete(save.collection)) {
+    const zone = pickZone(save.collection);
+    save.team = getBestTeam(pokedex, save.collection, getZoneInhabitants(pokedex, zone));
+    const run = startRun(zone);
+    while (!isRunOver(run)) {
+      const wild = pickOpponent(run, pokedex, save.collection, random);
+      const teamDps = getTeamDps(pokedex, save.collection, save.team, [wild.pokemon]);
+      const taps = save.team.length === 0 ? DEFAULT_TAPS_PER_SECOND : tapsPerSecond;
+      const dps = teamDps + taps * getClickDamage(save.upgrades, teamDps);
+      seconds += wild.maxHp / dps + NEXT_FIGHT_DELAY_MS / 1000;
+      recordCombat(run, wild, finishCombat(save, wild, "pokeBall", random));
+      while (buy(save, "clickUpgrade", zone));
+    }
+    seconds += SECONDS_BETWEEN_RUNS;
+  }
+  return seconds;
+}
+
+function getAverageHours(tapsPerSecond: number): number {
+  const total = SEEDS.reduce((sum, seed) => sum + simulate(tapsPerSecond, createRandom(seed)), 0);
+  return total / SEEDS.length / 3600;
+}
+
+const tapsPerSecond = parseTapsPerSecond(process.argv[2]);
+const withTaps = getAverageHours(tapsPerSecond);
+const withoutTaps = getAverageHours(0);
+console.log(`${tapsPerSecond} taps/s: ${withTaps.toFixed(1)} h`);
+console.log(`Without taps: ${withoutTaps.toFixed(1)} h (x${(withoutTaps / withTaps).toFixed(1)})`);

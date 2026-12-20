@@ -8,6 +8,7 @@ import {
   getCaptureChance,
   getCaughtByDps,
   getClickDamage,
+  getClickShare,
   getClickUpgradeCost,
   getDifficulty,
   getEffectiveness,
@@ -176,17 +177,17 @@ test("a boss has 5 times more HP and gives 7.5 times more money", () => {
   assert.equal(getReward({ ...wild, boss: true, maxHp: 200 }), 60);
 });
 
-test("click upgrades add damage and cost more each time", () => {
-  assert.equal(getClickDamage({ clickLevel: 0 }, 0), 1);
-  assert.equal(getClickDamage({ clickLevel: 3 }, 0), 4);
+test("click upgrades cost more each time", () => {
   assert.equal(getClickUpgradeCost({ clickLevel: 0 }), 10);
   assert.equal(getClickUpgradeCost({ clickLevel: 1 }), 13);
 });
 
-test("each tap adds 5% of the team DPS, rounded", () => {
-  assert.equal(getClickDamage({ clickLevel: 3 }, 9), 4);
-  assert.equal(getClickDamage({ clickLevel: 3 }, 10), 5);
-  assert.equal(getClickDamage({ clickLevel: 42 }, 1020), 94);
+test("each tap deals 1 + 25% of the team DPS, rounded, and 1 point more per upgrade", () => {
+  assert.equal(getClickDamage({ clickLevel: 0 }, 0), 1);
+  assert.equal(getClickDamage({ clickLevel: 0 }, 10), 4);
+  assert.equal(getClickDamage({ clickLevel: 0 }, 9), 3);
+  assertClose(getClickShare({ clickLevel: 5 }), 0.3);
+  assert.equal(getClickDamage({ clickLevel: 5 }, 100), 31);
 });
 
 test("copies and shinies strengthen a Pokémon", () => {
@@ -196,20 +197,20 @@ test("copies and shinies strengthen a Pokémon", () => {
   assertClose(getPokemonDps(medium, { normal: 1, shiny: 0 }), 0.5);
 });
 
-test("each species caught adds 1% to the team multiplier of 3.8", () => {
-  assertClose(getTeamMultiplier(pokedex, {}), 3.8);
-  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: { normal: 0, shiny: 0 } }), 3.8 * 1.01);
-  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: caught }), 3.8 * 1.02);
+test("each species caught adds 1% to the team multiplier of 1.85", () => {
+  assertClose(getTeamMultiplier(pokedex, {}), 1.85);
+  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: { normal: 0, shiny: 0 } }), 1.85 * 1.01);
+  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: caught }), 1.85 * 1.02);
 });
 
 test("only the team attacks, with the sum of what its members bring", () => {
   const count = { normal: 6, shiny: 1 };
   const collection = { 1: count, 2: count };
   assert.equal(getTeamDps(pokedex, collection, []), 0);
-  assertClose(getTeamDps(pokedex, collection, [2]), 2 * 3.8 * 1.02);
-  assertClose(getTeamDps(pokedex, collection, [1, 2]), 6 * 3.8 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [2]), 2 * 1.85 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [1, 2]), 6 * 1.85 * 1.02);
   // A Pokémon of the team that is not caught brings nothing.
-  assertClose(getTeamDps(pokedex, collection, [1, 4]), 4 * 3.8 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [1, 4]), 4 * 1.85 * 1.02);
 });
 
 test("the best team takes the species that bring the most", () => {
@@ -249,8 +250,8 @@ test("a Pokémon attacks with the best of its types, on average over the opponen
 
 test("the team deals damage according to the types of the opponent", () => {
   const collection = { 6: caught, 7: caught };
-  assertClose(getTeamDps([water, fire], collection, [6, 7]), 2 * 3.8 * 1.02);
-  assertClose(getTeamDps([water, fire], collection, [6, 7], [fire]), 2.5 * 3.8 * 1.02);
+  assertClose(getTeamDps([water, fire], collection, [6, 7]), 2 * 1.85 * 1.02);
+  assertClose(getTeamDps([water, fire], collection, [6, 7], [fire]), 2.5 * 1.85 * 1.02);
 });
 
 test("the best team for a zone deals the most damage to its inhabitants", () => {

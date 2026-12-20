@@ -38,12 +38,12 @@ interface Battle {
   combat: Combat;
   /** Furthest open zone at the start of the run, to announce a new one in the summary */
   furthestZone: Zone;
-  /** Team DPS against the current opponent */
+  /** Team DPS against the current opponent, also the base of the taps */
   dps: number;
 }
 
 const save = loadGame();
-/** Without the types: shown in the status bar and added to the taps */
+/** Without the types: shown in the status bar */
 let teamDps = getTeamDps(pokedex, save.collection, save.team);
 let selectedBall: Ball = "pokeBall";
 /** Null until the player chooses a zone */
@@ -69,8 +69,7 @@ app.append(battleView, worldView, pokedexView, detailsView, teamView);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
-  // The types only change the damage of the team.
-  const damage = getClickDamage(save.upgrades, teamDps);
+  const damage = getClickDamage(save.upgrades, battle.dps);
   battleScreen.showHit(damage, x, y);
   hit(battle, damage);
 });

@@ -43,11 +43,12 @@ export const SHINY_RATE = 1 / 100;
 // Money
 export const MONEY_PER_HP = 0.2;
 
-// Click damage
+// Click damage: each tap deals a share of the team DPS against the opponent, so the types count.
 export const BASE_CLICK_DAMAGE = 1;
-export const CLICK_DAMAGE_PER_LEVEL = 1;
-/** Share of the team DPS added to each tap, so that taps still matter late in the game */
-export const CLICK_TEAM_DPS_SHARE = 0.05;
+/** Share of the team DPS dealt by each tap, before the upgrades */
+export const CLICK_TEAM_DPS_SHARE = 0.25;
+/** Added to that share by each click upgrade */
+export const CLICK_SHARE_PER_LEVEL = 0.01;
 export const CLICK_UPGRADE_BASE_COST = 10;
 export const CLICK_UPGRADE_COST_GROWTH = 1.25;
 
@@ -55,7 +56,7 @@ export const CLICK_UPGRADE_COST_GROWTH = 1.25;
 /** Most Pokémon in a team */
 export const TEAM_SIZE = 6;
 /** Applied to what the members of the team bring */
-export const TEAM_DPS_MULTIPLIER = 3.8;
+export const TEAM_DPS_MULTIPLIER = 1.85;
 /** Added to the team DPS for each species caught, in the team or not, legendary ones included */
 export const COLLECTION_BONUS_PER_SPECIES = 0.01;
 export const DPS_PER_ATTACK = 0.01;

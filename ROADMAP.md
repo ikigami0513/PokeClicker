@@ -19,8 +19,9 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-13 : Équipe de 6
 - [x] PC-14 : Types et efficacités
 - [x] PC-15 : Combat seulement à l'écran
-- [ ] PC-16 : Rôle des taps
-- [ ] PC-17 : Évolutions
+- [x] PC-16 : Rôle des taps
+- [ ] PC-17 : Choix d'un starter
+- [ ] PC-18 : Évolutions
 
 ## Décisions validées
 
@@ -35,6 +36,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié.
 - **Runs :** 10 Pokémon dont un boss final, sans défaite possible. Les légendaires n'apparaissent qu'en boss, avec 25 % de chance dans leur biome, même déjà capturés.
 - **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
+- **Taps :** un tap inflige 1 + une part du DPS de l'équipe contre l'adversaire : les types comptent donc aussi pour les taps. Cette part vaut 25 %, et chaque amélioration au clic ajoute 1 point. Sans taper, un run va environ 3 fois moins vite qu'à 3 taps/s, et il faut au moins un Pokémon dans l'équipe. `npm run simulate` donne les durées.
 - **Combat :** l'adversaire ne prend des dégâts que sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
 
 **Hors MVP :** évolutions, gains hors ligne, sons.
@@ -406,9 +408,31 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Une sauvegarde existante reste valide.
 - `npm test` et `npm run build` passent.
 
-## PC-17 : Évolutions
+## PC-17 : Choix d'un starter
 
 **Dépend de :** PC-16
+
+**Objectif :** commencer la partie avec un Pokémon, pour ne jamais lancer de run avec une équipe vide.
+
+**À faire**
+- Au début d'une nouvelle partie, faire choisir un starter avant le menu-monde.
+- Ajouter le starter à la collection et à l'équipe.
+- Traiter les sauvegardes existantes dont la collection est vide.
+- Adapter `npm run simulate`, qui tape aujourd'hui jusqu'à la première capture.
+
+**À trancher**
+- Starters proposés : les trois de Kanto, ceux des neuf régions, ou une autre liste.
+- Statut du starter : capturé comme un autre, donc compté dans le Pokédex et pour le déblocage de son biome, ou non.
+- Mémoriser le choix : déduit d'une collection vide, sans changer le format, ou un champ dédié (sauvegarde en version 3).
+
+**Critères d'acceptation**
+- Une nouvelle partie ne peut pas lancer de run sans Pokémon dans l'équipe.
+- Une sauvegarde existante avec des Pokémon garde sa progression et n'affiche pas le choix.
+- `npm test` et `npm run build` passent.
+
+## PC-18 : Évolutions
+
+**Dépend de :** PC-17
 
 **Objectif :** faire évoluer les Pokémon capturés.
 
