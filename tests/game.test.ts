@@ -197,20 +197,20 @@ test("copies and shinies strengthen a Pokémon", () => {
   assertClose(getPokemonDps(medium, { normal: 1, shiny: 0 }), 0.5);
 });
 
-test("each species caught adds 1% to the team multiplier of 1.85", () => {
-  assertClose(getTeamMultiplier(pokedex, {}), 1.85);
-  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: { normal: 0, shiny: 0 } }), 1.85 * 1.01);
-  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: caught }), 1.85 * 1.02);
+test("each species caught adds 1% to the team multiplier of 2.68", () => {
+  assertClose(getTeamMultiplier(pokedex, {}), 2.68);
+  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: { normal: 0, shiny: 0 } }), 2.68 * 1.01);
+  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: caught }), 2.68 * 1.02);
 });
 
 test("only the team attacks, with the sum of what its members bring", () => {
   const count = { normal: 6, shiny: 1 };
   const collection = { 1: count, 2: count };
   assert.equal(getTeamDps(pokedex, collection, []), 0);
-  assertClose(getTeamDps(pokedex, collection, [2]), 2 * 1.85 * 1.02);
-  assertClose(getTeamDps(pokedex, collection, [1, 2]), 6 * 1.85 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [2]), 2 * 2.68 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [1, 2]), 6 * 2.68 * 1.02);
   // A Pokémon of the team that is not caught brings nothing.
-  assertClose(getTeamDps(pokedex, collection, [1, 4]), 4 * 1.85 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [1, 4]), 4 * 2.68 * 1.02);
 });
 
 test("the best team takes the species that bring the most", () => {
@@ -250,8 +250,8 @@ test("a Pokémon attacks with the best of its types, on average over the opponen
 
 test("the team deals damage according to the types of the opponent", () => {
   const collection = { 6: caught, 7: caught };
-  assertClose(getTeamDps([water, fire], collection, [6, 7]), 2 * 1.85 * 1.02);
-  assertClose(getTeamDps([water, fire], collection, [6, 7], [fire]), 2.5 * 1.85 * 1.02);
+  assertClose(getTeamDps([water, fire], collection, [6, 7]), 2 * 2.68 * 1.02);
+  assertClose(getTeamDps([water, fire], collection, [6, 7], [fire]), 2.5 * 2.68 * 1.02);
 });
 
 test("the best team for a zone deals the most damage to its inhabitants", () => {

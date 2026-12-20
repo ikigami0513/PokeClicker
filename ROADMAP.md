@@ -21,8 +21,9 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-15 : Combat seulement à l'écran
 - [x] PC-16 : Rôle des taps
 - [x] PC-17 : Choix d'un starter
-- [ ] PC-18 : Le DPS ne sert plus qu'aux taps
+- [x] PC-18 : Le DPS ne sert plus qu'aux taps
 - [ ] PC-19 : Évolutions
+- [ ] PC-20 : Interface de style jeu vidéo rétro
 
 ## Décisions validées
 
@@ -37,8 +38,8 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié.
 - **Runs :** 10 Pokémon dont un boss final, sans défaite possible. Les légendaires n'apparaissent qu'en boss, avec 25 % de chance dans leur biome, même déjà capturés.
 - **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
-- **Taps :** un tap inflige 1 + une part du DPS de l'équipe contre l'adversaire : les types comptent donc aussi pour les taps. Cette part vaut 25 %, et chaque amélioration au clic ajoute 1 point. Sans taper, un run va environ 3 fois moins vite qu'à 3 taps/s, et il faut au moins un Pokémon dans l'équipe. `npm run simulate` donne les durées.
-- **Combat :** l'adversaire ne prend des dégâts que sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
+- **Taps :** seuls les taps infligent des dégâts : sans taper, l'adversaire ne perd aucun PV. Un tap inflige 1 + une part du DPS de l'équipe contre l'adversaire : les types comptent donc. Cette part vaut 25 %, et chaque amélioration au clic ajoute 1 point. Le DPS de l'équipe ne sert qu'à renforcer les taps, et s'affiche comme sa « puissance ». À 1 tap/s, un run va environ 3 fois moins vite qu'à 3 taps/s. Il faut au moins un Pokémon dans l'équipe. `npm run simulate` donne les durées.
+- **Combat :** l'adversaire ne prend des dégâts que des taps, donc seulement sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
 - **Starter :** une nouvelle partie commence par le choix de Bulbizarre, Salamèche ou Carapuce, capturé comme un autre Pokémon. Le choix s'affiche tant que rien n'est capturé, sans champ dans la sauvegarde.
 
 **Hors MVP :** évolutions, gains hors ligne, sons.
@@ -485,3 +486,30 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Les Pokémon sans évolution ne sont pas concernés.
 - Une sauvegarde existante reste valide.
 - `npm test` et `npm run build` passent.
+
+## PC-20 : Interface de style jeu vidéo rétro
+
+**Dépend de :** PC-18
+
+**Objectif :** donner au jeu une interface de jeu vidéo rétro, inspirée des RPG de collection sur console portable, sans reprendre de graphismes officiels.
+
+**Constat**
+- L'interface actuelle ressemble à une application web : textes simples, boutons plats.
+
+**À faire**
+- Choisir une police pixel libre de droits, stockée en local et mise en cache par la PWA.
+- Encadrer les panneaux (barre du haut, combat, boutique, bilan, écran d'équipe) dans des boîtes à bordure épaisse, façon boîte de dialogue.
+- Donner aux barres de PV un style de jeu, avec un changement de couleur selon les PV restants.
+- Harmoniser la palette des couleurs, badges de types compris.
+- Garder la lisibilité en mode portrait sur téléphone et les zones de toucher actuelles.
+
+**À trancher**
+- Police : laquelle, et sa licence. Une nouvelle police est un fichier, pas une dépendance npm.
+- Portée : tous les écrans dans ce ticket, ou d'abord le combat.
+- Animations (entrée du Pokémon, K.-O.) : dans ce ticket ou à part.
+
+**Critères d'acceptation**
+- Aucun graphisme ni aucune police tirés d'un jeu existant.
+- Tous les écrans restent utilisables sur téléphone en mode portrait.
+- Le jeu fonctionne hors ligne avec la nouvelle police.
+- `npm run build` passe.

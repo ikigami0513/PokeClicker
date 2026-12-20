@@ -26,8 +26,6 @@ export const STARTER_IDS: readonly number[] = [1, 4, 7];
 // Fight
 /** Time between a knockout and the next fight */
 export const NEXT_FIGHT_DELAY_MS = 1000;
-/** Longest time one frame can count for, so that a paused tab earns nothing */
-export const MAX_FRAME_SECONDS = 0.25;
 
 // Run
 /** Number of fights, boss included */
@@ -47,7 +45,8 @@ export const SHINY_RATE = 1 / 100;
 // Money
 export const MONEY_PER_HP = 0.2;
 
-// Click damage: each tap deals a share of the team DPS against the opponent, so the types count.
+// Click damage: the only damage. Each tap deals a share of the team DPS against the opponent, so
+// the types count.
 export const BASE_CLICK_DAMAGE = 1;
 /** Share of the team DPS dealt by each tap, before the upgrades */
 export const CLICK_TEAM_DPS_SHARE = 0.25;
@@ -56,18 +55,18 @@ export const CLICK_SHARE_PER_LEVEL = 0.01;
 export const CLICK_UPGRADE_BASE_COST = 10;
 export const CLICK_UPGRADE_COST_GROWTH = 1.25;
 
-// Team DPS
+// Team DPS: the power of the team, which only makes the taps stronger
 /** Most Pokémon in a team */
 export const TEAM_SIZE = 6;
 /** Applied to what the members of the team bring */
-export const TEAM_DPS_MULTIPLIER = 1.85;
+export const TEAM_DPS_MULTIPLIER = 2.68;
 /** Added to the team DPS for each species caught, in the team or not, legendary ones included */
 export const COLLECTION_BONUS_PER_SPECIES = 0.01;
 export const DPS_PER_ATTACK = 0.01;
 /** A shiny counts as this many normal copies. */
 export const SHINY_COPIES = 10;
 
-// Types: damage of one attacking type against one defending type. The taps ignore them.
+// Types: damage of one attacking type against one defending type. They count for the taps.
 export const SUPER_EFFECTIVE_MULTIPLIER = 2;
 export const NOT_VERY_EFFECTIVE_MULTIPLIER = 0.5;
 /** No damage in the games. Reduced instead, so that no opponent is out of reach. */

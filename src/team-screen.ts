@@ -128,7 +128,7 @@ export function createTeamScreen(
     const count = collection[pokemon.id] ?? { normal: 0, shiny: 0 };
     const effectiveness = getEffectiveness(pokemon, opponents);
     const dps = getPokemonDps(pokemon, count) * multiplier * effectiveness;
-    const dpsLabel = createElement("span", "cell-counts", `${formatNumber(dps, 1)} DPS`);
+    const dpsLabel = createElement("span", "cell-counts", formatNumber(dps, 1));
     markEffectiveness(dpsLabel, effectiveness);
     const button = createElement(
       "button",
@@ -150,7 +150,8 @@ export function createTeamScreen(
     );
     const dps = getTeamDps(pokedex, collection, team, opponents);
     const neutralDps = getTeamDps(pokedex, collection, team);
-    dpsText.textContent = `${team.length}/${TEAM_SIZE} · ${formatNumber(dps, 1)} DPS dans la zone`;
+    const value = formatNumber(dps, 1);
+    dpsText.textContent = `${team.length}/${TEAM_SIZE} · Puissance dans la zone : ${value}`;
     markEffectiveness(dpsText, neutralDps === 0 ? 1 : dps / neutralDps);
     // No run without a Pokémon
     launchButton.disabled = team.length === 0;

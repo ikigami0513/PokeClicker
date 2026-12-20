@@ -1,4 +1,4 @@
-// Top bar, shared by every screen: money, team DPS and navigation.
+// Top bar, shared by every screen: money, damage of a tap and navigation.
 import { createElement, formatMoney } from "./dom.ts";
 
 /** Addresses of the views. Any other hash shows the fight. */
@@ -21,7 +21,8 @@ export type View = "battle" | "details" | "pokedex" | "starter" | "team" | "worl
 
 export interface StatusBar {
   updateMoney(money: number): void;
-  updateDps(dps: number): void;
+  /** Without the types */
+  updateTapDamage(damage: number): void;
   /** Shows the links to the other views. There is no fight to go to before the first run. */
   showNavigation(view: View, hasBattle: boolean): void;
 }
@@ -49,9 +50,8 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
       moneyText.textContent = formatMoney(money);
     },
 
-    updateDps(dps) {
-      const value = dps.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-      dpsText.textContent = `Équipe : ${value} DPS`;
+    updateTapDamage(damage) {
+      dpsText.textContent = `Tap : ${damage.toLocaleString("fr-FR")}`;
     },
 
     showNavigation(view, hasBattle) {

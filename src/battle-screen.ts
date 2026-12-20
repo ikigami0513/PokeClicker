@@ -8,7 +8,6 @@ import {
   formatMoney,
   formatMultiplier,
   formatName,
-  formatNumber,
   getSpriteUrl,
   markEffectiveness,
 } from "./dom.ts";
@@ -18,8 +17,11 @@ import type { WildPokemon } from "./types.ts";
 
 export interface BattleScreen {
   showCombat(combat: Combat, run: Run, sprite: HTMLImageElement): void;
-  /** Against the opponent, and without the types. Hidden without a team. */
-  showTeamDps(dps: number, neutralDps: number): void;
+  /**
+   * Damage of one tap against the opponent. The two DPS, against it and without the types, give
+   * the effectiveness. Hidden without a team.
+   */
+  showTapDamage(damage: number, dps: number, neutralDps: number): void;
   updateHp(combat: Combat): void;
   /** Coordinates are relative to the battle area. */
   showHit(damage: number, x: number, y: number): void;
@@ -104,12 +106,12 @@ export function createBattleScreen(
       spriteBox.animate({ opacity: [0, 1], transform: ["scale(0.8)", "none"] }, 200);
     },
 
-    showTeamDps(dps, neutralDps) {
+    showTapDamage(damage, dps, neutralDps) {
       teamText.hidden = neutralDps === 0;
       if (neutralDps === 0) return;
       const effectiveness = dps / neutralDps;
-      const value = formatNumber(dps, 1);
-      teamText.textContent = `Équipe ${formatMultiplier(effectiveness)} · ${value} DPS`;
+      const value = damage.toLocaleString("fr-FR");
+      teamText.textContent = `Équipe ${formatMultiplier(effectiveness)} · ${value} par tap`;
       markEffectiveness(teamText, effectiveness);
     },
 

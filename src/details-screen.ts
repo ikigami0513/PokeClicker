@@ -102,7 +102,7 @@ export function createDetailsScreen(
     rows.replaceChildren(
       createRow("Zone", getZoneName(pokemon)),
       createRow("Exemplaires", formatCounts(count)),
-      createRow("DPS en équipe", `${formatNumber(dps, 1)} DPS`),
+      createRow("Puissance en équipe", formatNumber(dps, 1)),
       ...BALLS.map(({ ball, label }) =>
         createRow(`Capture, ${label}`, formatPercent(getCaptureChance(pokemon, ball))),
       ),

@@ -3,7 +3,7 @@ import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "./balance.ts";
 import { createBattleScreen, loadSprite } from "./battle-screen.ts";
 import { isSameZone } from "./biomes.ts";
 import type { RegionId, Zone } from "./biomes.ts";
-import { dealDamage, getPassiveDamage, isOver, startCombat } from "./combat.ts";
+import { dealDamage, isOver, startCombat } from "./combat.ts";
 import type { Combat } from "./combat.ts";
 import { createDetailsLoader } from "./details.ts";
 import { createDetailsScreen } from "./details-screen.ts";
@@ -45,12 +45,12 @@ interface Battle {
   combat: Combat;
   /** Furthest open zone at the start of the run, to announce a new one in the summary */
   furthestZone: Zone;
-  /** Team DPS against the current opponent, also the base of the taps */
+  /** Team DPS against the current opponent, the base of the taps */
   dps: number;
 }
 
 const save = loadGame();
-/** Without the types: shown in the status bar */
+/** Without the types: the base of the tap shown in the status bar */
 let teamDps = getTeamDps(pokedex, save.collection, save.team);
 let selectedBall: Ball = "pokeBall";
 /** Null until the player chooses a zone */
@@ -59,8 +59,6 @@ let battle: Battle | null = null;
 let teamZone: Zone | null = null;
 /** Timer of the next fight or of the summary */
 let nextStep: number | undefined;
-/** The team only attacks while the fight is on screen. */
-let currentView: View = "world";
 
 const statusBar = createStatusBar(app);
 const battleView = createElement("div", "view");
@@ -96,6 +94,8 @@ const shopPanel = createShopPanel(
     if (!buy(save, item, getFurthestZone(pokedex, save.collection))) return;
     saveGame(save);
     updateProgress();
+    // A click upgrade makes the taps stronger.
+    if (battle !== null) showTapDamage(battle);
   },
 );
 
@@ -177,7 +177,6 @@ function getCurrentView(openPokemon: Pokemon | null): View {
 function showCurrentView(): void {
   const openPokemon = getOpenPokemon();
   const view = getCurrentView(openPokemon);
-  currentView = view;
   battleView.hidden = view !== "battle";
   worldView.hidden = view !== "world";
   // The browser keeps the scroll position of the hidden grid.
@@ -202,7 +201,7 @@ function showRegion(region: RegionId): void {
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
-  statusBar.updateDps(teamDps);
+  statusBar.updateTapDamage(getClickDamage(save.upgrades, teamDps));
   worldScreen.update(save.collection, getRunZone());
   if (battle === null) return;
   const priceZone = getFurthestZone(pokedex, save.collection);
@@ -215,12 +214,16 @@ function hit(current: Battle, damage: number): void {
   if (knockedOut) endCombat(current);
 }
 
+function showTapDamage(current: Battle): void {
+  battleScreen.showTapDamage(getClickDamage(save.upgrades, current.dps), current.dps, teamDps);
+}
+
 /** The team only changes between two fights, so its damage is computed once per fight. */
 function showCombat(current: Battle, sprite: HTMLImageElement): void {
   const { combat, run } = current;
   current.dps = getTeamDps(pokedex, save.collection, save.team, [combat.wild.pokemon]);
   battleScreen.showCombat(combat, run, sprite);
-  battleScreen.showTeamDps(current.dps, teamDps);
+  showTapDamage(current);
   updateProgress();
 }
 
@@ -259,7 +262,7 @@ function endCombat(current: Battle): void {
   }
   updateProgress();
 
-  // The last fight stays over during the summary, so neither taps nor the team do anything.
+  // The last fight stays over during the summary, so the taps do nothing.
   // The delay goes on in the other views: nothing is earned during it.
   if (isRunOver(run)) {
     const furthestZone = getFurthestZone(pokedex, save.collection);
@@ -286,19 +289,5 @@ window.addEventListener("storage", (event) => {
   if (event.key === SAVE_KEY) location.reload();
 });
 
-let previousTime = performance.now();
-
-function runFrame(time: number): void {
-  const elapsedSeconds = (time - previousTime) / 1000;
-  // Updated on every frame, so that coming back to the fight does not add the time spent away.
-  previousTime = time;
-  const onScreen = currentView === "battle";
-  if (onScreen && battle !== null && battle.dps > 0 && !isOver(battle.combat)) {
-    hit(battle, getPassiveDamage(battle.dps, elapsedSeconds));
-  }
-  requestAnimationFrame(runFrame);
-}
-
 showRegion(getFurthestZone(pokedex, save.collection).region);
 updateProgress();
-requestAnimationFrame(runFrame);

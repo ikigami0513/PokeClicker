@@ -1,4 +1,4 @@
-// Balancing simulation: time to catch every non-legendary Pokémon, with and without taps.
+// Balancing simulation: time to catch every non-legendary Pokémon, at two tapping speeds.
 // Each game starts with a different starter. The player always fights with the best team for
 // the zone, buys every click upgrade it can afford and only uses Poké Balls.
 // Usage: npm run simulate [-- <taps per second>]
@@ -20,6 +20,8 @@ import { createNewSave } from "../src/save.ts";
 import type { Collection } from "../src/types.ts";
 
 const DEFAULT_TAPS_PER_SECOND = 3;
+/** Compared with the given speed, for a player who taps slowly */
+const SLOW_TAPS_PER_SECOND = 1;
 /** Each result is the average over this many games, with different random draws. */
 const SEEDS = [1, 2, 3];
 /** Time spent on the summary and on the team screen between two runs */
@@ -70,8 +72,9 @@ function simulate(tapsPerSecond: number, random: Random, starter: number): numbe
     while (!isRunOver(run)) {
       const wild = pickOpponent(run, pokedex, save.collection, random);
       const teamDps = getTeamDps(pokedex, save.collection, save.team, [wild.pokemon]);
-      const dps = teamDps + tapsPerSecond * getClickDamage(save.upgrades, teamDps);
-      seconds += wild.maxHp / dps + NEXT_FIGHT_DELAY_MS / 1000;
+      // Only the taps deal damage.
+      const damagePerSecond = tapsPerSecond * getClickDamage(save.upgrades, teamDps);
+      seconds += wild.maxHp / damagePerSecond + NEXT_FIGHT_DELAY_MS / 1000;
       recordCombat(run, wild, finishCombat(save, wild, "pokeBall", random));
       while (buy(save, "clickUpgrade", zone));
     }
@@ -89,7 +92,9 @@ function getAverageHours(tapsPerSecond: number): number {
 }
 
 const tapsPerSecond = parseTapsPerSecond(process.argv[2]);
-const withTaps = getAverageHours(tapsPerSecond);
-const withoutTaps = getAverageHours(0);
-console.log(`${tapsPerSecond} taps/s: ${withTaps.toFixed(1)} h`);
-console.log(`Without taps: ${withoutTaps.toFixed(1)} h (x${(withoutTaps / withTaps).toFixed(1)})`);
+const hours = getAverageHours(tapsPerSecond);
+const slowHours = getAverageHours(SLOW_TAPS_PER_SECOND);
+console.log(`${tapsPerSecond} taps/s: ${hours.toFixed(1)} h`);
+console.log(
+  `${SLOW_TAPS_PER_SECOND} tap/s: ${slowHours.toFixed(1)} h (x${(slowHours / hours).toFixed(1)})`,
+);
