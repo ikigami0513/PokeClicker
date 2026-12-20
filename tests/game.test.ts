@@ -4,7 +4,9 @@ import { ZONES, isSameZone } from "../src/biomes.ts";
 import type { BiomeId, Zone } from "../src/biomes.ts";
 import {
   getBallPrice,
+  getBestTeam,
   getCaptureChance,
+  getCaughtByDps,
   getClickDamage,
   getClickUpgradeCost,
   getDifficulty,
@@ -14,6 +16,7 @@ import {
   getPokemonDps,
   getReward,
   getTeamDps,
+  getTeamMultiplier,
   getWorldProgress,
   pickBoss,
   pickWildPokemon,
@@ -180,22 +183,36 @@ test("each tap adds 5% of the team DPS, rounded", () => {
   assert.equal(getClickDamage({ clickLevel: 42 }, 1020), 94);
 });
 
-test("copies and shinies strengthen the team", () => {
-  assert.equal(getTeamDps(pokedex, {}), 0);
-  assertClose(getTeamDps(pokedex, { 1: { normal: 1, shiny: 0 } }), 1);
-  assertClose(getTeamDps(pokedex, { 1: { normal: 4, shiny: 0 } }), 2);
-  assertClose(getTeamDps(pokedex, { 1: { normal: 0, shiny: 1 } }), Math.sqrt(10));
-  assertClose(
-    getTeamDps(pokedex, { 1: { normal: 1, shiny: 0 }, 2: { normal: 1, shiny: 0 } }),
-    1.5,
-  );
+test("copies and shinies strengthen a Pokémon", () => {
+  assertClose(getPokemonDps(common, { normal: 1, shiny: 0 }), 1);
+  assertClose(getPokemonDps(common, { normal: 4, shiny: 0 }), 2);
+  assertClose(getPokemonDps(common, { normal: 0, shiny: 1 }), Math.sqrt(10));
+  assertClose(getPokemonDps(medium, { normal: 1, shiny: 0 }), 0.5);
 });
 
-test("the team DPS is the sum of what each Pokémon brings", () => {
+test("each species caught adds 1% to the team multiplier of 4.5", () => {
+  assertClose(getTeamMultiplier(pokedex, {}), 4.5);
+  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: { normal: 0, shiny: 0 } }), 4.5 * 1.01);
+  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: caught }), 4.5 * 1.02);
+});
+
+test("only the team attacks, with the sum of what its members bring", () => {
   const count = { normal: 6, shiny: 1 };
-  assertClose(getPokemonDps(common, count), 4);
-  assertClose(getPokemonDps(medium, count), 2);
-  assertClose(getTeamDps(pokedex, { 1: count, 2: count }), 6);
+  const collection = { 1: count, 2: count };
+  assert.equal(getTeamDps(pokedex, collection, []), 0);
+  assertClose(getTeamDps(pokedex, collection, [2]), 2 * 4.5 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [1, 2]), 6 * 4.5 * 1.02);
+  // A Pokémon of the team that is not caught brings nothing.
+  assertClose(getTeamDps(pokedex, collection, [1, 4]), 4 * 4.5 * 1.02);
+});
+
+test("the best team takes the species that bring the most", () => {
+  const collection = { 1: caught, 2: { normal: 16, shiny: 0 }, 3: { normal: 0, shiny: 0 }, 4: caught };
+  // Ties keep the order of the Pokédex, and the legendary one is not caught.
+  assert.deepEqual(getCaughtByDps(pokedex, collection), [medium, common, seaCommon]);
+  assert.deepEqual(getBestTeam(pokedex, collection), [2, 1, 4]);
+  const full = Object.fromEntries(fullPokedex.map(({ id }) => [id, caught]));
+  assert.equal(getBestTeam(fullPokedex, full).length, 6);
 });
 
 test("ball prices follow the difficulty of the zone", () => {

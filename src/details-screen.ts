@@ -3,7 +3,7 @@ import { loadSprite } from "./battle-screen.ts";
 import { getZoneName } from "./biomes.ts";
 import type { DetailsMap } from "./details.ts";
 import { BALLS, createElement, formatCounts, formatNumber, formatPercent } from "./dom.ts";
-import { getCaptureChance, getPokemonDps } from "./game.ts";
+import { getCaptureChance, getPokemonDps, getTeamMultiplier } from "./game.ts";
 import { TYPE_NAMES } from "./pokemon-types.ts";
 import type { Collection, Pokemon, PokemonDetails } from "./types.ts";
 
@@ -40,6 +40,7 @@ function createDescription(details: PokemonDetails): HTMLElement[] {
 
 export function createDetailsScreen(
   parent: HTMLElement,
+  pokedex: readonly Pokemon[],
   loadDetails: () => Promise<DetailsMap | null>,
   onBack: () => void,
 ): DetailsScreen {
@@ -89,11 +90,12 @@ export function createDetailsScreen(
 
   function updateCopies(pokemon: Pokemon, collection: Collection): void {
     const count = collection[pokemon.id] ?? { normal: 0, shiny: 0 };
+    const dps = getPokemonDps(pokemon, count) * getTeamMultiplier(pokedex, collection);
     imageChoice.hidden = count.normal === 0 || count.shiny === 0;
     rows.replaceChildren(
       createRow("Zone", getZoneName(pokemon)),
       createRow("Exemplaires", formatCounts(count)),
-      createRow("Apport à l'équipe", `${formatNumber(getPokemonDps(pokemon, count), 2)} DPS`),
+      createRow("DPS en équipe", `${formatNumber(dps, 1)} DPS`),
       ...BALLS.map(({ ball, label }) =>
         createRow(`Capture, ${label}`, formatPercent(getCaptureChance(pokemon, ball))),
       ),

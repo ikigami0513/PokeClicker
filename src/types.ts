@@ -68,4 +68,6 @@ export interface SaveData {
   upgrades: Upgrades;
   balls: BallStock;
   collection: Collection;
+  /** Ids of the Pokémon of the team, in order: at most TEAM_SIZE, caught, without duplicates */
+  team: number[];
 }

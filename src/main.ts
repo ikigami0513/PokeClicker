@@ -19,12 +19,14 @@ import { SAVE_KEY, loadGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
 import {
   POKEDEX_HASH,
+  TEAM_HASH,
   WORLD_HASH,
   createStatusBar,
   getDetailsHash,
   parseDetailsHash,
 } from "./status-bar.ts";
 import type { View } from "./status-bar.ts";
+import { createTeamScreen } from "./team-screen.ts";
 import type { Ball, Pokemon } from "./types.ts";
 import { createWorldScreen } from "./world-screen.ts";
 
@@ -39,10 +41,12 @@ interface Battle {
 }
 
 const save = loadGame();
-let teamDps = getTeamDps(pokedex, save.collection);
+let teamDps = getTeamDps(pokedex, save.collection, save.team);
 let selectedBall: Ball = "pokeBall";
 /** Null until the player chooses a zone */
 let battle: Battle | null = null;
+/** Zone of the run being prepared, null until the player chooses one */
+let teamZone: Zone | null = null;
 /** Timer of the next fight or of the summary */
 let nextStep: number | undefined;
 
@@ -51,11 +55,12 @@ const battleView = createElement("div", "view");
 const worldView = createElement("div", "view");
 const pokedexView = createElement("div", "view");
 const detailsView = createElement("div", "view");
+const teamView = createElement("div", "view");
 // The run is not saved, so the game always starts on the world menu.
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
 showCurrentView();
-app.append(battleView, worldView, pokedexView, detailsView);
+app.append(battleView, worldView, pokedexView, detailsView, teamView);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
@@ -65,7 +70,7 @@ const battleScreen = createBattleScreen(battleView, (x, y) => {
 });
 
 const runSummary = createRunSummary(battleView, () => {
-  if (battle !== null) beginRun(battle.run.zone);
+  if (battle !== null) openTeam(battle.run.zone);
 });
 
 const shopPanel = createShopPanel(
@@ -86,10 +91,11 @@ const worldScreen = createWorldScreen(
   pokedex,
   (zone) => {
     const runZone = getRunZone();
-    if (runZone === null || !isSameZone(zone, runZone)) beginRun(zone);
+    if (runZone === null || !isSameZone(zone, runZone)) {
+      openTeam(zone);
+      return;
+    }
     location.hash = "";
-    // The address does not change if the menu was shown for lack of a fight.
-    showCurrentView();
   },
   showRegion,
 );
@@ -102,9 +108,21 @@ const pokedexScreen = createPokedexScreen(pokedexView, pokedex, showRegion, ({ i
 // a page, and the back button would then open the details again.
 const detailsScreen = createDetailsScreen(
   detailsView,
+  pokedex,
   createDetailsLoader(getDetailsUrl()),
   () => history.back(),
 );
+
+const teamScreen = createTeamScreen(teamView, pokedex, (team) => {
+  if (teamZone === null) return;
+  save.team = team;
+  saveGame(save);
+  teamDps = getTeamDps(pokedex, save.collection, save.team);
+  beginRun(teamZone);
+  // Replaces the team screen, so that the back button does not open it again.
+  history.replaceState(null, "", "#");
+  showCurrentView();
+});
 
 /** Zone of the run in progress, or null before the first run and during the summary */
 function getRunZone(): Zone | null {
@@ -121,6 +139,7 @@ function getOpenPokemon(): Pokemon | null {
 function getCurrentView(openPokemon: Pokemon | null): View {
   if (openPokemon !== null) return "details";
   if (location.hash.startsWith(POKEDEX_HASH)) return "pokedex";
+  if (location.hash === TEAM_HASH && teamZone !== null) return "team";
   return location.hash === WORLD_HASH || battle === null ? "world" : "battle";
 }
 
@@ -133,6 +152,7 @@ function showCurrentView(): void {
   // The browser keeps the scroll position of the hidden grid.
   pokedexView.hidden = view !== "pokedex";
   detailsView.hidden = view !== "details";
+  teamView.hidden = view !== "team";
   if (openPokemon !== null) detailsScreen.show(openPokemon, save.collection);
   statusBar.showNavigation(view, battle !== null);
 }
@@ -168,6 +188,13 @@ function showCombat({ combat, run }: Battle, sprite: HTMLImageElement): void {
   updateProgress();
 }
 
+/** Starts from the last team. The fight in progress goes on until the launch. */
+function openTeam(zone: Zone): void {
+  teamZone = zone;
+  teamScreen.show(zone, save.collection, save.team);
+  location.hash = TEAM_HASH;
+}
+
 /** Also leaves the run in progress, if there is one. Its gains are already saved. */
 function beginRun(zone: Zone): void {
   clearTimeout(nextStep);
@@ -186,11 +213,13 @@ function endCombat(current: Battle): void {
   recordCombat(run, wild, result);
   saveGame(save);
   selectedBall = getUsableBall(save.balls, selectedBall);
-  teamDps = getTeamDps(pokedex, save.collection);
+  teamDps = getTeamDps(pokedex, save.collection, save.team);
   battleScreen.showResult(result, wild.shiny);
   if (result.captured) {
     pokedexScreen.update(save.collection, wild.pokemon);
     detailsScreen.update(save.collection, wild.pokemon);
+    // The hidden team screen is rebuilt when it opens.
+    if (!teamView.hidden) teamScreen.update(save.collection);
   }
   updateProgress();
 

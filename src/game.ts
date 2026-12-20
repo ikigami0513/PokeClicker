@@ -9,6 +9,7 @@ import {
   CLICK_TEAM_DPS_SHARE,
   CLICK_UPGRADE_BASE_COST,
   CLICK_UPGRADE_COST_GROWTH,
+  COLLECTION_BONUS_PER_SPECIES,
   DPS_PER_ATTACK,
   FIRST_DIFFICULTY_AFTER_KANTO,
   HP_PER_BASE_HP,
@@ -21,6 +22,8 @@ import {
   MONEY_PER_HP,
   SHINY_COPIES,
   SHINY_RATE,
+  TEAM_DPS_MULTIPLIER,
+  TEAM_SIZE,
   UNLOCK_RATE,
 } from "./balance.ts";
 import { ZONES, isSameZone } from "./biomes.ts";
@@ -132,19 +135,50 @@ export function getClickUpgradeCost(upgrades: Upgrades): number {
   return Math.ceil(CLICK_UPGRADE_BASE_COST * CLICK_UPGRADE_COST_GROWTH ** upgrades.clickLevel);
 }
 
-/** Share of the team DPS given by one species. Extra copies help less and less (square root). */
+/**
+ * What one species brings to the team, before the multiplier. Extra copies help less and less
+ * (square root).
+ */
 export function getPokemonDps(pokemon: Pokemon, { normal, shiny }: CaptureCount): number {
   return pokemon.attack * DPS_PER_ATTACK * Math.sqrt(normal + shiny * SHINY_COPIES);
 }
 
-/** Every species caught contributes. */
-export function getTeamDps(pokedex: readonly Pokemon[], collection: Collection): number {
+/** Applied to what each member of the team brings. Each species caught makes it bigger. */
+export function getTeamMultiplier(pokedex: readonly Pokemon[], collection: Collection): number {
+  const { caught } = getPokedexProgress(pokedex, collection);
+  return TEAM_DPS_MULTIPLIER * (1 + caught * COLLECTION_BONUS_PER_SPECIES);
+}
+
+/** Only the members of the team attack. */
+export function getTeamDps(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+  team: readonly number[],
+): number {
   let dps = 0;
   for (const pokemon of pokedex) {
     const count = collection[pokemon.id];
-    if (count !== undefined) dps += getPokemonDps(pokemon, count);
+    if (count !== undefined && team.includes(pokemon.id)) dps += getPokemonDps(pokemon, count);
   }
-  return dps;
+  return dps * getTeamMultiplier(pokedex, collection);
+}
+
+/** Caught Pokémon, from the one that brings the most. Ties keep the order of the Pokédex. */
+export function getCaughtByDps(pokedex: readonly Pokemon[], collection: Collection): Pokemon[] {
+  return pokedex
+    .flatMap((pokemon) => {
+      const count = collection[pokemon.id];
+      if (count === undefined || !isCaught(collection, pokemon.id)) return [];
+      return [{ pokemon, dps: getPokemonDps(pokemon, count) }];
+    })
+    .sort((a, b) => b.dps - a.dps)
+    .map(({ pokemon }) => pokemon);
+}
+
+export function getBestTeam(pokedex: readonly Pokemon[], collection: Collection): number[] {
+  return getCaughtByDps(pokedex, collection)
+    .slice(0, TEAM_SIZE)
+    .map(({ id }) => id);
 }
 
 export function getBallPrice(ball: PaidBall, zone: Zone): number {

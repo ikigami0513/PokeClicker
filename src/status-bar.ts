@@ -4,6 +4,7 @@ import { createElement, formatMoney } from "./dom.ts";
 /** Addresses of the views. Any other hash shows the fight. */
 export const POKEDEX_HASH = "#pokedex";
 export const WORLD_HASH = "#world";
+export const TEAM_HASH = "#team";
 
 /** Address of the details of a Pokémon. It starts like the one of the Pokédex. */
 export function getDetailsHash(id: number): string {
@@ -16,7 +17,7 @@ export function parseDetailsHash(hash: string): number | null {
   return id === undefined ? null : Number(id);
 }
 
-export type View = "battle" | "details" | "pokedex" | "world";
+export type View = "battle" | "details" | "pokedex" | "team" | "world";
 
 export interface StatusBar {
   updateMoney(money: number): void;

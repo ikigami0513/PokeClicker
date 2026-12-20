@@ -41,6 +41,23 @@ test("a failed capture still gives the reward", () => {
   assert.deepEqual(finishCombat(save, wild, "pokeBall", () => 0.2), { captured: false, reward: 6 });
   assert.equal(save.money, 6);
   assert.deepEqual(save.collection, {});
+  assert.deepEqual(save.team, []);
+});
+
+test("a new species takes a free place in the team", () => {
+  const save = createNewSave();
+  finishCombat(save, wild, "pokeBall", () => 0);
+  assert.deepEqual(save.team, [2]);
+  // Another copy does not take a second place.
+  finishCombat(save, wild, "pokeBall", () => 0);
+  assert.deepEqual(save.team, [2]);
+});
+
+test("a full team does not change", () => {
+  const save = createNewSave();
+  save.team = [10, 11, 12, 13, 14, 15];
+  finishCombat(save, wild, "pokeBall", () => 0);
+  assert.deepEqual(save.team, [10, 11, 12, 13, 14, 15]);
 });
 
 test("a boss gives a better reward for the same HP", () => {

@@ -16,15 +16,16 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-10 : Données et images
 - [x] PC-11 : Régions et équilibrage
 - [x] PC-12 : Fiche Pokémon
-- [ ] PC-13 : Équipe de 6
+- [x] PC-13 : Équipe de 6
 - [ ] PC-14 : Types et efficacités
+- [ ] PC-15 : Combat seulement à l'écran
 
 ## Décisions validées
 
 - **Dépendances :** aucune nouvelle dépendance d'exécution. Node 22 exécute directement le script de données en TypeScript.
 - **Sprites :** stockés en local au format WebP, tous mis en cache à l'installation.
 - **Sauvegarde :** `localStorage`, avec des compteurs par Pokémon.
-- **Équipe :** tous les Pokémon capturés contribuent au DPS, et les doublons le renforcent. Pas d'écran de gestion d'équipe avant PC-13, qui revoit cette règle.
+- **Équipe :** jusqu'à 6 Pokémon, choisis avant chaque run (« Relancer » compris), à partir de la dernière équipe. Seule l'équipe attaque, et les doublons la renforcent. Chaque espèce capturée ajoute 1 % au DPS de l'équipe. Pendant un run, l'équipe ne change pas, sauf une nouvelle espèce qui prend une place libre.
 - **Échec de capture :** le Pokémon fuit, mais le joueur gagne quand même les Pokédollars.
 - **Balls :** Poké Ball gratuite et illimitée, Super Ball et Hyper Ball payantes.
 - **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste. À partir de PC-7, ce biais s'applique dans le biome.
@@ -356,4 +357,23 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 
 **Critères d'acceptation**
 - Une équipe adaptée au biome est nettement plus rapide, mais aucune équipe ne bloque un run.
+- `npm test` et `npm run build` passent.
+
+## PC-15 : Combat seulement à l'écran
+
+**Dépend de :** PC-13
+
+**Objectif :** le Pokémon adverse ne prend des dégâts que lorsque l'écran de combat est affiché.
+
+**À faire**
+- Suspendre le DPS de l'équipe sur les autres vues : menu-monde, Pokédex, fiche, équipe.
+- Remplacer la décision « Ouvrir le menu-monde, le Pokédex ou une fiche n'arrête pas le combat ».
+
+**À trancher**
+- Le délai entre deux combats et l'apparition du bilan : suspendus aussi, ou non.
+- Le sort de l'ajout automatique dans l'équipe, qui ne pourra plus avoir lieu pendant que l'écran d'équipe est ouvert.
+
+**Critères d'acceptation**
+- Sur toute autre vue que le combat, les PV de l'adversaire ne baissent pas.
+- De retour sur le combat, il reprend là où il en était.
 - `npm test` et `npm run build` passent.

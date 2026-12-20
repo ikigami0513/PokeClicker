@@ -52,6 +52,12 @@ export const CLICK_UPGRADE_BASE_COST = 10;
 export const CLICK_UPGRADE_COST_GROWTH = 1.25;
 
 // Team DPS
+/** Most Pokémon in a team */
+export const TEAM_SIZE = 6;
+/** Applied to what the members of the team bring */
+export const TEAM_DPS_MULTIPLIER = 4.5;
+/** Added to the team DPS for each species caught, in the team or not, legendary ones included */
+export const COLLECTION_BONUS_PER_SPECIES = 0.01;
 export const DPS_PER_ATTACK = 0.01;
 /** A shiny counts as this many normal copies. */
 export const SHINY_COPIES = 10;

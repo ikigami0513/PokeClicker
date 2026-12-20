@@ -1,7 +1,8 @@
 // Rules that change the save: end of a fight and purchases. Nothing here touches the DOM
 // or the storage.
+import { TEAM_SIZE } from "./balance.ts";
 import type { Zone } from "./biomes.ts";
-import { getBallPrice, getClickUpgradeCost, getReward, rollCapture } from "./game.ts";
+import { getBallPrice, getClickUpgradeCost, getReward, isCaught, rollCapture } from "./game.ts";
 import type { Random } from "./game.ts";
 import type { Ball, BallStock, PaidBall, SaveData, WildPokemon } from "./types.ts";
 
@@ -32,9 +33,12 @@ export function finishCombat(
 
   const captured = rollCapture(wild.pokemon, ball, random);
   if (captured) {
-    const count = save.collection[wild.pokemon.id] ?? { normal: 0, shiny: 0 };
+    const { id } = wild.pokemon;
+    // A new species takes a free place in the team, even during a run.
+    if (!isCaught(save.collection, id) && save.team.length < TEAM_SIZE) save.team.push(id);
+    const count = save.collection[id] ?? { normal: 0, shiny: 0 };
     count[wild.shiny ? "shiny" : "normal"]++;
-    save.collection[wild.pokemon.id] = count;
+    save.collection[id] = count;
   }
   return { captured, reward };
 }
