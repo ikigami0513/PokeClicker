@@ -12,7 +12,7 @@ export function createElement<K extends keyof HTMLElementTagNameMap>(
 }
 
 export function getSpriteUrl(pokemon: Pokemon, shiny: boolean): string {
-  return `/sprites/${shiny ? "shiny/" : ""}${pokemon.id}.png`;
+  return `${import.meta.env.BASE_URL}sprites/${shiny ? "shiny/" : ""}${pokemon.id}.png`;
 }
 
 export function formatMoney(amount: number): string {

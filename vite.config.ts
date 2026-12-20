@@ -2,11 +2,20 @@ import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  // Relative addresses, so that the game also works from a subfolder
+  base: "./",
   server: {
     // Bind to all network interfaces (0.0.0.0) for remote SSH/LAN access
     host: true,
     port: 5173,
     // Fail instead of silently switching ports so port forwarding stays predictable
+    strictPort: true,
+  },
+  preview: {
+    // IPv4, as expected by "adb reverse" when the game is installed on a phone over USB
+    host: "127.0.0.1",
+    // The save and the installed game are tied to this port: never change it silently
+    port: 4173,
     strictPort: true,
   },
   plugins: [
@@ -16,10 +25,17 @@ export default defineConfig({
       devOptions: {
         enabled: true,
       },
+      // Already matched by globPatterns below
+      includeManifestIcons: false,
+      workbox: {
+        // Sprites included: the installed game has no server to download them from later
+        globPatterns: ["**/*.{js,css,html,svg,png}"],
+      },
       manifest: {
+        lang: "fr",
         name: "Poke Clicker",
         short_name: "PokeClicker",
-        description: "Minimalist Pokemon collection clicker game",
+        description: "Petit jeu de clic et de collection de Pokémon",
         theme_color: "#1a1c24",
         background_color: "#1a1c24",
         display: "standalone",
@@ -34,6 +50,13 @@ export default defineConfig({
             src: "pwa-512x512.png",
             sizes: "512x512",
             type: "image/png",
+          },
+          {
+            // Same image: its margins allow Android to crop it to any shape
+            src: "pwa-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
           },
         ],
       },

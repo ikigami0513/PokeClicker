@@ -20,7 +20,9 @@ function createCell(pokemon: Pokemon): Cell {
   // Set before the address, otherwise the image would load at once.
   image.loading = "lazy";
   image.decoding = "async";
+  // Until then, and if the image is missing, the CSS shows the placeholder.
   image.addEventListener("load", () => image.classList.add("is-loaded"));
+  const placeholder = createElement("span", "cell-placeholder", "?");
 
   const name = createElement("span", "cell-name");
   const counts = createElement("span", "cell-counts");
@@ -29,7 +31,8 @@ function createCell(pokemon: Pokemon): Cell {
     "li",
     "cell",
     createElement("span", "cell-number", number),
-    image,
+    // The CSS expects the image right before the placeholder.
+    createElement("div", "cell-picture", image, placeholder),
     name,
     counts,
   );

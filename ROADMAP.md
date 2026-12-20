@@ -9,13 +9,13 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-3 : Écran de combat
 - [x] PC-4 : Capture et boutique
 - [x] PC-5 : Pokédex
-- [ ] PC-6 : Finitions PWA
+- [x] PC-6 : Finitions PWA
 - [ ] PC-7 : Passage à 1 025 Pokémon
 
 ## Décisions validées
 
 - **Dépendances :** aucune nouvelle dépendance d'exécution. Node 22 exécute directement le script de données en TypeScript.
-- **Sprites :** stockés en local, mis en cache au fil des rencontres.
+- **Sprites :** stockés en local, tous mis en cache à l'installation.
 - **Sauvegarde :** `localStorage`, avec des compteurs par Pokémon.
 - **Équipe :** tous les Pokémon capturés contribuent au DPS, et les doublons le renforcent. Pas d'écran de gestion d'équipe.
 - **Échec de capture :** le Pokémon fuit, mais le joueur gagne quand même les Pokédollars.
@@ -143,16 +143,16 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 
 **À faire**
 - Créer les icônes `pwa-192x192.png` et `pwa-512x512.png`, déclarées dans le manifest mais absentes.
-- Mettre en cache les sprites au fil des rencontres.
+- Mettre en cache tous les sprites à l'installation.
 - Gérer les zones sûres de l'écran (encoche, barre de navigation).
 - Ajuster l'équilibrage selon les essais.
 
-**À trancher**
-- Hébergement statique : l'installation et le service worker exigent HTTPS hors `localhost`.
+**Décision**
+- Pas d'hébergement : le jeu s'installe en local sur Android, par USB (`npm run build`, `npm run preview`, `adb reverse tcp:4173 tcp:4173`, puis `http://localhost:4173` dans Chrome).
 
 **Critères d'acceptation**
-- Le jeu s'installe sur téléphone depuis une adresse HTTPS.
-- Après une première visite, il démarre hors ligne et affiche les sprites déjà vus.
+- Le jeu s'installe sur un téléphone Android depuis `http://localhost:4173`, par USB.
+- Après une première visite, il démarre hors ligne et affiche tous les sprites.
 - Un sprite indisponible hors ligne ne bloque pas la partie.
 - `npm run build` passe.
 
@@ -165,6 +165,7 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 **À faire**
 - Relancer le script avec une limite de 1 025.
 - Traiter les noms ou sprites manquants dans PokéAPI.
+- Réduire les images : environ 271 Mo, trop pour tout mettre en cache à l'installation.
 - Contrôler le poids du build et la fluidité du Pokédex.
 - Revoir l'équilibrage pour une collection plus longue.
 
