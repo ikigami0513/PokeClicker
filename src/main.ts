@@ -8,11 +8,12 @@ import {
   getCurrentBiome,
   getPokedexProgress,
   getTeamDps,
-  pickWildPokemon,
 } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
 import { buy, finishCombat, getUsableBall } from "./progress.ts";
+import { isRunOver, pickOpponent, recordCombat, startRun } from "./run.ts";
+import { createRunSummary } from "./run-summary.ts";
 import { SAVE_KEY, loadGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
 import { POKEDEX_HASH, createStatusBar } from "./status-bar.ts";
@@ -24,6 +25,7 @@ if (app === null) throw new Error("Missing #app element");
 const save = loadGame();
 let teamDps = getTeamDps(pokedex, save.collection);
 let selectedBall: Ball = "pokeBall";
+let run = startRun(getCurrentBiome(pokedex, save.collection));
 let combat = startCombat(pickNextWild());
 
 const statusBar = createStatusBar(app);
@@ -40,6 +42,8 @@ const battleScreen = createBattleScreen(battleView, (x, y) => {
   hit(damage);
 });
 
+const runSummary = createRunSummary(battleView, beginRun);
+
 const shopPanel = createShopPanel(
   battleView,
   (ball) => {
@@ -55,10 +59,8 @@ const shopPanel = createShopPanel(
 
 const pokedexScreen = createPokedexScreen(pokedexView, pokedex, save.collection);
 
-/** The biome changes by itself when its last missing Pokémon is caught. */
 function pickNextWild(): WildPokemon {
-  const biome = getCurrentBiome(pokedex, save.collection);
-  return pickWildPokemon(pokedex, biome, save.collection);
+  return pickOpponent(run, pokedex, save.collection);
 }
 
 /** The open view is kept in the address, for reloads and for the back button. */
@@ -83,8 +85,23 @@ function hit(damage: number): void {
   if (knockedOut) endCombat();
 }
 
+function beginCombat(wild: WildPokemon, sprite: HTMLImageElement): void {
+  combat = startCombat(wild);
+  battleScreen.showCombat(combat, run, sprite);
+  updateProgress();
+}
+
+/** The game chooses the biome by itself, and only here. */
+function beginRun(): void {
+  runSummary.hide();
+  run = startRun(getCurrentBiome(pokedex, save.collection));
+  const wild = pickNextWild();
+  beginCombat(wild, loadSprite(wild));
+}
+
 function endCombat(): void {
   const result = finishCombat(save, combat.wild, selectedBall);
+  recordCombat(run, combat.wild, result);
   saveGame(save);
   selectedBall = getUsableBall(save.balls, selectedBall);
   teamDps = getTeamDps(pokedex, save.collection);
@@ -92,14 +109,19 @@ function endCombat(): void {
   if (result.captured) pokedexScreen.update(save.collection, combat.wild.pokemon);
   updateProgress();
 
+  // The last fight stays over during the summary, so neither taps nor the team do anything.
+  if (isRunOver(run)) {
+    setTimeout(() => {
+      battleScreen.hide();
+      runSummary.show(run);
+    }, NEXT_FIGHT_DELAY_MS);
+    return;
+  }
+
   // Picked now so that the image loads during the delay. The fight never waits for it.
   const wild = pickNextWild();
   const sprite = loadSprite(wild);
-  setTimeout(() => {
-    combat = startCombat(wild);
-    battleScreen.showCombat(combat, sprite);
-    updateProgress();
-  }, NEXT_FIGHT_DELAY_MS);
+  setTimeout(() => beginCombat(wild, sprite), NEXT_FIGHT_DELAY_MS);
 }
 
 window.addEventListener("hashchange", showCurrentView);
@@ -118,6 +140,6 @@ function runFrame(time: number): void {
   requestAnimationFrame(runFrame);
 }
 
-battleScreen.showCombat(combat, loadSprite(combat.wild));
+battleScreen.showCombat(combat, run, loadSprite(combat.wild));
 updateProgress();
 requestAnimationFrame(runFrame);

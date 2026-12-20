@@ -4,11 +4,14 @@ import {
   BALL_MULTIPLIERS,
   BASE_CLICK_DAMAGE,
   BIOME_DIFFICULTIES,
+  BOSS_HP_MULTIPLIER,
+  BOSS_REWARD_MULTIPLIER,
   CLICK_DAMAGE_PER_LEVEL,
   CLICK_UPGRADE_BASE_COST,
   CLICK_UPGRADE_COST_GROWTH,
   DPS_PER_ATTACK,
   HP_PER_BASE_HP,
+  LEGENDARY_BOSS_RATE,
   MAX_CAPTURE_RATE,
   MIN_CAPTURE_CHANCE,
   MISSING_ENCOUNTER_RATE,
@@ -55,20 +58,26 @@ export function getPokedexProgress(
   };
 }
 
-/** First biome with a missing Pokémon, or the last biome once everything is caught */
+/**
+ * First biome with a missing Pokémon, or the last biome once everything is caught.
+ * The legendary Pokémon are rare, so they only count once all the others are caught.
+ */
 export function getCurrentBiome(pokedex: readonly Pokemon[], collection: Collection): BiomeId {
-  const incomplete = BIOME_IDS.find((biome) =>
-    pokedex.some((pokemon) => pokemon.biome === biome && !isCaught(collection, pokemon.id)),
-  );
+  const missing = pokedex.filter(({ id }) => !isCaught(collection, id));
+  const missingCommon = missing.filter(({ legendary }) => !legendary);
+  const targets = missingCommon.length > 0 ? missingCommon : missing;
+  const incomplete = BIOME_IDS.find((id) => targets.some(({ biome }) => biome === id));
   return incomplete ?? BIOME_IDS[BIOME_IDS.length - 1];
 }
 
-export function getMaxHp(pokemon: Pokemon): number {
-  return Math.ceil(pokemon.hp * HP_PER_BASE_HP * BIOME_DIFFICULTIES[pokemon.biome]);
+export function getMaxHp(pokemon: Pokemon, boss: boolean): number {
+  const multiplier = boss ? BOSS_HP_MULTIPLIER : 1;
+  return Math.ceil(pokemon.hp * HP_PER_BASE_HP * BIOME_DIFFICULTIES[pokemon.biome] * multiplier);
 }
 
-export function getReward(maxHp: number): number {
-  return Math.max(1, Math.round(maxHp * MONEY_PER_HP));
+export function getReward({ maxHp, boss }: WildPokemon): number {
+  const multiplier = boss ? BOSS_REWARD_MULTIPLIER : 1;
+  return Math.max(1, Math.round(maxHp * MONEY_PER_HP * multiplier));
 }
 
 export function getClickDamage(upgrades: Upgrades): number {
@@ -110,21 +119,33 @@ export function rollCapture(
   return random() < getCaptureChance(pokemon, ball);
 }
 
-/** Picks a Pokémon living in the given biome. */
+function createWild(pokemon: Pokemon, boss: boolean, random: Random): WildPokemon {
+  return { pokemon, shiny: random() < SHINY_RATE, boss, maxHp: getMaxHp(pokemon, boss) };
+}
+
+/** Picks a Pokémon living in the given biome. The legendary ones only appear as a boss. */
 export function pickWildPokemon(
   pokedex: readonly Pokemon[],
   biome: BiomeId,
   collection: Collection,
   random: Random = Math.random,
 ): WildPokemon {
-  const inhabitants = pokedex.filter((pokemon) => pokemon.biome === biome);
+  const inhabitants = pokedex.filter((pokemon) => pokemon.biome === biome && !pokemon.legendary);
   const missing = inhabitants.filter((pokemon) => !isCaught(collection, pokemon.id));
   const pickMissing = missing.length > 0 && random() < MISSING_ENCOUNTER_RATE;
   const candidates = pickMissing ? missing : inhabitants;
-  const pokemon = candidates[Math.floor(random() * candidates.length)];
-  return {
-    pokemon,
-    shiny: random() < SHINY_RATE,
-    maxHp: getMaxHp(pokemon),
-  };
+  return createWild(candidates[Math.floor(random() * candidates.length)], false, random);
+}
+
+/** Picks the boss of the given biome. Whether it is already caught makes no difference. */
+export function pickBoss(
+  pokedex: readonly Pokemon[],
+  biome: BiomeId,
+  random: Random = Math.random,
+): WildPokemon {
+  const inhabitants = pokedex.filter((pokemon) => pokemon.biome === biome);
+  const hasLegendary = inhabitants.some(({ legendary }) => legendary);
+  const pickLegendary = hasLegendary && random() < LEGENDARY_BOSS_RATE;
+  const candidates = inhabitants.filter(({ legendary }) => legendary === pickLegendary);
+  return createWild(candidates[Math.floor(random() * candidates.length)], true, random);
 }

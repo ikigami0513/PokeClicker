@@ -11,7 +11,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-5 : Pokédex
 - [x] PC-6 : Finitions PWA
 - [x] PC-7 : Biomes
-- [ ] PC-8 : Runs
+- [x] PC-8 : Runs
 - [ ] PC-9 : Menu-monde, déblocage et équilibrage
 - [ ] PC-10 : 1 025 Pokémon et régions
 
@@ -26,7 +26,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste. À partir de PC-7, ce biais s'applique dans le biome.
 - **Biomes :** Kanto est découpé en 7 biomes. Les autres régions arrivent avec PC-10.
 - **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié.
-- **Runs :** 10 Pokémon dont un boss final, sans défaite possible.
+- **Runs :** 10 Pokémon dont un boss final, sans défaite possible. Les légendaires n'apparaissent qu'en boss, avec 25 % de chance dans leur biome, même déjà capturés.
 - **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
 
 **Hors MVP :** évolutions, types et faiblesses, gains hors ligne, sons.
@@ -202,16 +202,15 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 
 **À faire**
 - Enchaîner 9 Pokémon du biome, puis un boss avec plus de PV et une meilleure récompense.
-- Réserver les légendaires au rôle de boss. Un légendaire manquant est toujours le boss de son biome.
+- Réserver les légendaires au rôle de boss.
+- Choisir automatiquement le biome au début du run, en attendant le menu-monde : d'abord les biomes où il manque un non-légendaire, puis ceux où il manque un légendaire.
 - Afficher l'avancement du run.
 - Afficher un bilan (captures, argent gagné) avec un bouton « Relancer ».
 - Arrêter le DPS passif pendant le bilan.
 
-**À trancher**
-- Choix du boss quand le biome n'a pas de légendaire, ou qu'il est déjà capturé.
-- PV et récompense du boss.
-
-**Décision**
+**Décisions**
+- Dans un biome avec légendaire, il a 25 % de chance d'être le boss, déjà capturé ou non. Sinon, tous les non-légendaires du biome ont la même probabilité.
+- Le boss a 5 fois plus de PV et rapporte 7,5 fois plus.
 - Un run interrompu par un rechargement est perdu. Les captures et l'argent sont conservés, car ils sont sauvegardés à chaque K.-O.
 
 **Critères d'acceptation**

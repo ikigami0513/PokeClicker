@@ -18,6 +18,15 @@ export const NEXT_FIGHT_DELAY_MS = 1000;
 /** Longest time one frame can count for, so that a paused tab earns nothing */
 export const MAX_FRAME_SECONDS = 0.25;
 
+// Run
+/** Number of fights, boss included */
+export const RUN_LENGTH = 10;
+/** Chance that the boss is the legendary Pokémon of the biome, if there is one */
+export const LEGENDARY_BOSS_RATE = 0.25;
+export const BOSS_HP_MULTIPLIER = 5;
+/** Applied on top of the reward for the extra HP */
+export const BOSS_REWARD_MULTIPLIER = 1.5;
+
 // Wild Pokémon
 export const HP_PER_BASE_HP = 0.5;
 /** Share of encounters reserved for the Pokémon of the biome not caught yet */

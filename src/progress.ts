@@ -24,7 +24,7 @@ export function finishCombat(
   selectedBall: Ball,
   random: Random = Math.random,
 ): CombatResult {
-  const reward = getReward(wild.maxHp);
+  const reward = getReward(wild);
   save.money += reward;
 
   const ball = getUsableBall(save.balls, selectedBall);

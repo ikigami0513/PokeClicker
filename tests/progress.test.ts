@@ -16,6 +16,7 @@ const wild: WildPokemon = {
     legendary: false,
   },
   shiny: false,
+  boss: false,
   maxHp: 30,
 };
 
@@ -35,6 +36,12 @@ test("a failed capture still gives the reward", () => {
   assert.deepEqual(finishCombat(save, wild, "pokeBall", () => 0.2), { captured: false, reward: 6 });
   assert.equal(save.money, 6);
   assert.deepEqual(save.collection, {});
+});
+
+test("a boss gives a better reward for the same HP", () => {
+  const save = createNewSave();
+  assert.equal(finishCombat(save, { ...wild, boss: true }, "pokeBall", () => 0.2).reward, 9);
+  assert.equal(save.money, 9);
 });
 
 test("a paid ball is used at each attempt, even a failed one", () => {

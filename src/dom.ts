@@ -1,4 +1,4 @@
-import type { Pokemon } from "./types.ts";
+import type { Pokemon, WildPokemon } from "./types.ts";
 
 export function createElement<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -13,6 +13,10 @@ export function createElement<K extends keyof HTMLElementTagNameMap>(
 
 export function getSpriteUrl(pokemon: Pokemon, shiny: boolean): string {
   return `${import.meta.env.BASE_URL}sprites/${shiny ? "shiny/" : ""}${pokemon.id}.png`;
+}
+
+export function formatName({ pokemon, shiny }: WildPokemon): string {
+  return shiny ? `${pokemon.name} ✨` : pokemon.name;
 }
 
 export function formatMoney(amount: number): string {

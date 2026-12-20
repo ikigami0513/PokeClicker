@@ -18,6 +18,8 @@ export interface Pokemon {
 export interface WildPokemon {
   pokemon: Pokemon;
   shiny: boolean;
+  /** Last Pokémon of a run: more HP and a better reward */
+  boss: boolean;
   maxHp: number;
 }
 

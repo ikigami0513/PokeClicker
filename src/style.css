@@ -98,6 +98,10 @@ body {
   color: #b4bacb;
 }
 
+.biome-name.is-boss {
+  color: #ff8f80;
+}
+
 .pokemon-name {
   font-size: 1.75rem;
   text-align: center;
@@ -195,6 +199,54 @@ body {
   color: #ffd75e;
   text-shadow: 0 1px 3px #000;
   pointer-events: none;
+}
+
+/* End of a run: takes the place of the battle area */
+.summary {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.summary-title {
+  font-size: 1.75rem;
+}
+
+.summary-count {
+  font-weight: 600;
+}
+
+/* Pushes the button down, away from the taps on the last Pokémon */
+.summary-captures {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 320px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  align-content: start;
+  gap: 6px 12px;
+  overflow-y: auto;
+  list-style: none;
+  text-align: center;
+}
+
+.summary-restart {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 320px;
+  min-height: 52px;
+  border: none;
+  border-radius: 8px;
+  background-color: #4cc26a;
+  color: #1a1c24;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 /* Ball choice and shop, outside the battle area so that buttons never attack */
@@ -360,7 +412,8 @@ body {
 
 /* Small phones: keep as much height as possible for the sprite */
 @media (max-height: 560px) {
-  .battle {
+  .battle,
+  .summary {
     gap: 6px;
     padding: 4px 16px 8px;
   }

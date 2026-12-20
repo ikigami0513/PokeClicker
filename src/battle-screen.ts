@@ -1,16 +1,20 @@
 // Display of the fight. The rules are in combat.ts and game.ts.
+import { RUN_LENGTH } from "./balance.ts";
 import { BIOME_NAMES } from "./biomes.ts";
 import type { Combat } from "./combat.ts";
-import { createElement, formatMoney, getSpriteUrl } from "./dom.ts";
+import { createElement, formatMoney, formatName, getSpriteUrl } from "./dom.ts";
 import type { CombatResult } from "./progress.ts";
+import type { Run } from "./run.ts";
 import type { WildPokemon } from "./types.ts";
 
 export interface BattleScreen {
-  showCombat(combat: Combat, sprite: HTMLImageElement): void;
+  showCombat(combat: Combat, run: Run, sprite: HTMLImageElement): void;
   updateHp(combat: Combat): void;
   /** Coordinates are relative to the battle area. */
   showHit(damage: number, x: number, y: number): void;
   showResult(result: CombatResult, shiny: boolean): void;
+  /** Until the next call to showCombat */
+  hide(): void;
 }
 
 /** Starts loading the image at once, before it is added to the page. */
@@ -66,10 +70,13 @@ export function createBattleScreen(
   return {
     updateHp,
 
-    showCombat(combat, sprite) {
-      const { pokemon, shiny } = combat.wild;
-      biomeName.textContent = BIOME_NAMES[pokemon.biome];
-      name.textContent = shiny ? `${pokemon.name} ✨` : pokemon.name;
+    showCombat(combat, run, sprite) {
+      const { wild } = combat;
+      area.hidden = false;
+      const step = wild.boss ? "Boss" : `${run.finishedCombats + 1}/${RUN_LENGTH}`;
+      biomeName.textContent = `${BIOME_NAMES[run.biome]} · ${step}`;
+      biomeName.classList.toggle("is-boss", wild.boss);
+      name.textContent = formatName(wild);
       updateHp(combat);
       resultText.textContent = "";
       // The CSS expects the image right before the placeholder.
@@ -105,6 +112,10 @@ export function createBattleScreen(
         { opacity: [1, 0], transform: ["none", "translateY(30%) scale(0.6)"] },
         { duration: 400, easing: "ease-in", fill: "forwards" },
       );
+    },
+
+    hide() {
+      area.hidden = true;
     },
   };
 }

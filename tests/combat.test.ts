@@ -15,6 +15,7 @@ const wild: WildPokemon = {
     legendary: false,
   },
   shiny: false,
+  boss: false,
   maxHp: 10,
 };
 

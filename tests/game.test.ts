@@ -10,11 +10,12 @@ import {
   getPokedexProgress,
   getReward,
   getTeamDps,
+  pickBoss,
   pickWildPokemon,
   rollCapture,
 } from "../src/game.ts";
 import type { Random } from "../src/game.ts";
-import type { Pokemon } from "../src/types.ts";
+import type { Pokemon, WildPokemon } from "../src/types.ts";
 
 const common: Pokemon = {
   id: 1,
@@ -35,7 +36,8 @@ const legendary: Pokemon = {
   biome: "sea",
   legendary: true,
 };
-const pokedex = [common, medium, legendary];
+const seaCommon: Pokemon = { ...common, id: 4, name: "Sea common", biome: "sea" };
+const pokedex = [common, medium, legendary, seaCommon];
 const caught = { normal: 1, shiny: 0 };
 
 /** Returns the given values in order, and fails if more are requested. */
@@ -58,26 +60,42 @@ test("the current biome is the first one with a missing Pokémon", () => {
   assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: { normal: 0, shiny: 1 } }), "sea");
 });
 
+test("missing legendary Pokémon wait until all the others are caught", () => {
+  const forestLegendary: Pokemon = { ...legendary, id: 5, biome: "forest" };
+  const withForest = [...pokedex, forestLegendary];
+  assert.equal(getCurrentBiome(withForest, { 1: caught, 2: caught }), "sea");
+  assert.equal(getCurrentBiome(withForest, { 1: caught, 2: caught, 4: caught }), "forest");
+  assert.equal(getCurrentBiome(withForest, { 1: caught, 2: caught, 4: caught, 5: caught }), "sea");
+});
+
 test("a complete collection stays in the last biome", () => {
-  assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: caught, 3: caught }), "sea");
+  assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: caught, 3: caught, 4: caught }), "sea");
 });
 
 test("progress counts species and ignores Pokémon outside the Pokédex", () => {
-  assert.deepEqual(getPokedexProgress(pokedex, {}), { caught: 0, shiny: 0, total: 3 });
+  assert.deepEqual(getPokedexProgress(pokedex, {}), { caught: 0, shiny: 0, total: 4 });
   const collection = {
     1: { normal: 5, shiny: 0 },
     2: { normal: 0, shiny: 2 },
     3: { normal: 0, shiny: 0 },
     1025: { normal: 1, shiny: 1 },
   };
-  assert.deepEqual(getPokedexProgress(pokedex, collection), { caught: 2, shiny: 1, total: 3 });
+  assert.deepEqual(getPokedexProgress(pokedex, collection), { caught: 2, shiny: 1, total: 4 });
 });
 
 test("HP and rewards grow with the difficulty of the biome", () => {
-  assert.equal(getMaxHp(common), 40);
-  assert.equal(getMaxHp({ ...common, biome: "forest" }), 300);
-  assert.equal(getReward(20), 4);
-  assert.equal(getReward(1), 1);
+  const wild: WildPokemon = { pokemon: common, shiny: false, boss: false, maxHp: 20 };
+  assert.equal(getMaxHp(common, false), 40);
+  assert.equal(getMaxHp({ ...common, biome: "forest" }, false), 300);
+  assert.equal(getReward(wild), 4);
+  assert.equal(getReward({ ...wild, maxHp: 1 }), 1);
+});
+
+test("a boss has 5 times more HP and gives 7.5 times more money", () => {
+  const wild: WildPokemon = { pokemon: common, shiny: false, boss: false, maxHp: 40 };
+  assert.equal(getMaxHp(common, true), 200);
+  assert.equal(getReward(wild), 8);
+  assert.equal(getReward({ ...wild, boss: true, maxHp: 200 }), 60);
 });
 
 test("click upgrades add damage and cost more each time", () => {
@@ -130,8 +148,24 @@ test("half of the encounters are reserved for the missing Pokémon of the biome"
 });
 
 test("a complete biome still gives encounters", () => {
-  const wild = pickWildPokemon(pokedex, "sea", { 3: caught }, sequence(0.99, 0.5));
-  assert.deepEqual(wild, { pokemon: legendary, shiny: false, maxHp: 5300 });
+  const wild = pickWildPokemon(pokedex, "sea", { 4: caught }, sequence(0.99, 0.5));
+  assert.deepEqual(wild, { pokemon: seaCommon, shiny: false, boss: false, maxHp: 2000 });
+});
+
+test("a missing legendary Pokémon never appears before the boss", () => {
+  assert.equal(pickWildPokemon(pokedex, "sea", {}, sequence(0, 0.99, 0.5)).pokemon, seaCommon);
+});
+
+// Random calls: legendary or not (only if the biome has one), then index, then shiny.
+test("the boss is the legendary Pokémon of the biome one time out of 4", () => {
+  const boss = pickBoss(pokedex, "sea", sequence(0.249, 0, 0.5));
+  assert.deepEqual(boss, { pokemon: legendary, shiny: false, boss: true, maxHp: 26500 });
+  assert.equal(pickBoss(pokedex, "sea", sequence(0.25, 0.99, 0.5)).pokemon, seaCommon);
+});
+
+test("without a legendary Pokémon, every inhabitant can be the boss", () => {
+  assert.equal(pickBoss(pokedex, "meadow", sequence(0.49, 0.5)).pokemon, common);
+  assert.equal(pickBoss(pokedex, "meadow", sequence(0.5, 0.5)).pokemon, medium);
 });
 
 test("one encounter out of 100 is shiny", () => {
