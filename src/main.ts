@@ -52,6 +52,8 @@ let battle: Battle | null = null;
 let teamZone: Zone | null = null;
 /** Timer of the next fight or of the summary */
 let nextStep: number | undefined;
+/** The team only attacks while the fight is on screen. */
+let currentView: View = "world";
 
 const statusBar = createStatusBar(app);
 const battleView = createElement("div", "view");
@@ -151,6 +153,7 @@ function getCurrentView(openPokemon: Pokemon | null): View {
 function showCurrentView(): void {
   const openPokemon = getOpenPokemon();
   const view = getCurrentView(openPokemon);
+  currentView = view;
   battleView.hidden = view !== "battle";
   worldView.hidden = view !== "world";
   // The browser keeps the scroll position of the hidden grid.
@@ -196,7 +199,7 @@ function showCombat(current: Battle, sprite: HTMLImageElement): void {
   updateProgress();
 }
 
-/** Starts from the last team. The fight in progress goes on until the launch. */
+/** Starts from the last team. The fight in progress stays where it was until the launch. */
 function openTeam(zone: Zone): void {
   teamZone = zone;
   teamScreen.show(zone, save.collection, save.team);
@@ -224,15 +227,15 @@ function endCombat(current: Battle): void {
   selectedBall = getUsableBall(save.balls, selectedBall);
   teamDps = getTeamDps(pokedex, save.collection, save.team);
   battleScreen.showResult(result, wild.shiny);
+  // A knockout only happens on the battle view, so the team screen is never open here.
   if (result.captured) {
     pokedexScreen.update(save.collection, wild.pokemon);
     detailsScreen.update(save.collection, wild.pokemon);
-    // The hidden team screen is rebuilt when it opens.
-    if (!teamView.hidden) teamScreen.update(save.collection);
   }
   updateProgress();
 
   // The last fight stays over during the summary, so neither taps nor the team do anything.
+  // The delay goes on in the other views: nothing is earned during it.
   if (isRunOver(run)) {
     const furthestZone = getFurthestZone(pokedex, save.collection);
     nextStep = window.setTimeout(() => {
@@ -262,8 +265,10 @@ let previousTime = performance.now();
 
 function runFrame(time: number): void {
   const elapsedSeconds = (time - previousTime) / 1000;
+  // Updated on every frame, so that coming back to the fight does not add the time spent away.
   previousTime = time;
-  if (battle !== null && battle.dps > 0 && !isOver(battle.combat)) {
+  const onScreen = currentView === "battle";
+  if (onScreen && battle !== null && battle.dps > 0 && !isOver(battle.combat)) {
     hit(battle, getPassiveDamage(battle.dps, elapsedSeconds));
   }
   requestAnimationFrame(runFrame);

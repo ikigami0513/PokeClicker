@@ -18,7 +18,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-12 : Fiche Pokémon
 - [x] PC-13 : Équipe de 6
 - [x] PC-14 : Types et efficacités
-- [ ] PC-15 : Combat seulement à l'écran
+- [x] PC-15 : Combat seulement à l'écran
 
 ## Décisions validées
 
@@ -33,6 +33,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié.
 - **Runs :** 10 Pokémon dont un boss final, sans défaite possible. Les légendaires n'apparaissent qu'en boss, avec 25 % de chance dans leur biome, même déjà capturés.
 - **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
+- **Combat :** l'adversaire ne prend des dégâts que sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
 
 **Hors MVP :** évolutions, gains hors ligne, sons.
 

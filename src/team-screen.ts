@@ -28,8 +28,6 @@ const ZONE_TYPE_COUNT = 4;
 export interface TeamScreen {
   /** Starts from the given team, the last one. The damage is the one dealt in the zone. */
   show(zone: Zone, collection: Collection, team: readonly number[]): void;
-  /** Adds the Pokémon caught in the meantime and refreshes the DPS, without changing the team. */
-  update(collection: Collection): void;
 }
 
 /** Shows the shiny image if the player has one, like the Pokédex. */
@@ -187,12 +185,6 @@ export function createTeamScreen(
       showList();
       showTeam();
       grid.scrollTop = 0;
-    },
-
-    update(current) {
-      collection = current;
-      showList();
-      showTeam();
     },
   };
 }
