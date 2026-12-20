@@ -33,6 +33,26 @@ export function isCaught(collection: Collection, id: number): boolean {
   return count !== undefined && count.normal + count.shiny > 0;
 }
 
+export interface PokedexProgress {
+  /** Species caught at least once, normal or shiny */
+  caught: number;
+  /** Species caught at least once as a shiny */
+  shiny: number;
+  total: number;
+}
+
+/** Ignores the Pokémon of the collection that are not in the given Pokédex. */
+export function getPokedexProgress(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+): PokedexProgress {
+  return {
+    caught: pokedex.filter(({ id }) => isCaught(collection, id)).length,
+    shiny: pokedex.filter(({ id }) => (collection[id]?.shiny ?? 0) > 0).length,
+    total: pokedex.length,
+  };
+}
+
 export function getDifficulty(collection: Collection): number {
   const species = Object.keys(collection).filter((id) => isCaught(collection, Number(id)));
   return 1 + species.length * DIFFICULTY_PER_SPECIES;

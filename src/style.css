@@ -29,11 +29,45 @@ body {
   flex-direction: column;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* Top bar, shared by every view */
 .status {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px 0;
+  padding: 8px 16px 0;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background-color: #343846;
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-detail {
+  font-weight: 400;
+  color: #b4bacb;
+}
+
+/* Battle or Pokédex: takes the height left by the top bar */
+.view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .money {
@@ -86,6 +120,10 @@ body {
 .hp-text,
 .team-dps,
 .money,
+.nav-detail,
+.progress-texts,
+.cell-number,
+.cell-counts,
 .panel-detail {
   font-variant-numeric: tabular-nums;
 }
@@ -201,4 +239,103 @@ body {
 .panel-detail {
   display: block;
   font-weight: 400;
+}
+
+/* Pokédex */
+.progress {
+  padding: 12px 16px;
+}
+
+.progress-texts {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.progress-shiny {
+  color: #ffd75e;
+}
+
+.progress-bar {
+  height: 8px;
+  border-radius: 4px;
+  background-color: #343846;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #4cc26a;
+  transform-origin: left;
+}
+
+/* The page itself never scrolls, only the grid does. */
+.grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  align-content: start;
+  gap: 8px;
+  padding: 0 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-color: #343846;
+  font-size: 0.75rem;
+}
+
+.cell.is-shiny {
+  border-color: #ffd75e;
+}
+
+.cell-number {
+  color: #b4bacb;
+}
+
+/* The fixed ratio keeps the place of the image before it loads. */
+.cell-image {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  visibility: hidden;
+}
+
+.cell-image.is-loaded {
+  visibility: visible;
+}
+
+.is-missing .cell-image {
+  filter: brightness(0);
+}
+
+.cell-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.cell-counts {
+  min-height: 1.25em;
+}
+
+/* Small phones: keep as much height as possible for the sprite */
+@media (max-height: 560px) {
+  .battle {
+    gap: 6px;
+    padding: 4px 16px 8px;
+  }
 }

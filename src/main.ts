@@ -3,10 +3,13 @@ import { NEXT_FIGHT_DELAY_MS } from "./balance.ts";
 import { createBattleScreen, loadSprite } from "./battle-screen.ts";
 import { dealDamage, getPassiveDamage, isOver, startCombat } from "./combat.ts";
 import pokedex from "./data/pokemon.json";
-import { getClickDamage, getTeamDps, pickWildPokemon } from "./game.ts";
+import { createElement } from "./dom.ts";
+import { getClickDamage, getPokedexProgress, getTeamDps, pickWildPokemon } from "./game.ts";
+import { createPokedexScreen } from "./pokedex-screen.ts";
 import { buy, finishCombat, getUsableBall } from "./progress.ts";
 import { SAVE_KEY, loadGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
+import { POKEDEX_HASH, createStatusBar } from "./status-bar.ts";
 import type { Ball } from "./types.ts";
 
 const app = document.querySelector<HTMLDivElement>("#app");
@@ -17,7 +20,14 @@ let teamDps = getTeamDps(pokedex, save.collection);
 let selectedBall: Ball = "pokeBall";
 let combat = startCombat(pickWildPokemon(pokedex, save.collection));
 
-const battleScreen = createBattleScreen(app, (x, y) => {
+const statusBar = createStatusBar(app);
+const battleView = createElement("div", "view");
+const pokedexView = createElement("div", "view");
+// The hidden view stays out of the page layout, so its lazy images do not load.
+showCurrentView();
+app.append(battleView, pokedexView);
+
+const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (isOver(combat)) return;
   const damage = getClickDamage(save.upgrades);
   battleScreen.showHit(damage, x, y);
@@ -25,7 +35,7 @@ const battleScreen = createBattleScreen(app, (x, y) => {
 });
 
 const shopPanel = createShopPanel(
-  app,
+  battleView,
   (ball) => {
     selectedBall = ball;
     updateProgress();
@@ -37,10 +47,21 @@ const shopPanel = createShopPanel(
   },
 );
 
-/** Displays everything that depends on the save or on the selected ball. */
+const pokedexScreen = createPokedexScreen(pokedexView, pokedex, save.collection);
+
+/** The open view is kept in the address, for reloads and for the back button. */
+function showCurrentView(): void {
+  const pokedexOpen = location.hash === POKEDEX_HASH;
+  battleView.hidden = pokedexOpen;
+  pokedexView.hidden = !pokedexOpen;
+  statusBar.showNavigation(pokedexOpen);
+}
+
+/** Displays everything that depends on the save or on the selected ball, except the Pokédex. */
 function updateProgress(): void {
-  battleScreen.updateMoney(save.money);
-  battleScreen.updateDps(teamDps);
+  statusBar.updateMoney(save.money);
+  statusBar.updateDps(teamDps);
+  statusBar.updateProgress(getPokedexProgress(pokedex, save.collection));
   shopPanel.update(save, combat.wild.pokemon, selectedBall);
 }
 
@@ -55,7 +76,8 @@ function endCombat(): void {
   saveGame(save);
   selectedBall = getUsableBall(save.balls, selectedBall);
   teamDps = getTeamDps(pokedex, save.collection);
-  battleScreen.showResult(result);
+  battleScreen.showResult(result, combat.wild.shiny);
+  if (result.captured) pokedexScreen.update(save.collection, combat.wild.pokemon);
   updateProgress();
 
   // Picked now so that the image loads during the delay. The fight never waits for it.
@@ -67,6 +89,8 @@ function endCombat(): void {
     updateProgress();
   }, NEXT_FIGHT_DELAY_MS);
 }
+
+window.addEventListener("hashchange", showCurrentView);
 
 // Another tab has saved: reload, so that this one does not overwrite its progress later.
 window.addEventListener("storage", (event) => {

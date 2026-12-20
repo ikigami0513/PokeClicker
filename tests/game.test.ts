@@ -7,6 +7,7 @@ import {
   getClickUpgradeCost,
   getDifficulty,
   getMaxHp,
+  getPokedexProgress,
   getReward,
   getTeamDps,
   pickWildPokemon,
@@ -38,6 +39,17 @@ test("difficulty grows with species, not with copies", () => {
   assert.equal(getDifficulty({ 1: { normal: 9, shiny: 2 } }), 1.5);
   assert.equal(getDifficulty({ 1: { normal: 1, shiny: 0 }, 2: { normal: 0, shiny: 1 } }), 2);
   assert.equal(getDifficulty({ 1: { normal: 0, shiny: 0 } }), 1);
+});
+
+test("progress counts species and ignores Pokémon outside the Pokédex", () => {
+  assert.deepEqual(getPokedexProgress(pokedex, {}), { caught: 0, shiny: 0, total: 3 });
+  const collection = {
+    1: { normal: 5, shiny: 0 },
+    2: { normal: 0, shiny: 2 },
+    3: { normal: 0, shiny: 0 },
+    1025: { normal: 1, shiny: 1 },
+  };
+  assert.deepEqual(getPokedexProgress(pokedex, collection), { caught: 2, shiny: 1, total: 3 });
 });
 
 test("HP and rewards grow with the difficulty", () => {

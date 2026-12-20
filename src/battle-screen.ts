@@ -1,17 +1,15 @@
 // Display of the fight. The rules are in combat.ts and game.ts.
 import type { Combat } from "./combat.ts";
-import { createElement, formatMoney } from "./dom.ts";
+import { createElement, formatMoney, getSpriteUrl } from "./dom.ts";
 import type { CombatResult } from "./progress.ts";
 import type { WildPokemon } from "./types.ts";
 
 export interface BattleScreen {
   showCombat(combat: Combat, sprite: HTMLImageElement): void;
   updateHp(combat: Combat): void;
-  updateDps(dps: number): void;
-  updateMoney(money: number): void;
   /** Coordinates are relative to the battle area. */
   showHit(damage: number, x: number, y: number): void;
-  showResult(result: CombatResult): void;
+  showResult(result: CombatResult, shiny: boolean): void;
 }
 
 /** Starts loading the image at once, before it is added to the page. */
@@ -23,7 +21,7 @@ export function loadSprite(wild: WildPokemon): HTMLImageElement {
   sprite.draggable = false;
   // Until then, and if the image is missing, the CSS shows the placeholder.
   sprite.addEventListener("load", () => sprite.classList.add("is-loaded"));
-  sprite.src = `/sprites/${wild.shiny ? "shiny/" : ""}${wild.pokemon.id}.png`;
+  sprite.src = getSpriteUrl(wild.pokemon, wild.shiny);
   return sprite;
 }
 
@@ -37,9 +35,6 @@ export function createBattleScreen(
   const placeholder = createElement("span", "sprite-placeholder", "?");
   const spriteBox = createElement("div", "sprite", placeholder);
   const resultText = createElement("p", "result");
-  const moneyText = createElement("p", "money");
-  const dpsText = createElement("p", "team-dps");
-  const status = createElement("header", "status", moneyText, dpsText);
   const area = createElement(
     "main",
     "battle",
@@ -57,7 +52,7 @@ export function createBattleScreen(
   });
   // Long press on a phone
   area.addEventListener("contextmenu", (event) => event.preventDefault());
-  parent.append(status, area);
+  parent.append(area);
 
   function updateHp({ hp, wild }: Combat): void {
     hpFill.style.transform = `scaleX(${hp / wild.maxHp})`;
@@ -79,15 +74,6 @@ export function createBattleScreen(
       spriteBox.animate({ opacity: [0, 1], transform: ["scale(0.8)", "none"] }, 200);
     },
 
-    updateDps(dps) {
-      const value = dps.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-      dpsText.textContent = `Équipe : ${value} DPS`;
-    },
-
-    updateMoney(money) {
-      moneyText.textContent = formatMoney(money);
-    },
-
     showHit(damage, x, y) {
       spriteBox.animate({ transform: ["scale(0.92)", "none"] }, 100);
 
@@ -105,8 +91,9 @@ export function createBattleScreen(
       animation.onfinish = () => label.remove();
     },
 
-    showResult({ captured, reward }) {
-      const outcome = captured ? "Capturé !" : "Il s'est enfui…";
+    showResult({ captured, reward }, shiny) {
+      const success = shiny ? "Shiny capturé ! ✨" : "Capturé !";
+      const outcome = captured ? success : "Il s'est enfui…";
       resultText.textContent = `${outcome}\n+${formatMoney(reward)}`;
       resultText.classList.toggle("is-captured", captured);
       // Stays hidden until showCombat cancels the animation.

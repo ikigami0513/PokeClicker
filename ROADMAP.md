@@ -8,7 +8,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-2 : Logique de jeu et sauvegarde
 - [x] PC-3 : Écran de combat
 - [x] PC-4 : Capture et boutique
-- [ ] PC-5 : Pokédex
+- [x] PC-5 : Pokédex
 - [ ] PC-6 : Finitions PWA
 - [ ] PC-7 : Passage à 1 025 Pokémon
 
