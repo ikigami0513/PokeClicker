@@ -10,6 +10,12 @@ export interface Pokemon {
   captureRate: number;
 }
 
+export interface WildPokemon {
+  pokemon: Pokemon;
+  shiny: boolean;
+  maxHp: number;
+}
+
 export interface Upgrades {
   clickLevel: number;
 }
@@ -19,6 +25,9 @@ export interface BallStock {
   superBall: number;
   hyperBall: number;
 }
+
+export type PaidBall = keyof BallStock;
+export type Ball = "pokeBall" | PaidBall;
 
 /** Number of copies caught for one Pokémon */
 export interface CaptureCount {
@@ -30,6 +39,7 @@ export interface CaptureCount {
 export type Collection = Partial<Record<number, CaptureCount>>;
 
 export interface SaveData {
+  version: number;
   money: number;
   upgrades: Upgrades;
   balls: BallStock;
