@@ -8,9 +8,13 @@ export const BIOME_DIFFICULTIES: Record<BiomeId, number> = {
   shore: 30,
   city: 45,
   cave: 60,
-  mountain: 80,
+  mountain: 70,
   sea: 100,
 };
+
+// World
+/** Share of the species of a biome to catch to open the next one, without the legendary ones */
+export const UNLOCK_RATE = 0.6;
 
 // Fight
 /** Time between a knockout and the next fight */

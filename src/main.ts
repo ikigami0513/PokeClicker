@@ -1,48 +1,62 @@
 import "./style.css";
 import { NEXT_FIGHT_DELAY_MS } from "./balance.ts";
 import { createBattleScreen, loadSprite } from "./battle-screen.ts";
+import type { BiomeId } from "./biomes.ts";
 import { dealDamage, getPassiveDamage, isOver, startCombat } from "./combat.ts";
+import type { Combat } from "./combat.ts";
 import { createElement } from "./dom.ts";
-import {
-  getClickDamage,
-  getCurrentBiome,
-  getPokedexProgress,
-  getTeamDps,
-} from "./game.ts";
+import { getClickDamage, getFurthestBiome, getTeamDps } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
 import { buy, finishCombat, getUsableBall } from "./progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "./run.ts";
+import type { Run } from "./run.ts";
 import { createRunSummary } from "./run-summary.ts";
 import { SAVE_KEY, loadGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
-import { POKEDEX_HASH, createStatusBar } from "./status-bar.ts";
-import type { Ball, WildPokemon } from "./types.ts";
+import { POKEDEX_HASH, WORLD_HASH, createStatusBar } from "./status-bar.ts";
+import type { View } from "./status-bar.ts";
+import type { Ball } from "./types.ts";
+import { createWorldScreen } from "./world-screen.ts";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (app === null) throw new Error("Missing #app element");
 
+interface Battle {
+  run: Run;
+  combat: Combat;
+  /** Furthest open biome at the start of the run, to announce a new one in the summary */
+  furthestBiome: BiomeId;
+}
+
 const save = loadGame();
 let teamDps = getTeamDps(pokedex, save.collection);
 let selectedBall: Ball = "pokeBall";
-let run = startRun(getCurrentBiome(pokedex, save.collection));
-let combat = startCombat(pickNextWild());
+/** Null until the player chooses a biome */
+let battle: Battle | null = null;
+/** Timer of the next fight or of the summary */
+let nextStep: number | undefined;
 
 const statusBar = createStatusBar(app);
 const battleView = createElement("div", "view");
+const worldView = createElement("div", "view");
 const pokedexView = createElement("div", "view");
-// The hidden view stays out of the page layout, so its lazy images do not load.
+// The run is not saved, so the game always starts on the world menu.
+history.replaceState(null, "", WORLD_HASH);
+// The hidden views stay out of the page layout, so their lazy images do not load.
 showCurrentView();
-app.append(battleView, pokedexView);
+app.append(battleView, worldView, pokedexView);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
-  if (isOver(combat)) return;
+  if (battle === null || isOver(battle.combat)) return;
   const damage = getClickDamage(save.upgrades);
   battleScreen.showHit(damage, x, y);
-  hit(damage);
+  hit(battle, damage);
 });
 
-const runSummary = createRunSummary(battleView, beginRun);
+const runSummary = createRunSummary(battleView, () => {
+  if (battle !== null) beginRun(battle.run.biome);
+});
 
 const shopPanel = createShopPanel(
   battleView,
@@ -51,77 +65,101 @@ const shopPanel = createShopPanel(
     updateProgress();
   },
   (item) => {
-    if (!buy(save, item, combat.wild.pokemon.biome)) return;
+    if (!buy(save, item, getFurthestBiome(pokedex, save.collection))) return;
     saveGame(save);
     updateProgress();
   },
 );
 
+const worldScreen = createWorldScreen(worldView, pokedex, save.collection, (biome) => {
+  if (biome !== getRunBiome()) beginRun(biome);
+  location.hash = "";
+  // The address does not change if the menu was shown for lack of a fight.
+  showCurrentView();
+});
+
 const pokedexScreen = createPokedexScreen(pokedexView, pokedex, save.collection);
 
-function pickNextWild(): WildPokemon {
-  return pickOpponent(run, pokedex, save.collection);
+/** Biome of the run in progress, or null before the first run and during the summary */
+function getRunBiome(): BiomeId | null {
+  return battle === null || isRunOver(battle.run) ? null : battle.run.biome;
 }
 
-/** The open view is kept in the address, for reloads and for the back button. */
+function getCurrentView(): View {
+  if (location.hash === POKEDEX_HASH) return "pokedex";
+  return location.hash === WORLD_HASH || battle === null ? "world" : "battle";
+}
+
+/** The open view is kept in the address, for the back button. */
 function showCurrentView(): void {
-  const pokedexOpen = location.hash === POKEDEX_HASH;
-  battleView.hidden = pokedexOpen;
-  pokedexView.hidden = !pokedexOpen;
-  statusBar.showNavigation(pokedexOpen);
+  const view = getCurrentView();
+  battleView.hidden = view !== "battle";
+  worldView.hidden = view !== "world";
+  pokedexView.hidden = view !== "pokedex";
+  statusBar.showNavigation(view, battle !== null);
 }
 
 /** Displays everything that depends on the save or on the selected ball, except the Pokédex. */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
   statusBar.updateDps(teamDps);
-  statusBar.updateProgress(getPokedexProgress(pokedex, save.collection));
-  shopPanel.update(save, combat.wild.pokemon, selectedBall);
+  worldScreen.update(save.collection, getRunBiome());
+  if (battle === null) return;
+  const priceBiome = getFurthestBiome(pokedex, save.collection);
+  shopPanel.update(save, battle.combat.wild.pokemon, priceBiome, selectedBall);
 }
 
-function hit(damage: number): void {
-  const knockedOut = dealDamage(combat, damage);
-  battleScreen.updateHp(combat);
-  if (knockedOut) endCombat();
+function hit(current: Battle, damage: number): void {
+  const knockedOut = dealDamage(current.combat, damage);
+  battleScreen.updateHp(current.combat);
+  if (knockedOut) endCombat(current);
 }
 
-function beginCombat(wild: WildPokemon, sprite: HTMLImageElement): void {
-  combat = startCombat(wild);
+function showCombat({ combat, run }: Battle, sprite: HTMLImageElement): void {
   battleScreen.showCombat(combat, run, sprite);
   updateProgress();
 }
 
-/** The game chooses the biome by itself, and only here. */
-function beginRun(): void {
+/** Also leaves the run in progress, if there is one. Its gains are already saved. */
+function beginRun(biome: BiomeId): void {
+  clearTimeout(nextStep);
   runSummary.hide();
-  run = startRun(getCurrentBiome(pokedex, save.collection));
-  const wild = pickNextWild();
-  beginCombat(wild, loadSprite(wild));
+  const run = startRun(biome);
+  const wild = pickOpponent(run, pokedex, save.collection);
+  const furthestBiome = getFurthestBiome(pokedex, save.collection);
+  battle = { run, combat: startCombat(wild), furthestBiome };
+  showCombat(battle, loadSprite(wild));
 }
 
-function endCombat(): void {
-  const result = finishCombat(save, combat.wild, selectedBall);
-  recordCombat(run, combat.wild, result);
+function endCombat(current: Battle): void {
+  const { run, combat } = current;
+  const { wild } = combat;
+  const result = finishCombat(save, wild, selectedBall);
+  recordCombat(run, wild, result);
   saveGame(save);
   selectedBall = getUsableBall(save.balls, selectedBall);
   teamDps = getTeamDps(pokedex, save.collection);
-  battleScreen.showResult(result, combat.wild.shiny);
-  if (result.captured) pokedexScreen.update(save.collection, combat.wild.pokemon);
+  battleScreen.showResult(result, wild.shiny);
+  if (result.captured) pokedexScreen.update(save.collection, wild.pokemon);
   updateProgress();
 
   // The last fight stays over during the summary, so neither taps nor the team do anything.
   if (isRunOver(run)) {
-    setTimeout(() => {
+    const furthestBiome = getFurthestBiome(pokedex, save.collection);
+    nextStep = window.setTimeout(() => {
       battleScreen.hide();
-      runSummary.show(run);
+      runSummary.show(run, furthestBiome === current.furthestBiome ? null : furthestBiome);
     }, NEXT_FIGHT_DELAY_MS);
     return;
   }
 
   // Picked now so that the image loads during the delay. The fight never waits for it.
-  const wild = pickNextWild();
-  const sprite = loadSprite(wild);
-  setTimeout(() => beginCombat(wild, sprite), NEXT_FIGHT_DELAY_MS);
+  const nextWild = pickOpponent(run, pokedex, save.collection);
+  const sprite = loadSprite(nextWild);
+  nextStep = window.setTimeout(() => {
+    current.combat = startCombat(nextWild);
+    showCombat(current, sprite);
+  }, NEXT_FIGHT_DELAY_MS);
 }
 
 window.addEventListener("hashchange", showCurrentView);
@@ -136,10 +174,11 @@ let previousTime = performance.now();
 function runFrame(time: number): void {
   const elapsedSeconds = (time - previousTime) / 1000;
   previousTime = time;
-  if (teamDps > 0 && !isOver(combat)) hit(getPassiveDamage(teamDps, elapsedSeconds));
+  if (battle !== null && teamDps > 0 && !isOver(battle.combat)) {
+    hit(battle, getPassiveDamage(teamDps, elapsedSeconds));
+  }
   requestAnimationFrame(runFrame);
 }
 
-battleScreen.showCombat(combat, run, loadSprite(combat.wild));
 updateProgress();
 requestAnimationFrame(runFrame);

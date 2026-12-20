@@ -42,10 +42,14 @@ body {
   padding: calc(8px + env(safe-area-inset-top)) 16px 0;
 }
 
+.nav {
+  display: flex;
+  gap: 8px;
+}
+
 .nav-link {
   display: flex;
   align-items: center;
-  gap: 6px;
   min-height: 44px;
   padding: 0 12px;
   border-radius: 8px;
@@ -57,12 +61,7 @@ body {
   white-space: nowrap;
 }
 
-.nav-detail {
-  font-weight: 400;
-  color: #b4bacb;
-}
-
-/* Battle or Pokédex: takes the height left by the top bar */
+/* Battle, world or Pokédex: takes the height left by the top bar */
 .view {
   flex: 1;
   min-height: 0;
@@ -130,7 +129,7 @@ body {
 .hp-text,
 .team-dps,
 .money,
-.nav-detail,
+.biome-count,
 .progress-texts,
 .cell-number,
 .cell-counts,
@@ -216,11 +215,16 @@ body {
   font-size: 1.75rem;
 }
 
+.summary-unlock {
+  font-weight: 700;
+  color: #4cc26a;
+}
+
 .summary-count {
   font-weight: 600;
 }
 
-/* Pushes the button down, away from the taps on the last Pokémon */
+/* Pushes the buttons down, away from the taps on the last Pokémon */
 .summary-captures {
   flex: 1;
   min-height: 0;
@@ -235,18 +239,33 @@ body {
   text-align: center;
 }
 
-.summary-restart {
+.summary-actions {
   flex-shrink: 0;
   width: 100%;
   max-width: 320px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.summary-button {
+  display: grid;
+  place-items: center;
   min-height: 52px;
   border: none;
   border-radius: 8px;
+  background-color: #343846;
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.summary-button.is-main {
   background-color: #4cc26a;
   color: #1a1c24;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
 }
 
 /* Ball choice and shop, outside the battle area so that buttons never attack */
@@ -297,6 +316,81 @@ body {
 .panel-detail {
   display: block;
   font-weight: 400;
+}
+
+/* World menu */
+.world-title {
+  padding: 12px 16px 8px;
+  font-size: 1.125rem;
+}
+
+/* Fits on a common phone, and scrolls on a smaller one */
+.world {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 0 16px calc(8px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.biome-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 8px;
+  background-color: #232631;
+}
+
+.biome-card.is-locked .biome-heading,
+.biome-card.is-locked .progress-bar {
+  opacity: 0.45;
+}
+
+.biome-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.biome-heading {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.biome-title {
+  font-size: 1rem;
+}
+
+.biome-detail {
+  min-height: 1.25em;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: #b4bacb;
+}
+
+.biome-button {
+  flex-shrink: 0;
+  width: 96px;
+  min-height: 48px;
+  padding: 4px;
+  border: none;
+  border-radius: 8px;
+  background-color: #343846;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.biome-button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* Pokédex */

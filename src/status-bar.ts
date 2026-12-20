@@ -1,23 +1,26 @@
 // Top bar, shared by every screen: money, team DPS and navigation.
 import { createElement, formatMoney } from "./dom.ts";
-import type { PokedexProgress } from "./game.ts";
 
-/** Address of the Pokédex. Any other hash shows the fight. */
+/** Addresses of the views. Any other hash shows the fight. */
 export const POKEDEX_HASH = "#pokedex";
+export const WORLD_HASH = "#world";
+
+export type View = "battle" | "pokedex" | "world";
 
 export interface StatusBar {
   updateMoney(money: number): void;
   updateDps(dps: number): void;
-  updateProgress(progress: PokedexProgress): void;
-  showNavigation(pokedexOpen: boolean): void;
+  /** Shows the links to the other views. There is no fight to go to before the first run. */
+  showNavigation(view: View, hasBattle: boolean): void;
 }
 
 export function createStatusBar(parent: HTMLElement): StatusBar {
   const moneyText = createElement("p", "money");
   const dpsText = createElement("p", "team-dps");
-  const progressText = createElement("span", "nav-detail");
-  const pokedexLink = createElement("a", "nav-link", "Pokédex", progressText);
+  const pokedexLink = createElement("a", "nav-link", "Pokédex");
   pokedexLink.href = POKEDEX_HASH;
+  const worldLink = createElement("a", "nav-link", "Monde");
+  worldLink.href = WORLD_HASH;
   const battleLink = createElement("a", "nav-link", "Combat");
   battleLink.href = "#";
   parent.append(
@@ -25,7 +28,7 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
       "header",
       "status",
       createElement("div", "status-values", moneyText, dpsText),
-      createElement("nav", "nav", pokedexLink, battleLink),
+      createElement("nav", "nav", battleLink, worldLink, pokedexLink),
     ),
   );
 
@@ -39,13 +42,10 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
       dpsText.textContent = `Équipe : ${value} DPS`;
     },
 
-    updateProgress({ caught, total }) {
-      progressText.textContent = `${caught}/${total}`;
-    },
-
-    showNavigation(pokedexOpen) {
-      pokedexLink.hidden = pokedexOpen;
-      battleLink.hidden = !pokedexOpen;
+    showNavigation(view, hasBattle) {
+      battleLink.hidden = view === "battle" || !hasBattle;
+      worldLink.hidden = view === "world";
+      pokedexLink.hidden = view === "pokedex";
     },
   };
 }

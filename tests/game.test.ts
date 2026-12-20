@@ -1,21 +1,25 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { BIOME_IDS } from "../src/biomes.ts";
+import type { BiomeId } from "../src/biomes.ts";
 import {
   getBallPrice,
   getCaptureChance,
   getClickDamage,
   getClickUpgradeCost,
-  getCurrentBiome,
+  getFurthestBiome,
   getMaxHp,
   getPokedexProgress,
   getReward,
   getTeamDps,
+  getWorldProgress,
   pickBoss,
   pickWildPokemon,
   rollCapture,
 } from "../src/game.ts";
 import type { Random } from "../src/game.ts";
-import type { Pokemon, WildPokemon } from "../src/types.ts";
+import { pokedex as fullPokedex } from "../src/pokedex.ts";
+import type { Collection, Pokemon, WildPokemon } from "../src/types.ts";
 
 const common: Pokemon = {
   id: 1,
@@ -39,6 +43,7 @@ const legendary: Pokemon = {
 const seaCommon: Pokemon = { ...common, id: 4, name: "Sea common", biome: "sea" };
 const pokedex = [common, medium, legendary, seaCommon];
 const caught = { normal: 1, shiny: 0 };
+const kanto = fullPokedex.filter(({ id }) => id <= 151);
 
 /** Returns the given values in order, and fails if more are requested. */
 function sequence(...values: number[]): Random {
@@ -53,23 +58,67 @@ function assertClose(actual: number, expected: number): void {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} should be close to ${expected}`);
 }
 
-test("the current biome is the first one with a missing Pokémon", () => {
-  assert.equal(getCurrentBiome(pokedex, {}), "meadow");
-  assert.equal(getCurrentBiome(pokedex, { 1: caught, 3: caught }), "meadow");
-  assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: { normal: 0, shiny: 0 } }), "meadow");
-  assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: { normal: 0, shiny: 1 } }), "sea");
+/** Collection with the given number of non-legendary species of each biome */
+function catchSpecies(counts: Partial<Record<BiomeId, number>>): Collection {
+  const collection: Collection = {};
+  for (const biome of BIOME_IDS) {
+    const inhabitants = kanto.filter((pokemon) => pokemon.biome === biome && !pokemon.legendary);
+    for (const { id } of inhabitants.slice(0, counts[biome] ?? 0)) collection[id] = caught;
+  }
+  return collection;
+}
+
+function getUnlocked(collection: Collection): BiomeId[] {
+  return getWorldProgress(kanto, collection)
+    .filter(({ unlocked }) => unlocked)
+    .map(({ biome }) => biome);
+}
+
+test("a new game only opens the first biome", () => {
+  assert.deepEqual(getUnlocked({}), ["meadow"]);
+  assert.equal(getFurthestBiome(kanto, {}), "meadow");
 });
 
-test("missing legendary Pokémon wait until all the others are caught", () => {
-  const forestLegendary: Pokemon = { ...legendary, id: 5, biome: "forest" };
-  const withForest = [...pokedex, forestLegendary];
-  assert.equal(getCurrentBiome(withForest, { 1: caught, 2: caught }), "sea");
-  assert.equal(getCurrentBiome(withForest, { 1: caught, 2: caught, 4: caught }), "forest");
-  assert.equal(getCurrentBiome(withForest, { 1: caught, 2: caught, 4: caught, 5: caught }), "sea");
+test("a biome opens once 60% of the species of the previous one are caught", () => {
+  const required = getWorldProgress(kanto, {}).map(({ missingForNext }) => missingForNext);
+  assert.deepEqual(required, [21, 13, 12, 14, 10, 11, 9]);
+
+  const before = catchSpecies({ meadow: 20 });
+  assert.equal(getWorldProgress(kanto, before)[0].missingForNext, 1);
+  assert.deepEqual(getUnlocked(before), ["meadow"]);
+
+  const after = catchSpecies({ meadow: 21 });
+  assert.equal(getWorldProgress(kanto, after)[0].missingForNext, 0);
+  assert.deepEqual(getUnlocked(after), ["meadow", "forest"]);
+  assert.equal(getFurthestBiome(kanto, after), "forest");
 });
 
-test("a complete collection stays in the last biome", () => {
-  assert.equal(getCurrentBiome(pokedex, { 1: caught, 2: caught, 3: caught, 4: caught }), "sea");
+test("legendary Pokémon do not count to open a biome", () => {
+  const collection = { ...catchSpecies({ meadow: 21, forest: 12 }), 151: caught };
+  const forest = getWorldProgress(kanto, collection)[1];
+  assert.deepEqual(forest, {
+    biome: "forest",
+    unlocked: true,
+    caught: 12,
+    total: 21,
+    missingForNext: 1,
+  });
+});
+
+test("a biome stays locked while the previous one is locked", () => {
+  assert.deepEqual(getUnlocked(catchSpecies({ meadow: 5, forest: 21, shore: 19 })), ["meadow"]);
+  assert.deepEqual(getUnlocked(catchSpecies({ meadow: 21, forest: 21, shore: 19 })), [
+    "meadow",
+    "forest",
+    "shore",
+    "city",
+  ]);
+});
+
+test("a complete collection opens every biome", () => {
+  const collection = Object.fromEntries(kanto.map(({ id }) => [id, caught]));
+  assert.deepEqual(getUnlocked(collection), [...BIOME_IDS]);
+  assert.equal(getFurthestBiome(kanto, collection), "sea");
 });
 
 test("progress counts species and ignores Pokémon outside the Pokédex", () => {

@@ -12,7 +12,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-6 : Finitions PWA
 - [x] PC-7 : Biomes
 - [x] PC-8 : Runs
-- [ ] PC-9 : Menu-monde, déblocage et équilibrage
+- [x] PC-9 : Menu-monde, déblocage et équilibrage
 - [ ] PC-10 : 1 025 Pokémon et régions
 
 ## Décisions validées
@@ -233,9 +233,11 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Calculer le prix des Balls selon le biome débloqué le plus avancé, pour qu'il ne baisse pas en revenant en arrière.
 - Régler les difficultés, le boss et le seuil de déblocage, avec les runs inclus.
 
-**À trancher**
-- Quitter un run en cours pour changer de biome.
-- Biome sélectionné après un rechargement.
+**Décisions**
+- Le déblocage se fait en chaîne : un biome reste verrouillé tant que le précédent l'est.
+- Le joueur peut quitter un run à tout moment depuis le menu-monde. Les gains sont conservés, l'avancement vers le boss est perdu.
+- Au chargement, le jeu s'ouvre toujours sur le menu-monde, sans combat en cours.
+- La difficulté de la Montagne passe de 80 à 70. Le boss (PV x5) et le seuil de 60 % ne changent pas.
 
 **Critères d'acceptation**
 - Un biome verrouillé ne peut pas être lancé, et sa condition d'ouverture est visible.

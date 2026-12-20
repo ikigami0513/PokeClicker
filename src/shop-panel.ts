@@ -1,5 +1,6 @@
 // Display of the ball choice and of the shop. The rules are in progress.ts and game.ts.
 import { CLICK_DAMAGE_PER_LEVEL } from "./balance.ts";
+import type { BiomeId } from "./biomes.ts";
 import { createElement, formatMoney } from "./dom.ts";
 import { getCaptureChance } from "./game.ts";
 import { getPrice } from "./progress.ts";
@@ -7,8 +8,8 @@ import type { ShopItem } from "./progress.ts";
 import type { Ball, Pokemon, SaveData } from "./types.ts";
 
 export interface ShopPanel {
-  /** The capture chances are those of the given Pokémon, and the prices those of its biome. */
-  update(save: SaveData, pokemon: Pokemon, selectedBall: Ball): void;
+  /** The capture chances are those of the given Pokémon, and the prices those of the biome. */
+  update(save: SaveData, pokemon: Pokemon, priceBiome: BiomeId, selectedBall: Ball): void;
 }
 
 const BALLS: { ball: Ball; label: string }[] = [
@@ -56,7 +57,7 @@ export function createShopPanel(
   );
 
   return {
-    update(save, pokemon, selectedBall) {
+    update(save, pokemon, priceBiome, selectedBall) {
       for (const { ball, detail, button } of ballButtons) {
         const stock = ball === "pokeBall" ? Infinity : save.balls[ball];
         const chance = getCaptureChance(pokemon, ball).toLocaleString("fr-FR", {
@@ -67,7 +68,7 @@ export function createShopPanel(
         button.ariaPressed = String(ball === selectedBall);
       }
       for (const { item, detail, button } of shopButtons) {
-        const price = getPrice(save, item, pokemon.biome);
+        const price = getPrice(save, item, priceBiome);
         detail.textContent = formatMoney(price);
         button.disabled = save.money < price;
       }

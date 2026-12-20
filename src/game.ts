@@ -18,6 +18,7 @@ import {
   MONEY_PER_HP,
   SHINY_COPIES,
   SHINY_RATE,
+  UNLOCK_RATE,
 } from "./balance.ts";
 import { BIOME_IDS } from "./biomes.ts";
 import type { BiomeId } from "./biomes.ts";
@@ -58,16 +59,41 @@ export function getPokedexProgress(
   };
 }
 
+export interface BiomeProgress {
+  biome: BiomeId;
+  unlocked: boolean;
+  /** Species caught at least once, without the legendary ones */
+  caught: number;
+  /** Every species of the biome, without the legendary ones */
+  total: number;
+  /** Species still to catch here before the next biome can open */
+  missingForNext: number;
+}
+
 /**
- * First biome with a missing Pokémon, or the last biome once everything is caught.
- * The legendary Pokémon are rare, so they only count once all the others are caught.
+ * Progress of every biome, in order. A biome opens when the previous one is open and has
+ * enough species caught, so there is never a locked biome between two open ones.
  */
-export function getCurrentBiome(pokedex: readonly Pokemon[], collection: Collection): BiomeId {
-  const missing = pokedex.filter(({ id }) => !isCaught(collection, id));
-  const missingCommon = missing.filter(({ legendary }) => !legendary);
-  const targets = missingCommon.length > 0 ? missingCommon : missing;
-  const incomplete = BIOME_IDS.find((id) => targets.some(({ biome }) => biome === id));
-  return incomplete ?? BIOME_IDS[BIOME_IDS.length - 1];
+export function getWorldProgress(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+): BiomeProgress[] {
+  const world: BiomeProgress[] = [];
+  let unlocked = true;
+  for (const biome of BIOME_IDS) {
+    const inhabitants = pokedex.filter((pokemon) => pokemon.biome === biome && !pokemon.legendary);
+    const { caught, total } = getPokedexProgress(inhabitants, collection);
+    const missingForNext = Math.max(0, Math.ceil(total * UNLOCK_RATE) - caught);
+    world.push({ biome, unlocked, caught, total, missingForNext });
+    unlocked = unlocked && missingForNext === 0;
+  }
+  return world;
+}
+
+/** Last open biome. It sets the price of the balls, whatever the biome of the run. */
+export function getFurthestBiome(pokedex: readonly Pokemon[], collection: Collection): BiomeId {
+  const unlocked = getWorldProgress(pokedex, collection).filter((progress) => progress.unlocked);
+  return unlocked[unlocked.length - 1].biome;
 }
 
 export function getMaxHp(pokemon: Pokemon, boss: boolean): number {

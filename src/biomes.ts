@@ -1,4 +1,4 @@
-/** From the easiest to the hardest. This is also the order in which the game visits them. */
+/** From the easiest to the hardest. This is also the order in which they open. */
 export const BIOME_IDS = [
   "meadow",
   "forest",

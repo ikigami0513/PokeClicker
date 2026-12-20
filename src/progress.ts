@@ -39,7 +39,7 @@ export function finishCombat(
   return { captured, reward };
 }
 
-/** The price of the balls depends on the biome. */
+/** The price of the balls depends on the given biome: the furthest open one. */
 export function getPrice(save: SaveData, item: ShopItem, biome: BiomeId): number {
   if (item === "clickUpgrade") return getClickUpgradeCost(save.upgrades);
   return getBallPrice(item, biome);
