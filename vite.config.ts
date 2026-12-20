@@ -30,15 +30,16 @@ export default defineConfig({
       workbox: {
         // Sprites and descriptions included: the installed game has no server to download
         // them from later
-        globPatterns: ["**/*.{js,css,html,svg,png,webp,json}"],
+        // The font too, so that the installed game does not fall back to the system font offline
+        globPatterns: ["**/*.{js,css,html,svg,png,webp,json,woff2}"],
       },
       manifest: {
         lang: "fr",
         name: "Poke Clicker",
         short_name: "PokeClicker",
         description: "Petit jeu de clic et de collection de Pokémon",
-        theme_color: "#1a1c24",
-        background_color: "#1a1c24",
+        theme_color: "#1d2540",
+        background_color: "#1d2540",
         display: "standalone",
         orientation: "portrait",
         icons: [

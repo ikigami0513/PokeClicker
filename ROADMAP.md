@@ -23,7 +23,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-17 : Choix d'un starter
 - [x] PC-18 : Le DPS ne sert plus qu'aux taps
 - [x] PC-19 : Évolutions
-- [ ] PC-20 : Interface de style jeu vidéo rétro
+- [x] PC-20 : Interface de style jeu sur console portable (inspiration entre la 4ème et la 6ème génération de pokémon)
 
 ## Décisions validées
 
@@ -42,6 +42,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Combat :** l'adversaire ne prend des dégâts que des taps, donc seulement sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
 - **Starter :** une nouvelle partie commence par le choix de Bulbizarre, Salamèche ou Carapuce, capturé comme un autre Pokémon. Le choix s'affiche tant que rien n'est capturé, sans champ dans la sauvegarde.
 - **Évolutions :** depuis la fiche, une évolution dépense 3 exemplaires normaux de la forme de base et donne un exemplaire normal de l'évolution, capturée comme un autre Pokémon. La forme de base garde toujours un exemplaire, et les shiny ne sont jamais dépensés. L'évolution n'est possible que si la zone de la forme évoluée est ouverte. Pour une branche (Évoli), le joueur choisit. La sauvegarde ne change pas.
+- **Interface :** boîtes claires à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Police Fredoka (SIL OFL 1.1), stockée en local.
 
 **Hors MVP :** gains hors ligne, sons.
 
@@ -488,17 +489,17 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Une sauvegarde existante reste valide.
 - `npm test` et `npm run build` passent.
 
-## PC-20 : Interface de style jeu vidéo rétro
+## PC-20 : Interface de style jeu sur console portable
 
 **Dépend de :** PC-18
 
-**Objectif :** donner au jeu une interface de jeu vidéo rétro, inspirée des RPG de collection sur console portable, sans reprendre de graphismes officiels.
+**Objectif :** donner au jeu une interface de jeu vidéo, inspirée des RPG de collection sur console portable, sans reprendre de graphismes officiels.
 
 **Constat**
 - L'interface actuelle ressemble à une application web : textes simples, boutons plats.
 
 **À faire**
-- Choisir une police pixel libre de droits, stockée en local et mise en cache par la PWA.
+- Choisir une police libre de droits, stockée en local et mise en cache par la PWA.
 - Encadrer les panneaux (barre du haut, combat, boutique, bilan, écran d'équipe) dans des boîtes à bordure épaisse, façon boîte de dialogue.
 - Donner aux barres de PV un style de jeu, avec un changement de couleur selon les PV restants.
 - Harmoniser la palette des couleurs, badges de types compris.

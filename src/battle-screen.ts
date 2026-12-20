@@ -15,6 +15,10 @@ import type { CombatResult } from "./progress.ts";
 import type { Run } from "./run.ts";
 import type { WildPokemon } from "./types.ts";
 
+/** Below these shares of the HP, the bar turns yellow, then red. */
+const HP_MEDIUM = 0.5;
+const HP_LOW = 0.2;
+
 export interface BattleScreen {
   showCombat(combat: Combat, run: Run, sprite: HTMLImageElement): void;
   /**
@@ -54,6 +58,7 @@ export function createBattleScreen(
   const name = createElement("h1", "pokemon-name");
   const types = createElement("ul", "types");
   const hpFill = createElement("div", "hp-fill");
+  const hpBar = createElement("div", "hp-bar", hpFill);
   const hpText = createElement("p", "hp-text");
   const teamText = createElement("p", "battle-team");
   const placeholder = createElement("span", "sprite-placeholder", "?");
@@ -65,7 +70,7 @@ export function createBattleScreen(
     zoneName,
     name,
     types,
-    createElement("div", "hp-bar", hpFill),
+    hpBar,
     hpText,
     teamText,
     createElement("div", "stage", spriteBox, resultText),
@@ -82,7 +87,10 @@ export function createBattleScreen(
   parent.append(area);
 
   function updateHp({ hp, wild }: Combat): void {
-    hpFill.style.transform = `scaleX(${hp / wild.maxHp})`;
+    const ratio = hp / wild.maxHp;
+    hpFill.style.transform = `scaleX(${ratio})`;
+    hpBar.classList.toggle("is-medium", ratio <= HP_MEDIUM && ratio > HP_LOW);
+    hpBar.classList.toggle("is-low", ratio <= HP_LOW);
     const remaining = Math.ceil(hp).toLocaleString("fr-FR");
     hpText.textContent = `${remaining} / ${wild.maxHp.toLocaleString("fr-FR")} PV`;
   }

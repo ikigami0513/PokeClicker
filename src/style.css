@@ -1,3 +1,35 @@
+/* Fredoka, SIL Open Font License 1.1: see the license next to the file */
+@font-face {
+  font-family: "Fredoka";
+  src: url("./assets/fonts/fredoka-latin-wght-normal.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+/* Colors of the whole game: light boxes on a dark background, like a handheld console menu */
+:root {
+  --color-bg: #1d2540;
+  --color-on-bg: #f4f6fb;
+  --color-box: #f8f4e6;
+  /* Inner line of the boxes, separators and tracks of the progress bars */
+  --color-box-line: #ddd5bb;
+  --color-border: #26304f;
+  --color-text: #26304f;
+  --color-muted: #6b6f82;
+  --color-button: #ffffff;
+  --color-main: #2f8a4a;
+  --color-selected: #ffe7a0;
+  --color-team: #d3eed6;
+  --color-accent: #f2b632;
+  --color-money: #8a5d00;
+  --color-good: #2a7a3d;
+  --color-bad: #c0392b;
+  --color-hp-track: #3a4466;
+  --color-hp-high: #45c463;
+  --color-hp-medium: #f2b632;
+  --color-hp-low: #e5483b;
+}
+
 /* Minimal mobile-first reset for a portrait clicker game */
 *,
 *::before,
@@ -11,9 +43,10 @@ html,
 body {
   height: 100dvh;
   overflow: hidden;
-  background-color: #1a1c24;
-  color: #f4f6fb;
-  font-family: system-ui, -apple-system, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-on-bg);
+  /* The symbols missing from Fredoka, such as ₽ and ✨, come from the system font. */
+  font-family: "Fredoka", system-ui, -apple-system, sans-serif;
   /* Prevent double-tap zoom and accidental text selection during rapid tapping */
   touch-action: manipulation;
   user-select: none;
@@ -21,42 +54,95 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The boxes keep a margin of background around them, out of the safe areas. */
 #app {
   height: 100%;
   max-width: 480px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
 }
 
 [hidden] {
   display: none !important;
 }
 
+/* Dialog box: thick dark border with a light line inside */
+.status,
+.battle,
+.summary,
+.panel,
+.progress,
+.biome-card,
+.details,
+.team {
+  border: 3px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-box);
+  box-shadow: inset 0 0 0 2px var(--color-box-line);
+  color: var(--color-text);
+}
+
+/* Buttons stand out from their box, and sink when pressed. */
+.nav-link,
+.summary-button,
+.panel-button,
+.region-arrow,
+.biome-button,
+.details-back,
+.starter {
+  border: 3px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-button);
+  box-shadow: 0 3px 0 var(--color-border);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nav-link:active,
+.summary-button:active:not(:disabled),
+.panel-button:active:not(:disabled),
+.region-arrow:active:not(:disabled),
+.biome-button:active:not(:disabled),
+.details-back:active,
+.starter:active {
+  box-shadow: none;
+  transform: translateY(3px);
+}
+
+.summary-button:disabled,
+.panel-button:disabled,
+.region-arrow:disabled,
+.biome-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 /* Top bar, shared by every view */
 .status {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(8px + env(safe-area-inset-top)) 16px 0;
+  padding: 6px 8px 9px 12px;
 }
 
 .nav {
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 .nav-link {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background-color: #343846;
-  color: inherit;
+  padding: 0 10px;
   font-size: 0.875rem;
-  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -67,11 +153,12 @@ body {
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 8px;
 }
 
 .money {
   font-weight: 700;
-  color: #ffd75e;
+  color: var(--color-money);
 }
 
 /* Battle screen: the whole area can be tapped */
@@ -94,11 +181,11 @@ body {
 .zone-name {
   font-size: 0.875rem;
   font-weight: 600;
-  color: #b4bacb;
+  color: var(--color-muted);
 }
 
 .zone-name.is-boss {
-  color: #ff8f80;
+  color: var(--color-bad);
 }
 
 .pokemon-name {
@@ -109,22 +196,32 @@ body {
 .hp-bar {
   width: 100%;
   max-width: 320px;
-  height: 16px;
-  border-radius: 8px;
-  background-color: #343846;
+  height: 20px;
+  border: 3px solid var(--color-border);
+  border-radius: 10px;
+  background-color: var(--color-hp-track);
   overflow: hidden;
 }
 
 .hp-fill {
   height: 100%;
-  background-color: #4cc26a;
+  background-color: var(--color-hp-high);
   transform-origin: left;
+}
+
+/* Set by the battle screen from the remaining HP */
+.hp-bar.is-medium .hp-fill {
+  background-color: var(--color-hp-medium);
+}
+
+.hp-bar.is-low .hp-fill {
+  background-color: var(--color-hp-low);
 }
 
 .hp-text,
 .team-dps,
 .battle-team {
-  color: #b4bacb;
+  color: var(--color-muted);
 }
 
 .hp-text,
@@ -144,11 +241,11 @@ body {
 
 /* Damage multiplier of the types. After the colors of the texts that can show one. */
 .is-effective {
-  color: #4cc26a;
+  color: var(--color-good);
 }
 
 .is-ineffective {
-  color: #ff8f80;
+  color: var(--color-bad);
 }
 
 /* Takes the height left by the other elements */
@@ -159,6 +256,18 @@ body {
   max-height: 45dvh;
   width: 80%;
   pointer-events: none;
+}
+
+/* Ground under the opponent, behind the sprite */
+.stage::before {
+  content: "";
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 2%;
+  height: 16%;
+  border-radius: 50%;
+  background-color: var(--color-box-line);
 }
 
 .sprite {
@@ -178,7 +287,7 @@ body {
 }
 
 .result.is-captured {
-  color: #4cc26a;
+  color: var(--color-good);
 }
 
 .sprite-image {
@@ -198,19 +307,24 @@ body {
   display: grid;
   place-items: center;
   font-size: 6rem;
-  color: #343846;
+  color: var(--color-box-line);
 }
 
 .sprite-image.is-loaded + .sprite-placeholder {
   display: none;
 }
 
+/* Outlined, so that it reads over the sprite and over the box */
 .damage {
   position: absolute;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #ffd75e;
-  text-shadow: 0 1px 3px #000;
+  color: var(--color-accent);
+  text-shadow:
+    2px 0 0 var(--color-border),
+    -2px 0 0 var(--color-border),
+    0 2px 0 var(--color-border),
+    0 -2px 0 var(--color-border);
   pointer-events: none;
 }
 
@@ -231,7 +345,7 @@ body {
 
 .summary-unlock {
   font-weight: 700;
-  color: #4cc26a;
+  color: var(--color-good);
 }
 
 .summary-count {
@@ -260,44 +374,35 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
+  /* Room for the shadow of the buttons */
+  padding-bottom: 3px;
 }
 
 .summary-button {
   display: grid;
   place-items: center;
   min-height: 52px;
-  border: none;
-  border-radius: 8px;
-  background-color: #343846;
-  color: inherit;
-  font: inherit;
   font-size: 0.875rem;
   font-weight: 700;
   text-decoration: none;
-  cursor: pointer;
 }
 
 .summary-button.is-main {
-  background-color: #4cc26a;
-  color: #1a1c24;
-}
-
-.summary-button:disabled {
-  opacity: 0.45;
-  cursor: default;
+  background-color: var(--color-main);
+  color: #ffffff;
 }
 
 /* Ball choice and shop, outside the battle area so that buttons never attack */
 .panel {
-  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-  background-color: #232631;
+  flex-shrink: 0;
+  padding: 10px 12px 14px;
 }
 
 .panel-title {
   margin-bottom: 6px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #b4bacb;
+  color: var(--color-muted);
 }
 
 .panel-row {
@@ -313,23 +418,11 @@ body {
 .panel-button {
   min-height: 52px;
   padding: 6px 2px;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  background-color: #343846;
-  color: inherit;
-  font: inherit;
   font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.panel-button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 .panel-button[aria-pressed="true"] {
-  border-color: #ffd75e;
+  background-color: var(--color-selected);
 }
 
 .panel-detail {
@@ -337,35 +430,25 @@ body {
   font-weight: 400;
 }
 
-/* Title of the world menu and of the Pokédex */
+/* Title of the world menu and of the Pokédex, on the background */
 .region-selector {
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 4px 16px;
+  /* Room for the shadow of the arrows */
+  padding-bottom: 3px;
 }
 
 .region-name {
-  font-size: 1.125rem;
+  font-size: 1.25rem;
 }
 
 .region-arrow {
   width: 64px;
   height: 44px;
-  border: none;
-  border-radius: 8px;
-  background-color: #343846;
-  color: inherit;
-  font: inherit;
   font-size: 1.5rem;
   line-height: 1;
-  cursor: pointer;
-}
-
-.region-arrow:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* World menu */
@@ -376,7 +459,6 @@ body {
   display: grid;
   align-content: start;
   gap: 6px;
-  padding: 0 16px calc(8px + env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
@@ -386,9 +468,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 8px 6px 12px;
-  border-radius: 8px;
-  background-color: #232631;
+  padding: 6px 8px 9px 12px;
 }
 
 .biome-card.is-locked .biome-heading,
@@ -409,13 +489,14 @@ body {
 
 .biome-title {
   font-size: 1rem;
+  font-weight: 600;
 }
 
 .biome-detail {
   min-height: 1.25em;
   margin-top: 4px;
   font-size: 0.75rem;
-  color: #b4bacb;
+  color: var(--color-muted);
 }
 
 .biome-button {
@@ -423,24 +504,13 @@ body {
   width: 96px;
   min-height: 48px;
   padding: 4px;
-  border: none;
-  border-radius: 8px;
-  background-color: #343846;
-  color: inherit;
-  font: inherit;
   font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.biome-button:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 
 /* Pokédex */
 .progress {
-  padding: 4px 16px 8px;
+  flex-shrink: 0;
+  padding: 8px 12px;
 }
 
 .progress-texts {
@@ -451,26 +521,27 @@ body {
 }
 
 .progress-shiny {
-  color: #ffd75e;
+  color: var(--color-money);
 }
 
 .progress-bar {
-  height: 8px;
-  border-radius: 4px;
-  background-color: #343846;
+  height: 12px;
+  border: 2px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-box-line);
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  background-color: #4cc26a;
+  background-color: var(--color-hp-high);
   transform-origin: left;
 }
 
 .progress-total {
   margin-top: 4px;
   font-size: 0.75rem;
-  color: #b4bacb;
+  color: var(--color-muted);
 }
 
 /* The page itself never scrolls, only the grid does. */
@@ -480,8 +551,7 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   align-content: start;
-  gap: 8px;
-  padding: 0 16px calc(16px + env(safe-area-inset-bottom));
+  gap: 6px;
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
@@ -497,10 +567,10 @@ body {
   flex-direction: column;
   align-items: center;
   padding: 4px;
-  border: 2px solid transparent;
+  border: 3px solid var(--color-border);
   border-radius: 8px;
-  background-color: #343846;
-  color: inherit;
+  background-color: var(--color-box);
+  color: var(--color-text);
   font: inherit;
   font-size: 0.75rem;
   cursor: pointer;
@@ -511,11 +581,11 @@ body {
 }
 
 .cell.is-shiny {
-  border-color: #ffd75e;
+  border-color: var(--color-accent);
 }
 
 .cell-number {
-  color: #b4bacb;
+  color: var(--color-muted);
 }
 
 /* The fixed ratio keeps the place of the image before it loads. */
@@ -543,7 +613,7 @@ body {
   display: grid;
   place-items: center;
   font-size: 2rem;
-  color: #b4bacb;
+  color: var(--color-box-line);
 }
 
 .cell-image.is-loaded + .cell-placeholder {
@@ -569,20 +639,14 @@ body {
 /* Details of a Pokémon */
 .details-bar {
   flex-shrink: 0;
-  padding: 4px 16px;
+  /* Room for the shadow of the button */
+  padding-bottom: 3px;
 }
 
 .details-back {
   min-height: 44px;
   padding: 0 12px;
-  border: none;
-  border-radius: 8px;
-  background-color: #343846;
-  color: inherit;
-  font: inherit;
   font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 /* Only the content scrolls, so the back button stays in reach. */
@@ -593,7 +657,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 4px 16px calc(16px + env(safe-area-inset-bottom));
+  padding: 8px 12px 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -613,25 +677,28 @@ body {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
+  /* Room for the shadow of the buttons */
+  padding-bottom: 3px;
 }
 
 .details-number,
 .details-category,
 .details-label {
-  color: #b4bacb;
+  color: var(--color-muted);
 }
 
 .badge {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background-color: #343846;
+  padding: 2px 10px;
+  border: 2px solid var(--color-border);
+  border-radius: 6px;
+  background-color: var(--color-box-line);
+  color: var(--color-text);
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .badge.is-legendary {
-  background-color: #ffd75e;
-  color: #1a1c24;
+  background-color: var(--color-accent);
 }
 
 .types {
@@ -642,90 +709,85 @@ body {
   list-style: none;
 }
 
-/* Colors of the types in the games, with the most readable text on each */
-.types .badge {
-  color: #1a1c24;
-}
-
-.types .type-fire,
+/* One soft color per type, with the most readable text on each */
+.types .type-fighting,
 .types .type-poison,
-.types .type-ground,
 .types .type-ghost,
 .types .type-dragon,
 .types .type-dark {
-  color: #f4f6fb;
+  color: #ffffff;
 }
 
 .type-normal {
-  background-color: #9fa19f;
+  background-color: #a8a77a;
 }
 
 .type-fire {
-  background-color: #e62829;
+  background-color: #ee8130;
 }
 
 .type-water {
-  background-color: #2980ef;
+  background-color: #6390f0;
 }
 
 .type-electric {
-  background-color: #fac000;
+  background-color: #f7d02c;
 }
 
 .type-grass {
-  background-color: #3fa129;
+  background-color: #7ac74c;
 }
 
 .type-ice {
-  background-color: #3dcef3;
+  background-color: #96d9d6;
 }
 
 .type-fighting {
-  background-color: #ff8000;
+  background-color: #c22e28;
 }
 
 .type-poison {
-  background-color: #9141cb;
+  background-color: #a33ea1;
 }
 
 .type-ground {
-  background-color: #915121;
+  background-color: #e2bf65;
 }
 
 .type-flying {
-  background-color: #81b9ef;
+  background-color: #a98ff3;
 }
 
 .type-psychic {
-  background-color: #ef4179;
+  background-color: #f95587;
 }
 
 .type-bug {
-  background-color: #91a119;
+  background-color: #a6b91a;
 }
 
 .type-rock {
-  background-color: #afa981;
+  background-color: #b6a136;
 }
 
 .type-ghost {
-  background-color: #704170;
+  background-color: #735797;
 }
 
 .type-dragon {
-  background-color: #5060e1;
+  background-color: #6f35fc;
 }
 
 .type-dark {
-  background-color: #624d4e;
+  background-color: #705746;
 }
 
 .type-steel {
-  background-color: #60a1b8;
+  background-color: #b7b7ce;
 }
 
 .type-fairy {
-  background-color: #ef70ef;
+  background-color: #d685ad;
 }
 
 .details-description {
@@ -750,7 +812,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 6px 0;
-  border-bottom: 1px solid #343846;
+  border-bottom: 2px solid var(--color-box-line);
 }
 
 .details-value {
@@ -788,7 +850,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 4px 16px 8px;
+  padding: 8px 12px 11px;
 }
 
 .team-title {
@@ -820,8 +882,8 @@ body {
 
 /* After .cell.is-shiny, so that the choice also shows on a shiny */
 .cell[aria-pressed="true"] {
-  border-color: #4cc26a;
-  background-color: #2c4636;
+  border-color: var(--color-good);
+  background-color: var(--color-team);
 }
 
 /* Team full */
@@ -836,7 +898,6 @@ body {
   flex-direction: column;
   justify-content: center;
   gap: 24px;
-  padding: 16px;
 }
 
 .starter-title {
@@ -858,12 +919,7 @@ body {
   align-items: center;
   gap: 8px;
   padding: 8px 4px 12px;
-  border: none;
-  border-radius: 8px;
-  background-color: #343846;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  background-color: var(--color-box);
 }
 
 .starter-image {
@@ -881,6 +937,6 @@ body {
   .battle,
   .summary {
     gap: 6px;
-    padding: 4px 16px 8px;
+    padding: 4px 12px 8px;
   }
 }
