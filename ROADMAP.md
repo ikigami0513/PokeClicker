@@ -19,6 +19,8 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-13 : Équipe de 6
 - [x] PC-14 : Types et efficacités
 - [x] PC-15 : Combat seulement à l'écran
+- [ ] PC-16 : Rôle des taps
+- [ ] PC-17 : Évolutions
 
 ## Décisions validées
 
@@ -377,4 +379,56 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 **Critères d'acceptation**
 - Sur toute autre vue que le combat, les PV de l'adversaire ne baissent pas.
 - De retour sur le combat, il reprend là où il en était.
+- `npm test` et `npm run build` passent.
+
+## PC-16 : Rôle des taps
+
+**Dépend de :** PC-15
+
+**Objectif :** rendre les taps indispensables. Aujourd'hui, l'équipe fait presque tous les dégâts et le jeu se joue tout seul.
+
+**Constat**
+- Un tap vaut le niveau d'amélioration + 5 % du DPS de l'équipe. À 3 taps/s, les taps font environ 15 % du DPS de l'équipe : ne pas taper ralentit à peine un run.
+
+**À faire**
+- Revoir le partage des dégâts entre les taps et l'équipe.
+- Adapter l'affichage si la formule change (barre du haut, boutique).
+- Refaire l'équilibrage par simulation, sans changer la durée totale visée à 3 taps/s.
+
+**À trancher**
+- Mécanisme : une plus grande part du DPS de l'équipe par tap, une équipe qui ne frappe que si le joueur a tapé récemment, une équipe plus faible et des taps plus forts, ou un mélange.
+- Rôle de l'amélioration des dégâts au clic dans la nouvelle formule.
+- Écart visé entre jouer à 3 taps/s et ne pas taper.
+
+**Critères d'acceptation**
+- À 3 taps/s, un run va nettement plus vite que sans taper, selon l'écart choisi.
+- Sans taper, un run reste possible.
+- Une sauvegarde existante reste valide.
+- `npm test` et `npm run build` passent.
+
+## PC-17 : Évolutions
+
+**Dépend de :** PC-16
+
+**Objectif :** faire évoluer les Pokémon capturés.
+
+**À faire**
+- Ajouter à `src/data/pokemon.json` l'espèce dont chaque Pokémon évolue (`evolvesFrom`), tirée de `evolves_from_species` dans `pokemon-species`, que le script télécharge déjà.
+- Permettre de faire évoluer un Pokémon capturé quand la condition est remplie, depuis la fiche ou l'écran d'équipe.
+- Enregistrer l'évolution dans la collection et le Pokédex.
+- Afficher la condition d'évolution et son avancement.
+- Vérifier l'équilibrage par simulation.
+
+**À trancher**
+- Condition d'évolution : un nombre d'exemplaires de l'espèce de base, de l'expérience gagnée en équipe, ou de l'expérience gagnée par les taps.
+- Effet : l'évolution coûte des exemplaires de la forme de base et donne un exemplaire de l'évolution, ou elle remplace la forme de base.
+- Statut de l'espèce évoluée : comptée comme capturée dans le Pokédex et pour le déblocage, ou non.
+- Évolutions d'une autre région (Phyllali, Pichu…) : possibles dès le départ, ou seulement une fois la région débloquée.
+- Branches (Évoli) : le joueur choisit, ou non.
+- Sort des shiny à l'évolution.
+
+**Critères d'acceptation**
+- Chaque espèce qui évolue connaît son ancêtre. Une donnée invalide fait échouer le script.
+- Les Pokémon sans évolution ne sont pas concernés.
+- Une sauvegarde existante reste valide.
 - `npm test` et `npm run build` passent.
