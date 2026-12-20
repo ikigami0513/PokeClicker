@@ -20,14 +20,19 @@ import {
   MIN_CAPTURE_CHANCE,
   MISSING_ENCOUNTER_RATE,
   MONEY_PER_HP,
+  NO_EFFECT_MULTIPLIER,
+  NOT_VERY_EFFECTIVE_MULTIPLIER,
   SHINY_COPIES,
   SHINY_RATE,
+  SUPER_EFFECTIVE_MULTIPLIER,
   TEAM_DPS_MULTIPLIER,
   TEAM_SIZE,
   UNLOCK_RATE,
 } from "./balance.ts";
 import { ZONES, isSameZone } from "./biomes.ts";
 import type { Zone } from "./biomes.ts";
+import { TYPE_CHART } from "./pokemon-types.ts";
+import type { TypeId } from "./pokemon-types.ts";
 import type {
   Ball,
   CaptureCount,
@@ -135,6 +140,36 @@ export function getClickUpgradeCost(upgrades: Upgrades): number {
   return Math.ceil(CLICK_UPGRADE_BASE_COST * CLICK_UPGRADE_COST_GROWTH ** upgrades.clickLevel);
 }
 
+/** Non-legendary Pokémon of the zone: the ones met before the boss */
+export function getZoneInhabitants(pokedex: readonly Pokemon[], zone: Zone): Pokemon[] {
+  return pokedex.filter((pokemon) => isSameZone(pokemon, zone) && !pokemon.legendary);
+}
+
+/** Damage multiplier of one attacking type against a Pokémon of the given types */
+export function getTypeMultiplier(attack: TypeId, defense: readonly TypeId[]): number {
+  const { superEffective, notVeryEffective, noEffect } = TYPE_CHART[attack];
+  let multiplier = 1;
+  for (const type of defense) {
+    if (superEffective.includes(type)) multiplier *= SUPER_EFFECTIVE_MULTIPLIER;
+    else if (notVeryEffective.includes(type)) multiplier *= NOT_VERY_EFFECTIVE_MULTIPLIER;
+    else if (noEffect.includes(type)) multiplier *= NO_EFFECT_MULTIPLIER;
+  }
+  return multiplier;
+}
+
+/**
+ * Damage multiplier of the attacker, on average over the given opponents, and 1 without any.
+ * Each Pokémon attacks with the best of its types.
+ */
+export function getEffectiveness(attacker: Pokemon, opponents: readonly Pokemon[]): number {
+  if (opponents.length === 0) return 1;
+  let total = 0;
+  for (const { types } of opponents) {
+    total += Math.max(...attacker.types.map((type) => getTypeMultiplier(type, types)));
+  }
+  return total / opponents.length;
+}
+
 /**
  * What one species brings to the team, before the multiplier. Extra copies help less and less
  * (square root).
@@ -149,34 +184,52 @@ export function getTeamMultiplier(pokedex: readonly Pokemon[], collection: Colle
   return TEAM_DPS_MULTIPLIER * (1 + caught * COLLECTION_BONUS_PER_SPECIES);
 }
 
-/** Only the members of the team attack. */
+/**
+ * Only the members of the team attack. Against the given opponents, the types count, on average
+ * if there are several.
+ */
 export function getTeamDps(
   pokedex: readonly Pokemon[],
   collection: Collection,
   team: readonly number[],
+  opponents: readonly Pokemon[] = [],
 ): number {
   let dps = 0;
   for (const pokemon of pokedex) {
     const count = collection[pokemon.id];
-    if (count !== undefined && team.includes(pokemon.id)) dps += getPokemonDps(pokemon, count);
+    if (count !== undefined && team.includes(pokemon.id)) {
+      dps += getPokemonDps(pokemon, count) * getEffectiveness(pokemon, opponents);
+    }
   }
   return dps * getTeamMultiplier(pokedex, collection);
 }
 
-/** Caught Pokémon, from the one that brings the most. Ties keep the order of the Pokédex. */
-export function getCaughtByDps(pokedex: readonly Pokemon[], collection: Collection): Pokemon[] {
+/**
+ * Caught Pokémon, from the one that deals the most damage to the given opponents. Ties keep the
+ * order of the Pokédex.
+ */
+export function getCaughtByDps(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+  opponents: readonly Pokemon[] = [],
+): Pokemon[] {
   return pokedex
     .flatMap((pokemon) => {
       const count = collection[pokemon.id];
       if (count === undefined || !isCaught(collection, pokemon.id)) return [];
-      return [{ pokemon, dps: getPokemonDps(pokemon, count) }];
+      const dps = getPokemonDps(pokemon, count) * getEffectiveness(pokemon, opponents);
+      return [{ pokemon, dps }];
     })
     .sort((a, b) => b.dps - a.dps)
     .map(({ pokemon }) => pokemon);
 }
 
-export function getBestTeam(pokedex: readonly Pokemon[], collection: Collection): number[] {
-  return getCaughtByDps(pokedex, collection)
+export function getBestTeam(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+  opponents: readonly Pokemon[] = [],
+): number[] {
+  return getCaughtByDps(pokedex, collection, opponents)
     .slice(0, TEAM_SIZE)
     .map(({ id }) => id);
 }

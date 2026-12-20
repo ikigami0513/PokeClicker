@@ -6,7 +6,6 @@ import type { PokemonDetails } from "../src/types.ts";
 const entry: PokemonDetails = {
   id: 1,
   category: "Test",
-  types: ["grass", "poison"],
   height: 7,
   weight: 69,
   description: "Description",
@@ -26,14 +25,17 @@ test("the details are indexed by Pokémon", () => {
   );
 });
 
+test("an older file with the types is still read, without them", () => {
+  const older = { ...entry, types: ["grass", "poison"] };
+  assert.deepEqual(parseDetails(JSON.stringify([older]))?.get(1), entry);
+});
+
 test("invalid details are rejected", () => {
   assert.equal(parseDetails("<!doctype html>"), null);
   const invalidFiles: unknown[] = [
     {},
     [null],
     [{ ...entry, id: "1" }],
-    [{ ...entry, types: ["plante"] }],
-    [{ ...entry, types: "grass" }],
     [{ ...entry, description: undefined }],
   ];
   for (const invalidFile of invalidFiles) {

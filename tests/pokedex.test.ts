@@ -37,6 +37,16 @@ test("every zone has at least 8 species and at most 3 legendary Pokémon", () =>
   }
 });
 
+test("every Pokémon has one or two different types, main type first", () => {
+  for (const pokemon of pokedex) {
+    const { types } = pokemon;
+    assert.ok(types.length === 1 || types.length === 2, pokemon.name);
+    assert.equal(new Set(types).size, types.length, pokemon.name);
+  }
+  assert.deepEqual(pokedex[0].types, ["grass", "poison"]);
+  assert.deepEqual(pokedex[24].types, ["electric"]);
+});
+
 test("the Pokémon of Kanto are spread over the biomes as planned", () => {
   const counts = BIOME_IDS.map((biome) => kanto.filter((pokemon) => pokemon.biome === biome).length);
   assert.deepEqual(counts, [35, 22, 19, 23, 17, 19, 16]);

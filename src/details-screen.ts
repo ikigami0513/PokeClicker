@@ -2,9 +2,15 @@
 import { loadSprite } from "./battle-screen.ts";
 import { getZoneName } from "./biomes.ts";
 import type { DetailsMap } from "./details.ts";
-import { BALLS, createElement, formatCounts, formatNumber, formatPercent } from "./dom.ts";
+import {
+  BALLS,
+  createElement,
+  createTypeBadges,
+  formatCounts,
+  formatNumber,
+  formatPercent,
+} from "./dom.ts";
 import { getCaptureChance, getPokemonDps, getTeamMultiplier } from "./game.ts";
-import { TYPE_NAMES } from "./pokemon-types.ts";
 import type { Collection, Pokemon, PokemonDetails } from "./types.ts";
 
 export interface DetailsScreen {
@@ -24,10 +30,8 @@ function createRow(label: string, value: string): HTMLDivElement {
 }
 
 function createDescription(details: PokemonDetails): HTMLElement[] {
-  const types = details.types.map((type) => createElement("li", "badge", TYPE_NAMES[type]));
   return [
     createElement("p", "details-category", `Pokémon ${details.category}`),
-    createElement("ul", "details-types", ...types),
     createElement("p", "details-text", details.description),
     createElement(
       "dl",
@@ -56,6 +60,8 @@ export function createDetailsScreen(
   const imageChoice = createElement("div", "details-choice", normalButton, shinyButton);
   const number = createElement("p", "details-number");
   const name = createElement("h1", "pokemon-name");
+  // In pokemon.json, so they show even without details.json
+  const types = createElement("ul", "types");
   const legendaryBadge = createElement("p", "badge is-legendary", "Légendaire");
   const description = createElement("section", "details-description");
   const rows = createElement("dl", "details-rows");
@@ -66,6 +72,7 @@ export function createDetailsScreen(
     imageChoice,
     number,
     name,
+    types,
     legendaryBadge,
     description,
     rows,
@@ -119,6 +126,7 @@ export function createDetailsScreen(
       current = pokemon;
       number.textContent = `N° ${String(pokemon.id).padStart(3, "0")}`;
       name.textContent = pokemon.name;
+      types.replaceChildren(...createTypeBadges(pokemon.types));
       legendaryBadge.hidden = !pokemon.legendary;
       showImage(pokemon, (collection[pokemon.id]?.shiny ?? 0) > 0);
       updateCopies(pokemon, collection);

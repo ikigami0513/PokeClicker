@@ -55,12 +55,18 @@ export const CLICK_UPGRADE_COST_GROWTH = 1.25;
 /** Most Pokémon in a team */
 export const TEAM_SIZE = 6;
 /** Applied to what the members of the team bring */
-export const TEAM_DPS_MULTIPLIER = 4.5;
+export const TEAM_DPS_MULTIPLIER = 3.8;
 /** Added to the team DPS for each species caught, in the team or not, legendary ones included */
 export const COLLECTION_BONUS_PER_SPECIES = 0.01;
 export const DPS_PER_ATTACK = 0.01;
 /** A shiny counts as this many normal copies. */
 export const SHINY_COPIES = 10;
+
+// Types: damage of one attacking type against one defending type. The taps ignore them.
+export const SUPER_EFFECTIVE_MULTIPLIER = 2;
+export const NOT_VERY_EFFECTIVE_MULTIPLIER = 0.5;
+/** No damage in the games. Reduced instead, so that no opponent is out of reach. */
+export const NO_EFFECT_MULTIPLIER = 0.25;
 
 // Capture
 export const MAX_CAPTURE_RATE = 255;

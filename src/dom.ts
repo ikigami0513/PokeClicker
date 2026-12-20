@@ -1,3 +1,5 @@
+import { TYPE_NAMES } from "./pokemon-types.ts";
+import type { TypeId } from "./pokemon-types.ts";
 import type { Ball, CaptureCount, Pokemon, WildPokemon } from "./types.ts";
 
 /** French names, in the order of display */
@@ -16,6 +18,11 @@ export function createElement<K extends keyof HTMLElementTagNameMap>(
   element.className = className;
   element.append(...children);
   return element;
+}
+
+/** Badges in the color of each type, to put in a list of class "types" */
+export function createTypeBadges(types: readonly TypeId[]): HTMLLIElement[] {
+  return types.map((type) => createElement("li", `badge type-${type}`, TYPE_NAMES[type]));
 }
 
 export function getSpriteUrl(pokemon: Pokemon, shiny: boolean): string {
@@ -45,6 +52,18 @@ export function formatNumber(value: number, decimals: number): string {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });
+}
+
+/** Damage multiplier, such as "×1,5" */
+export function formatMultiplier(multiplier: number): string {
+  return `×${multiplier.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}`;
+}
+
+/** Green above ×1 and red below, once rounded like formatMultiplier */
+export function markEffectiveness(element: HTMLElement, multiplier: number): void {
+  const rounded = Math.round(multiplier * 100) / 100;
+  element.classList.toggle("is-effective", rounded > 1);
+  element.classList.toggle("is-ineffective", rounded < 1);
 }
 
 /** Empty if there are no copies */

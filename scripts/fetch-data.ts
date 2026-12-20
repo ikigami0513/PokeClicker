@@ -282,6 +282,7 @@ async function fetchPokemon(id: number): Promise<{ pokemon: Pokemon; details: Po
     pokemon: {
       id,
       name: frenchText("names", "name"),
+      types,
       hp: baseStat("hp"),
       attack: Math.max(baseStat("attack"), baseStat("special-attack")),
       captureRate: requireNumber(
@@ -296,7 +297,6 @@ async function fetchPokemon(id: number): Promise<{ pokemon: Pokemon; details: Po
       id,
       // PokéAPI only writes "Pokémon" before some of them.
       category: frenchText("genera", "genus").replace(/^Pokémon\s+/, ""),
-      types,
       height: requireNumber(getProperty(pokemon, "height"), `height for Pokémon ${id}`),
       weight: requireNumber(getProperty(pokemon, "weight"), `weight for Pokémon ${id}`),
       description: getDescription(id, species),

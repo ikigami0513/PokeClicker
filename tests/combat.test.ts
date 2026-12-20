@@ -8,6 +8,7 @@ const wild: WildPokemon = {
   pokemon: {
     id: 1,
     name: "Test",
+    types: ["normal"],
     hp: 20,
     attack: 50,
     captureRate: 45,

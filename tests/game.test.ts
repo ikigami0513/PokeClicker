@@ -10,6 +10,7 @@ import {
   getClickDamage,
   getClickUpgradeCost,
   getDifficulty,
+  getEffectiveness,
   getFurthestZone,
   getMaxHp,
   getPokedexProgress,
@@ -17,18 +18,22 @@ import {
   getReward,
   getTeamDps,
   getTeamMultiplier,
+  getTypeMultiplier,
   getWorldProgress,
+  getZoneInhabitants,
   pickBoss,
   pickWildPokemon,
   rollCapture,
 } from "../src/game.ts";
 import type { Random } from "../src/game.ts";
 import { pokedex as fullPokedex } from "../src/pokedex.ts";
+import type { TypeId } from "../src/pokemon-types.ts";
 import type { Collection, Pokemon, WildPokemon } from "../src/types.ts";
 
 const common: Pokemon = {
   id: 1,
   name: "Common",
+  types: ["normal"],
   hp: 40,
   attack: 100,
   captureRate: 255,
@@ -40,6 +45,7 @@ const medium: Pokemon = { ...common, id: 2, name: "Medium", hp: 60, attack: 50, 
 const legendary: Pokemon = {
   id: 3,
   name: "Legendary",
+  types: ["ice", "flying"],
   hp: 106,
   attack: 154,
   captureRate: 3,
@@ -190,20 +196,20 @@ test("copies and shinies strengthen a Pokémon", () => {
   assertClose(getPokemonDps(medium, { normal: 1, shiny: 0 }), 0.5);
 });
 
-test("each species caught adds 1% to the team multiplier of 4.5", () => {
-  assertClose(getTeamMultiplier(pokedex, {}), 4.5);
-  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: { normal: 0, shiny: 0 } }), 4.5 * 1.01);
-  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: caught }), 4.5 * 1.02);
+test("each species caught adds 1% to the team multiplier of 3.8", () => {
+  assertClose(getTeamMultiplier(pokedex, {}), 3.8);
+  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: { normal: 0, shiny: 0 } }), 3.8 * 1.01);
+  assertClose(getTeamMultiplier(pokedex, { 1: caught, 3: caught }), 3.8 * 1.02);
 });
 
 test("only the team attacks, with the sum of what its members bring", () => {
   const count = { normal: 6, shiny: 1 };
   const collection = { 1: count, 2: count };
   assert.equal(getTeamDps(pokedex, collection, []), 0);
-  assertClose(getTeamDps(pokedex, collection, [2]), 2 * 4.5 * 1.02);
-  assertClose(getTeamDps(pokedex, collection, [1, 2]), 6 * 4.5 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [2]), 2 * 3.8 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [1, 2]), 6 * 3.8 * 1.02);
   // A Pokémon of the team that is not caught brings nothing.
-  assertClose(getTeamDps(pokedex, collection, [1, 4]), 4 * 4.5 * 1.02);
+  assertClose(getTeamDps(pokedex, collection, [1, 4]), 4 * 3.8 * 1.02);
 });
 
 test("the best team takes the species that bring the most", () => {
@@ -213,6 +219,47 @@ test("the best team takes the species that bring the most", () => {
   assert.deepEqual(getBestTeam(pokedex, collection), [2, 1, 4]);
   const full = Object.fromEntries(fullPokedex.map(({ id }) => [id, caught]));
   assert.equal(getBestTeam(fullPokedex, full).length, 6);
+});
+
+test("the types follow the chart of the games, with a reduced immunity", () => {
+  assert.equal(getTypeMultiplier("fire", ["grass"]), 2);
+  assert.equal(getTypeMultiplier("fire", ["water"]), 0.5);
+  assert.equal(getTypeMultiplier("fire", ["normal"]), 1);
+  assert.equal(getTypeMultiplier("electric", ["water", "flying"]), 4);
+  assert.equal(getTypeMultiplier("fire", ["grass", "water"]), 1);
+  assert.equal(getTypeMultiplier("ground", ["flying"]), 0.25);
+  assert.equal(getTypeMultiplier("normal", ["rock", "ghost"]), 0.125);
+});
+
+function withTypes(id: number, ...types: TypeId[]): Pokemon {
+  return { ...common, id, name: types.join("/"), types };
+}
+
+const grassPoison = withTypes(5, "grass", "poison");
+const water = withTypes(6, "water");
+const fire = withTypes(7, "fire");
+const fairy = withTypes(8, "fairy");
+
+test("a Pokémon attacks with the best of its types, on average over the opponents", () => {
+  assert.equal(getEffectiveness(grassPoison, [water]), 2);
+  assert.equal(getEffectiveness(grassPoison, [fairy]), 2);
+  assert.equal(getEffectiveness(grassPoison, [water, fire]), 1.5);
+  assert.equal(getEffectiveness(grassPoison, []), 1);
+});
+
+test("the team deals damage according to the types of the opponent", () => {
+  const collection = { 6: caught, 7: caught };
+  assertClose(getTeamDps([water, fire], collection, [6, 7]), 2 * 3.8 * 1.02);
+  assertClose(getTeamDps([water, fire], collection, [6, 7], [fire]), 2.5 * 3.8 * 1.02);
+});
+
+test("the best team for a zone deals the most damage to its inhabitants", () => {
+  const collection = { 6: caught, 7: { normal: 4, shiny: 0 } };
+  assert.deepEqual(getCaughtByDps([water, fire], collection), [fire, water]);
+  assert.deepEqual(getCaughtByDps([water, fire], collection, [fire]), [water, fire]);
+  assert.deepEqual(getBestTeam([water, fire], collection, [fire]), [6, 7]);
+  // The legendary Pokémon only appear as a boss.
+  assert.deepEqual(getZoneInhabitants(pokedex, sea), [seaCommon]);
 });
 
 test("ball prices follow the difficulty of the zone", () => {

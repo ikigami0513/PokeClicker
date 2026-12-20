@@ -1,5 +1,4 @@
 // Loading of details.json. The file is not in the repository, so the game must work without it.
-import { isTypeId } from "./pokemon-types.ts";
 import { isRecord } from "./save.ts";
 import type { PokemonDetails } from "./types.ts";
 
@@ -8,13 +7,13 @@ export type DetailsMap = ReadonlyMap<number, PokemonDetails>;
 
 function parseEntry(value: unknown): PokemonDetails | null {
   if (!isRecord(value)) return null;
-  const { id, category, types, height, weight, description } = value;
+  // An older file also has the types, now in pokemon.json: they are ignored.
+  const { id, category, height, weight, description } = value;
   if (typeof id !== "number" || typeof height !== "number" || typeof weight !== "number") {
     return null;
   }
   if (typeof category !== "string" || typeof description !== "string") return null;
-  if (!Array.isArray(types) || !types.every(isTypeId)) return null;
-  return { id, category, types, height, weight, description };
+  return { id, category, height, weight, description };
 }
 
 /** Returns null if the text is not a valid details file. */

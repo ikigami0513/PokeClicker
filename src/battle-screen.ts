@@ -2,13 +2,24 @@
 import { RUN_LENGTH } from "./balance.ts";
 import { getZoneName } from "./biomes.ts";
 import type { Combat } from "./combat.ts";
-import { createElement, formatMoney, formatName, getSpriteUrl } from "./dom.ts";
+import {
+  createElement,
+  createTypeBadges,
+  formatMoney,
+  formatMultiplier,
+  formatName,
+  formatNumber,
+  getSpriteUrl,
+  markEffectiveness,
+} from "./dom.ts";
 import type { CombatResult } from "./progress.ts";
 import type { Run } from "./run.ts";
 import type { WildPokemon } from "./types.ts";
 
 export interface BattleScreen {
   showCombat(combat: Combat, run: Run, sprite: HTMLImageElement): void;
+  /** Against the opponent, and without the types. Hidden without a team. */
+  showTeamDps(dps: number, neutralDps: number): void;
   updateHp(combat: Combat): void;
   /** Coordinates are relative to the battle area. */
   showHit(damage: number, x: number, y: number): void;
@@ -39,8 +50,10 @@ export function createBattleScreen(
 ): BattleScreen {
   const zoneName = createElement("p", "zone-name");
   const name = createElement("h1", "pokemon-name");
+  const types = createElement("ul", "types");
   const hpFill = createElement("div", "hp-fill");
   const hpText = createElement("p", "hp-text");
+  const teamText = createElement("p", "battle-team");
   const placeholder = createElement("span", "sprite-placeholder", "?");
   const spriteBox = createElement("div", "sprite", placeholder);
   const resultText = createElement("p", "result");
@@ -49,8 +62,10 @@ export function createBattleScreen(
     "battle",
     zoneName,
     name,
+    types,
     createElement("div", "hp-bar", hpFill),
     hpText,
+    teamText,
     createElement("div", "stage", spriteBox, resultText),
   );
 
@@ -80,12 +95,22 @@ export function createBattleScreen(
       zoneName.textContent = `${getZoneName(run.zone)} · ${step}`;
       zoneName.classList.toggle("is-boss", wild.boss);
       name.textContent = formatName(wild);
+      types.replaceChildren(...createTypeBadges(wild.pokemon.types));
       updateHp(combat);
       resultText.textContent = "";
       // The CSS expects the image right before the placeholder.
       spriteBox.replaceChildren(sprite, placeholder);
       for (const animation of spriteBox.getAnimations()) animation.cancel();
       spriteBox.animate({ opacity: [0, 1], transform: ["scale(0.8)", "none"] }, 200);
+    },
+
+    showTeamDps(dps, neutralDps) {
+      teamText.hidden = neutralDps === 0;
+      if (neutralDps === 0) return;
+      const effectiveness = dps / neutralDps;
+      const value = formatNumber(dps, 1);
+      teamText.textContent = `Équipe ${formatMultiplier(effectiveness)} · ${value} DPS`;
+      markEffectiveness(teamText, effectiveness);
     },
 
     showHit(damage, x, y) {

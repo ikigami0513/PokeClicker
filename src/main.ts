@@ -38,9 +38,12 @@ interface Battle {
   combat: Combat;
   /** Furthest open zone at the start of the run, to announce a new one in the summary */
   furthestZone: Zone;
+  /** Team DPS against the current opponent */
+  dps: number;
 }
 
 const save = loadGame();
+/** Without the types: shown in the status bar and added to the taps */
 let teamDps = getTeamDps(pokedex, save.collection, save.team);
 let selectedBall: Ball = "pokeBall";
 /** Null until the player chooses a zone */
@@ -64,6 +67,7 @@ app.append(battleView, worldView, pokedexView, detailsView, teamView);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
+  // The types only change the damage of the team.
   const damage = getClickDamage(save.upgrades, teamDps);
   battleScreen.showHit(damage, x, y);
   hit(battle, damage);
@@ -183,8 +187,12 @@ function hit(current: Battle, damage: number): void {
   if (knockedOut) endCombat(current);
 }
 
-function showCombat({ combat, run }: Battle, sprite: HTMLImageElement): void {
+/** The team only changes between two fights, so its damage is computed once per fight. */
+function showCombat(current: Battle, sprite: HTMLImageElement): void {
+  const { combat, run } = current;
+  current.dps = getTeamDps(pokedex, save.collection, save.team, [combat.wild.pokemon]);
   battleScreen.showCombat(combat, run, sprite);
+  battleScreen.showTeamDps(current.dps, teamDps);
   updateProgress();
 }
 
@@ -202,7 +210,8 @@ function beginRun(zone: Zone): void {
   const run = startRun(zone);
   const wild = pickOpponent(run, pokedex, save.collection);
   const furthestZone = getFurthestZone(pokedex, save.collection);
-  battle = { run, combat: startCombat(wild), furthestZone };
+  // The damage is set by showCombat.
+  battle = { run, combat: startCombat(wild), furthestZone, dps: 0 };
   showCombat(battle, loadSprite(wild));
 }
 
@@ -254,8 +263,8 @@ let previousTime = performance.now();
 function runFrame(time: number): void {
   const elapsedSeconds = (time - previousTime) / 1000;
   previousTime = time;
-  if (battle !== null && teamDps > 0 && !isOver(battle.combat)) {
-    hit(battle, getPassiveDamage(teamDps, elapsedSeconds));
+  if (battle !== null && battle.dps > 0 && !isOver(battle.combat)) {
+    hit(battle, getPassiveDamage(battle.dps, elapsedSeconds));
   }
   requestAnimationFrame(runFrame);
 }

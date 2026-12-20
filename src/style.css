@@ -122,12 +122,14 @@ body {
 }
 
 .hp-text,
-.team-dps {
+.team-dps,
+.battle-team {
   color: #b4bacb;
 }
 
 .hp-text,
 .team-dps,
+.battle-team,
 .money,
 .biome-count,
 .progress-texts,
@@ -138,6 +140,15 @@ body {
 .panel-detail,
 .team-preview {
   font-variant-numeric: tabular-nums;
+}
+
+/* Damage multiplier of the types. After the colors of the texts that can show one. */
+.is-effective {
+  color: #4cc26a;
+}
+
+.is-ineffective {
+  color: #ff8f80;
 }
 
 /* Takes the height left by the other elements */
@@ -618,18 +629,106 @@ body {
   color: #1a1c24;
 }
 
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  list-style: none;
+}
+
+/* Colors of the types in the games, with the most readable text on each */
+.types .badge {
+  color: #1a1c24;
+}
+
+.types .type-fire,
+.types .type-poison,
+.types .type-ground,
+.types .type-ghost,
+.types .type-dragon,
+.types .type-dark {
+  color: #f4f6fb;
+}
+
+.type-normal {
+  background-color: #9fa19f;
+}
+
+.type-fire {
+  background-color: #e62829;
+}
+
+.type-water {
+  background-color: #2980ef;
+}
+
+.type-electric {
+  background-color: #fac000;
+}
+
+.type-grass {
+  background-color: #3fa129;
+}
+
+.type-ice {
+  background-color: #3dcef3;
+}
+
+.type-fighting {
+  background-color: #ff8000;
+}
+
+.type-poison {
+  background-color: #9141cb;
+}
+
+.type-ground {
+  background-color: #915121;
+}
+
+.type-flying {
+  background-color: #81b9ef;
+}
+
+.type-psychic {
+  background-color: #ef4179;
+}
+
+.type-bug {
+  background-color: #91a119;
+}
+
+.type-rock {
+  background-color: #afa981;
+}
+
+.type-ghost {
+  background-color: #704170;
+}
+
+.type-dragon {
+  background-color: #5060e1;
+}
+
+.type-dark {
+  background-color: #624d4e;
+}
+
+.type-steel {
+  background-color: #60a1b8;
+}
+
+.type-fairy {
+  background-color: #ef70ef;
+}
+
 .details-description {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-}
-
-.details-types {
-  display: flex;
-  gap: 8px;
-  list-style: none;
 }
 
 .details-text {

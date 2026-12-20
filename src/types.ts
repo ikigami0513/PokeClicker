@@ -5,6 +5,8 @@ export interface Pokemon {
   id: number;
   /** French name */
   name: string;
+  /** One or two, main type first */
+  types: TypeId[];
   /** Base HP stat */
   hp: number;
   /** Best base stat between Attack and Special Attack */
@@ -22,8 +24,6 @@ export interface PokemonDetails {
   id: number;
   /** In French, without the word "Pokémon": "Souris" for Pikachu */
   category: string;
-  /** Main type first */
-  types: TypeId[];
   /** In decimeters */
   height: number;
   /** In hectograms */

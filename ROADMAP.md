@@ -17,7 +17,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-11 : Régions et équilibrage
 - [x] PC-12 : Fiche Pokémon
 - [x] PC-13 : Équipe de 6
-- [ ] PC-14 : Types et efficacités
+- [x] PC-14 : Types et efficacités
 - [ ] PC-15 : Combat seulement à l'écran
 
 ## Décisions validées
