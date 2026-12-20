@@ -25,7 +25,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-19 : Évolutions
 - [x] PC-20 : Interface de style jeu sur console portable (inspiration entre la 4ème et la 6ème génération de pokémon)
 - [x] PC-21 : Boîtes moins claires
-- [ ] PC-22 : Animations du combat
+- [x] PC-22 : Animations du combat
 
 ## Décisions validées
 

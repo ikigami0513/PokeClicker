@@ -19,6 +19,27 @@ import type { WildPokemon } from "./types.ts";
 const HP_MEDIUM = 0.5;
 const HP_LOW = 0.2;
 
+// Durations in milliseconds. The end of a fight must end well before NEXT_FIGHT_DELAY_MS.
+const ENTRY_MS = 300;
+const BOSS_ENTRY_MS = 550;
+const EXIT_MS = 450;
+/** Entry and end of a fight when the motion is reduced */
+const FADE_MS = 200;
+const HIT_MS = 100;
+const DAMAGE_MS = 600;
+/** Each star of a shiny twinkles twice. */
+const SPARKLE_MS = 400;
+const SPARKLE_ITERATIONS = 2;
+
+/** Stars of a shiny, in percent of the stage, each with its delay */
+const SPARKLES: readonly { x: number; y: number; delay: number }[] = [
+  { x: 20, y: 25, delay: 0 },
+  { x: 78, y: 18, delay: 100 },
+  { x: 85, y: 62, delay: 200 },
+  { x: 15, y: 70, delay: 300 },
+  { x: 50, y: 8, delay: 400 },
+];
+
 export interface BattleScreen {
   showCombat(combat: Combat, run: Run, sprite: HTMLImageElement): void;
   /**
@@ -54,6 +75,9 @@ export function createBattleScreen(
   parent: HTMLElement,
   onTap: (x: number, y: number) => void,
 ): BattleScreen {
+  // Read at each animation, so that a change of the setting applies at once
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
   const zoneName = createElement("p", "zone-name");
   const name = createElement("h1", "pokemon-name");
   const types = createElement("ul", "types");
@@ -63,6 +87,13 @@ export function createBattleScreen(
   const teamText = createElement("p", "battle-team");
   const placeholder = createElement("span", "sprite-placeholder", "?");
   const spriteBox = createElement("div", "sprite", placeholder);
+  const sparkleItems = SPARKLES.map(({ x, y }) => {
+    const sparkle = createElement("span", "sparkle");
+    sparkle.style.left = `${x}%`;
+    sparkle.style.top = `${y}%`;
+    return sparkle;
+  });
+  const sparkles = createElement("div", "sparkles", ...sparkleItems);
   const resultText = createElement("p", "result");
   const area = createElement(
     "main",
@@ -73,7 +104,7 @@ export function createBattleScreen(
     hpBar,
     hpText,
     teamText,
-    createElement("div", "stage", spriteBox, resultText),
+    createElement("div", "stage", spriteBox, sparkles, resultText),
   );
 
   // Each finger sends its own pointerdown, unlike click.
@@ -95,6 +126,51 @@ export function createBattleScreen(
     hpText.textContent = `${remaining} / ${wild.maxHp.toLocaleString("fr-FR")} PV`;
   }
 
+  /** Also used by the hits and the stars, so that nothing is left over from the last fight */
+  function cancelAnimations(): void {
+    for (const animation of spriteBox.getAnimations()) animation.cancel();
+    for (const animation of sparkles.getAnimations({ subtree: true })) animation.cancel();
+  }
+
+  function animateEntry(boss: boolean): void {
+    if (reducedMotion.matches) {
+      spriteBox.animate({ opacity: [0, 1] }, FADE_MS);
+      return;
+    }
+    if (!boss) {
+      spriteBox.animate(
+        { opacity: [0, 1], transform: ["translateX(60%)", "none"] },
+        { duration: ENTRY_MS, easing: "ease-out" },
+      );
+      return;
+    }
+    // Comes from further, goes a little past its place, then settles
+    spriteBox.animate(
+      [
+        { opacity: 0, transform: "translateX(100%) scale(1.15)" },
+        { opacity: 1, transform: "translateX(-8%) scale(1.15)", offset: 0.7 },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: BOSS_ENTRY_MS, easing: "ease-out" },
+    );
+  }
+
+  /** Hidden by the CSS before and after their animation */
+  function animateSparkles(): void {
+    const transform = reducedMotion.matches ? [] : ["scale(0)", "scale(1)", "scale(0)"];
+    sparkleItems.forEach((sparkle, index) => {
+      sparkle.animate(
+        { opacity: [0, 1, 0], transform },
+        {
+          duration: SPARKLE_MS,
+          delay: SPARKLES[index].delay,
+          iterations: SPARKLE_ITERATIONS,
+          easing: "ease-in-out",
+        },
+      );
+    });
+  }
+
   return {
     updateHp,
 
@@ -106,12 +182,18 @@ export function createBattleScreen(
       zoneName.classList.toggle("is-boss", wild.boss);
       name.textContent = formatName(wild);
       types.replaceChildren(...createTypeBadges(wild.pokemon.types));
+      // The bar fills at once: only the damage is animated.
+      hpFill.classList.add("is-instant");
       updateHp(combat);
+      // Applies the full bar before the transition comes back
+      void hpFill.offsetWidth;
+      hpFill.classList.remove("is-instant");
       resultText.textContent = "";
       // The CSS expects the image right before the placeholder.
       spriteBox.replaceChildren(sprite, placeholder);
-      for (const animation of spriteBox.getAnimations()) animation.cancel();
-      spriteBox.animate({ opacity: [0, 1], transform: ["scale(0.8)", "none"] }, 200);
+      cancelAnimations();
+      animateEntry(wild.boss);
+      if (wild.shiny) animateSparkles();
     },
 
     showTapDamage(damage, dps, neutralDps) {
@@ -124,18 +206,24 @@ export function createBattleScreen(
     },
 
     showHit(damage, x, y) {
-      spriteBox.animate({ transform: ["scale(0.92)", "none"] }, 100);
+      // Added to the entry, which it would otherwise replace
+      if (!reducedMotion.matches) {
+        spriteBox.animate(
+          { transform: ["scale(0.92)", "none"] },
+          { duration: HIT_MS, composite: "add" },
+        );
+      }
 
       const label = createElement("span", "damage", `-${damage.toLocaleString("fr-FR")}`);
       label.style.left = `${x}px`;
       label.style.top = `${y}px`;
       area.append(label);
+      const end = reducedMotion.matches
+        ? "translate(-50%, -100%)"
+        : "translate(-50%, calc(-100% - 64px))";
       const animation = label.animate(
-        {
-          opacity: [1, 0],
-          transform: ["translate(-50%, -100%)", "translate(-50%, calc(-100% - 64px))"],
-        },
-        { duration: 600, easing: "ease-out" },
+        { opacity: [1, 0], transform: ["translate(-50%, -100%)", end] },
+        { duration: DAMAGE_MS, easing: "ease-out" },
       );
       animation.onfinish = () => label.remove();
     },
@@ -145,10 +233,15 @@ export function createBattleScreen(
       const outcome = captured ? success : "Il s'est enfui…";
       resultText.textContent = `${outcome}\n+${formatMoney(reward)}`;
       resultText.classList.toggle("is-captured", captured);
+      // The knockout can happen during the entry.
+      cancelAnimations();
+      // Shrinks into the ball, or runs away to the left
+      const exit = captured ? "scale(0)" : "translateX(-120%)";
+      const transform = reducedMotion.matches ? [] : ["none", exit];
       // Stays hidden until showCombat cancels the animation.
       spriteBox.animate(
-        { opacity: [1, 0], transform: ["none", "translateY(30%) scale(0.6)"] },
-        { duration: 400, easing: "ease-in", fill: "forwards" },
+        { opacity: [1, 0], transform },
+        { duration: reducedMotion.matches ? FADE_MS : EXIT_MS, easing: "ease-in", fill: "forwards" },
       );
     },
 

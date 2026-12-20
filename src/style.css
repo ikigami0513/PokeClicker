@@ -21,6 +21,8 @@
   --color-selected: #d6c07c;
   --color-team: #a5bea3;
   --color-accent: #f2b632;
+  /* Second color of the shiny stars, with the accent: a deeper gold */
+  --color-sparkle: #d99a1e;
   --color-money: #573a00;
   --color-good: #17522a;
   --color-bad: #82201a;
@@ -207,6 +209,13 @@ body {
   height: 100%;
   background-color: var(--color-hp-high);
   transform-origin: left;
+  /* Only the size: the color changes at once */
+  transition: transform 150ms ease-out;
+}
+
+/* Set by the battle screen when a fight starts: the bar fills at once. */
+.hp-fill.is-instant {
+  transition: none;
 }
 
 /* Set by the battle screen from the remaining HP */
@@ -275,6 +284,32 @@ body {
   inset: 0;
 }
 
+/*
+ * Stars of a shiny at its entry, over the sprite. Shown by their animation only. Outlined like
+ * the damage, so that they read over the sprite and over the box.
+ */
+.sparkles {
+  position: absolute;
+  inset: 0;
+  /* On the container: the clip-path of each star would cut its own shadow. */
+  filter: drop-shadow(0 0 1px var(--color-border)) drop-shadow(0 0 1px var(--color-border));
+}
+
+.sparkle {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  /* Separate from the transform, which the animation sets */
+  translate: -50% -50%;
+  background-color: var(--color-accent);
+  clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%);
+  opacity: 0;
+}
+
+.sparkle:nth-child(even) {
+  background-color: var(--color-sparkle);
+}
+
 .result {
   position: absolute;
   inset: 0;
@@ -326,6 +361,13 @@ body {
     0 2px 0 var(--color-border),
     0 -2px 0 var(--color-border);
   pointer-events: none;
+}
+
+/* The battle screen keeps fades only in its animations. */
+@media (prefers-reduced-motion: reduce) {
+  .hp-fill {
+    transition: none;
+  }
 }
 
 /* End of a run: takes the place of the battle area */
