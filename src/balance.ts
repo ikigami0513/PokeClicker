@@ -103,6 +103,12 @@ export const LEGENDARY_BADGE_TIERS: readonly number[] = [1, 5, 20, 50];
 /** Stars to earn, before the last badge for all of them */
 export const STAR_BADGE_TIERS: readonly number[] = [1, 25, 55, 100];
 
+// Player's own card
+/** In characters */
+export const PROFILE_NAME_MAX_LENGTH = 12;
+/** Most trainer cards on display */
+export const SHOWCASE_SIZE = 3;
+
 // Types: damage of one attacking type against one defending type. They count for the taps.
 export const SUPER_EFFECTIVE_MULTIPLIER = 2;
 export const NOT_VERY_EFFECTIVE_MULTIPLIER = 0.5;

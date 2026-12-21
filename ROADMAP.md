@@ -35,7 +35,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-29 : Filtres du Pokédex et de l'équipe
 - [x] PC-30 : Cartes de dresseurs à collectionner
 - [x] PC-31 : Badges
-- [ ] PC-32 : Ma carte de dresseur
+- [x] PC-32 : Ma carte de dresseur
 - [ ] PC-33 : Souvenirs de voyage
 - [ ] PC-34 : Runs à défi
 - [ ] PC-35 : Barre du haut avec une grosse somme
@@ -61,6 +61,8 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Étoiles :** chaque zone en a une pour toutes ses espèces non légendaires, une pour tous ses légendaires s'il y en a, et une pour cinq espèces en shiny, légendaires compris. La première porte la chance de shiny de 1 % à 2 % dans la zone, boss compris. Le bilan annonce les nouvelles étoiles de la zone du run. Tout est calculé depuis la collection, sans changer la sauvegarde.
 - **Liste d'une zone :** elle s'ouvre en touchant la partie gauche de sa carte dans le menu-monde, même si la zone est verrouillée. Le total d'étoiles s'affiche pour la région et pour le monde.
 - **Cartes de dresseurs :** 229 cartes, de 19 à 34 par région, dans un album ouvert depuis le Menu. Une pochette contient une carte de sa région et coûte 100 ₽ × la difficulté de la dernière zone de la région. Le deuxième exemplaire rend la carte brillante, et elle quitte alors le tirage. La sauvegarde (version 3) garde le nombre d'exemplaires par identifiant de dresseur : un identifiant ne change jamais.
+- **Badges :** 57 badges en 7 familles (Pokédex, régions, types, shiny, légendaires, étoiles, album), calculés depuis la sauvegarde, sans la changer. Les régions ne comptent pas les légendaires, les types les comptent. Un badge gagné ne se perd pas, et son identifiant ne change jamais. Pas de récompense en argent : chaque badge débloque un cadre.
+- **Ma carte :** ouverte depuis le Menu. Une carte de dresseur possédée débloque son décor et son titre, « Élève de… », et un badge débloque son cadre. Jusqu'à 3 cartes exposées, pseudo de 12 caractères au maximum. La sauvegarde (version 4) ne garde que les choix : un choix invalide revient à sa valeur par défaut.
 - **Interface :** boîtes gris chaud clair à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Boutons un peu plus clairs que leur boîte. Police Fredoka (SIL OFL 1.1), stockée en local.
 
 **Hors MVP :** gains hors ligne, sons.

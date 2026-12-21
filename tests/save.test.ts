@@ -12,6 +12,7 @@ import {
   parseSave,
   saveGame,
 } from "../src/save.ts";
+import { createProfile } from "../src/profile.ts";
 import type { SaveData } from "../src/types.ts";
 
 // Minimal replacement for the browser storage, which Node does not provide by default.
@@ -48,13 +49,21 @@ beforeEach(() => {
 });
 
 const save: SaveData = {
-  version: 3,
+  version: 4,
   money: 250,
   upgrades: { clickLevel: 4 },
   balls: { superBall: 2, hyperBall: 1 },
   collection: { 25: { normal: 3, shiny: 1 }, 1025: { normal: 1, shiny: 0 } },
   team: [1025],
   cards: { pierre: 2, "levy-tatia": 1 },
+  profile: {
+    name: "Red",
+    favorite: 25,
+    title: "pierre",
+    backdrop: "levy-tatia",
+    frame: "shiny-1",
+    showcase: ["levy-tatia", "pierre"],
+  },
 };
 
 test("a saved game is loaded unchanged", () => {
@@ -74,21 +83,54 @@ test("an unreadable save starts a new game and is backed up", () => {
 });
 
 test("a version 1 save keeps its progress, with the strongest species as a team", () => {
-  const { team, cards, ...oldSave } = { ...save, version: 1 };
+  const { team, cards, profile, ...oldSave } = { ...save, version: 1 };
   // Pikachu: 55 attack and 13 copies. Pêchaminus: 88 attack and 1 copy.
   assert.deepEqual(parseSave(JSON.stringify(oldSave)), {
     ...save,
     team: [25, 1025],
     cards: {},
+    profile: createProfile(),
   });
   assert.equal(team.length, 1);
   assert.equal(Object.keys(cards).length, 2);
+  assert.equal(profile.name, "Red");
 });
 
 test("a version 2 save keeps its progress, with an empty album", () => {
-  const { cards, ...oldSave } = { ...save, version: 2 };
-  assert.deepEqual(parseSave(JSON.stringify(oldSave)), { ...save, cards: {} });
+  const { cards, profile, ...oldSave } = { ...save, version: 2 };
+  assert.deepEqual(parseSave(JSON.stringify(oldSave)), {
+    ...save,
+    cards: {},
+    profile: createProfile(),
+  });
   assert.equal(Object.keys(cards).length, 2);
+  assert.equal(profile.name, "Red");
+});
+
+test("a version 3 save keeps its progress and its album, with a default card", () => {
+  const { profile, ...oldSave } = { ...save, version: 3 };
+  assert.deepEqual(parseSave(JSON.stringify(oldSave)), { ...save, profile: createProfile() });
+  assert.equal(profile.name, "Red");
+});
+
+test("an invalid choice of the player's card is the default, without losing the save", () => {
+  const parse = (profile: unknown): SaveData | null =>
+    parseSave(JSON.stringify({ ...save, profile }));
+  const invalidProfiles: unknown[] = [
+    {},
+    { name: 5, favorite: "25", title: 1, backdrop: [], frame: {}, showcase: "pierre" },
+    // Unknown, then known but not unlocked
+    { favorite: 2000, title: "inconnu", backdrop: "inconnu", frame: "x", showcase: ["x", 3] },
+    { favorite: 1, title: "red", backdrop: "red", frame: "shiny-5", showcase: ["red"] },
+  ];
+  for (const profile of invalidProfiles) {
+    assert.deepEqual(parse(profile), { ...save, profile: createProfile() });
+  }
+  // The valid choices stay.
+  assert.deepEqual(parse({ ...save.profile, frame: "x" })?.profile, {
+    ...save.profile,
+    frame: null,
+  });
 });
 
 test("the card of an unknown trainer is kept", () => {
@@ -111,7 +153,7 @@ test("invalid data is rejected", () => {
     null,
     [],
     { ...save, version: undefined },
-    { ...save, version: 4 },
+    { ...save, version: 5 },
     { ...save, money: -1 },
     { ...save, money: "250" },
     { ...save, upgrades: {} },
@@ -126,6 +168,8 @@ test("invalid data is rejected", () => {
     { ...save, cards: [] },
     { ...save, cards: { pierre: -1 } },
     { ...save, cards: { "Pierre Rochard": 1 } },
+    { ...save, profile: undefined },
+    { ...save, profile: [] },
   ];
   for (const invalidSave of invalidSaves) {
     const text = JSON.stringify(invalidSave);

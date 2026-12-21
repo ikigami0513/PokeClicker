@@ -84,7 +84,8 @@ body {
 .menu-box,
 .card,
 .badge-cell,
-.badge-banner-text {
+.badge-banner-text,
+.profile-box {
   border: 3px solid var(--color-border);
   border-radius: 10px;
   background-color: var(--color-box);
@@ -1253,7 +1254,8 @@ body {
 }
 
 /* Light bands over the color of the type, behind the trainer */
-.card-picture.is-shiny {
+.card-picture.is-shiny,
+.profile-card.is-shiny {
   background-image: linear-gradient(
     115deg,
     transparent 15%,
@@ -1464,6 +1466,216 @@ body {
 
 .is-album .level-10 {
   background-color: var(--color-accent);
+}
+
+/* Player's own card: takes the height left by the buttons of its choices */
+.profile,
+.profile-page,
+.profile-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.profile-holder {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  /* For the number of the medal */
+  color: var(--color-text);
+}
+
+/* Without a badge, a plain frame. The color of a badge replaces this one. */
+.profile-frame {
+  height: 100%;
+  padding: 8px;
+  border: 3px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.profile-frame:not([class*="level-"], [class*="type-"]) {
+  background-color: var(--color-box-line);
+}
+
+/* The texts are always in a light box, so they read on every backdrop. */
+.profile-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 3px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.profile-card:not([class*="type-"]) {
+  background-color: var(--color-hp-track);
+}
+
+/* The medal of the badge hangs on the corner of the frame. */
+.profile-holder > .medal {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.profile-box {
+  flex-shrink: 0;
+  padding: 4px 10px;
+}
+
+.profile-name {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+/* Room for the medal */
+.profile-frame:not(:only-child) .profile-name {
+  padding-right: 32px;
+}
+
+.profile-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+/* The trainer of the backdrop stands behind the favorite Pokémon. */
+.profile-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.profile-trainer,
+.profile-favorite {
+  position: absolute;
+  inset: 0;
+}
+
+.profile-trainer {
+  left: 45%;
+  opacity: 0.5;
+}
+
+.profile-trainer ~ .profile-favorite {
+  right: 35%;
+}
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0 20px;
+}
+
+.profile-stat {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+}
+
+.profile-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-showcase {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  list-style: none;
+}
+
+.profile-exposed {
+  width: 84px;
+  padding: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Two lines if needed, for names such as "Professeure Pimprenelle" */
+.profile-exposed .cell-name {
+  line-height: 1.25;
+  white-space: normal;
+}
+
+.profile-actions {
+  flex-shrink: 0;
+  /* Room for the shadow of the buttons */
+  padding-bottom: 3px;
+}
+
+.profile-actions .panel-button {
+  min-height: 44px;
+}
+
+/* Pages of the choices */
+.profile-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  /* Room for the shadow of the buttons */
+  padding-bottom: 3px;
+}
+
+.profile-page-title {
+  font-size: 1.125rem;
+}
+
+.profile-reset {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.profile-count {
+  flex-shrink: 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.profile-titles {
+  grid-template-columns: 1fr;
+  padding-bottom: 3px;
+}
+
+.profile-titles .panel-button {
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+
+/* Every place is taken. */
+.profile-choices .cell:disabled {
+  opacity: 0.45;
+}
+
+.profile-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 3px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-button);
+  color: var(--color-text);
+  font: inherit;
+  /* Smaller, some browsers zoom on the field */
+  font-size: 1rem;
+  /* The rest of the page cannot be selected. */
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.profile-input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
 }
 
 /* No height of its own: it covers the top of the view, under the top bar. */

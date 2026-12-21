@@ -1,8 +1,9 @@
-// Display of the menu: album of cards, badges, export and import of the game. The rules are in
-// badges.ts and save.ts.
+// Display of the menu: player's own card, album of cards, badges, export and import of the game.
+// The rules are in profile.ts, badges.ts and save.ts.
 import { getBadges } from "./badges.ts";
 import { createElement, formatMoney } from "./dom.ts";
 import { getCardProgress, getPokedexProgress } from "./game.ts";
+import { getProfileCard } from "./profile.ts";
 import { formatSave, parseSave } from "./save.ts";
 import type { Pokemon, SaveData, Trainer } from "./types.ts";
 
@@ -46,6 +47,7 @@ export function createMenuScreen(
   parent: HTMLElement,
   pokedex: readonly Pokemon[],
   trainers: readonly Trainer[],
+  onOpenProfile: () => void,
   onOpenAlbum: () => void,
   onOpenBadges: () => void,
   /** Returns false if the game could not be saved. */
@@ -53,6 +55,15 @@ export function createMenuScreen(
 ): MenuScreen {
   let current: SaveData | null = null;
   let replacedGame: SaveData | null = null;
+
+  const profileText = createElement("p", "menu-note");
+  const profileBox = createElement(
+    "section",
+    "menu-box",
+    createElement("h2", "menu-title", "Ma carte"),
+    profileText,
+    createButton("Voir ma carte", onOpenProfile),
+  );
 
   const albumText = createElement("p", "menu-note");
   const albumBox = createElement(
@@ -135,6 +146,7 @@ export function createMenuScreen(
   const content = createElement(
     "main",
     "menu",
+    profileBox,
     albumBox,
     badgesBox,
     exportBox,
@@ -182,6 +194,7 @@ export function createMenuScreen(
 
   function showForms(): void {
     const isNewGame = current === null || countSpecies(current) === 0;
+    profileBox.hidden = isNewGame;
     albumBox.hidden = isNewGame;
     badgesBox.hidden = isNewGame;
     exportBox.hidden = isNewGame;
@@ -228,6 +241,7 @@ export function createMenuScreen(
       createElement("div", "menu-actions", createButton("Annuler", showForms), confirmButton),
     );
     showMessage(importMessage, "");
+    profileBox.hidden = true;
     albumBox.hidden = true;
     badgesBox.hidden = true;
     exportBox.hidden = true;
@@ -240,6 +254,8 @@ export function createMenuScreen(
     show(save, replaced) {
       current = save;
       replacedGame = replaced;
+      const { name, title } = getProfileCard(pokedex, trainers, save);
+      profileText.textContent = `${name} · ${title}`;
       const { owned, total } = getCardProgress(trainers, save.cards);
       albumText.textContent = `${owned} / ${total} cartes`;
       const badges = getBadges(pokedex, trainers, save);

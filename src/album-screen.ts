@@ -36,7 +36,7 @@ interface CardCell {
 }
 
 /** Artwork of the trainer, or the emblematic Pokémon if the file is missing */
-function createArtwork(trainer: Trainer): HTMLImageElement {
+export function createArtwork(trainer: Trainer): HTMLImageElement {
   const image = createElement("img", "cell-image");
   image.alt = "";
   image.draggable = false;

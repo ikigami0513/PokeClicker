@@ -8,7 +8,7 @@ export interface BadgesScreen {
 }
 
 /** Title and condition, in French */
-const FAMILY_TEXTS: Record<BadgeFamily, { title: string; condition: string }> = {
+export const FAMILY_TEXTS: Record<BadgeFamily, { title: string; condition: string }> = {
   pokedex: { title: "Pokédex", condition: "Capture ce nombre d'espèces." },
   region: {
     title: "Régions",
@@ -28,13 +28,18 @@ const FAMILY_TEXTS: Record<BadgeFamily, { title: string; condition: string }> = 
   },
 };
 
+/** Class of the color. The levels of some families need a parent with the class of the family. */
+export function getMedalColor({ level, type }: Badge): string {
+  return type === undefined ? `level-${level}` : `type-${type}`;
+}
+
 /** The shape shows the family, and the color the type or the level. Gray until it is earned. */
-function createMedal({ family, level, type, earned }: Badge): HTMLElement {
+export function createMedal(badge: Badge): HTMLElement {
+  const { family, level, earned } = badge;
   const hasNumber = family === "region" || family === "album";
-  const color = type === undefined ? `level-${level}` : `type-${type}`;
   const face = createElement(
     "span",
-    `medal-face ${earned ? color : "is-missing"}`,
+    `medal-face ${earned ? getMedalColor(badge) : "is-missing"}`,
     hasNumber ? String(level) : "",
   );
   const medal = createElement("span", `medal is-${family}`, face);

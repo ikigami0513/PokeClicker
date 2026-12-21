@@ -1,10 +1,12 @@
 import { TEAM_SIZE } from "./balance.ts";
 import { getBestTeam, getPokedexProgress, isCaught } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
-import type { Cards, Collection, SaveData } from "./types.ts";
+import { cleanProfile, createProfile } from "./profile.ts";
+import { trainers } from "./trainers.ts";
+import type { Cards, Collection, Profile, SaveData } from "./types.ts";
 
 /** Increase it when the SaveData format changes, and convert older saves in parseSave. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = "pokeclicker-save";
 /** Last save that could not be read, kept so that it can be recovered by hand */
 export const BACKUP_KEY = "pokeclicker-save-backup";
@@ -20,6 +22,7 @@ export function createNewSave(): SaveData {
     collection: {},
     team: [],
     cards: {},
+    profile: createProfile(),
   };
 }
 
@@ -69,6 +72,21 @@ function parseCards(value: unknown): Cards | null {
   return cards;
 }
 
+/** Only checks the types: a choice of a wrong one is the default. See cleanProfile for the rest. */
+function parseProfile(value: unknown): Profile | null {
+  if (!isRecord(value)) return null;
+  const { name, favorite, title, backdrop, frame, showcase } = value;
+  const isText = (item: unknown): item is string => typeof item === "string";
+  return {
+    name: isText(name) ? name : "",
+    favorite: isCount(favorite) ? favorite : null,
+    title: isText(title) ? title : null,
+    backdrop: isText(backdrop) ? backdrop : null,
+    frame: isText(frame) ? frame : null,
+    showcase: Array.isArray(showcase) ? showcase.filter(isText) : [],
+  };
+}
+
 /** Returns null if the text is not a valid save. */
 export function parseSave(text: string): SaveData | null {
   let data: unknown;
@@ -79,7 +97,7 @@ export function parseSave(text: string): SaveData | null {
   }
   if (!isRecord(data)) return null;
   const { version } = data;
-  if (version !== 1 && version !== 2 && version !== SAVE_VERSION) return null;
+  if (version !== 1 && version !== 2 && version !== 3 && version !== SAVE_VERSION) return null;
 
   const { money, upgrades, balls } = data;
   if (!isCount(money) || !isRecord(upgrades) || !isRecord(balls)) return null;
@@ -93,10 +111,13 @@ export function parseSave(text: string): SaveData | null {
     version === 1 ? getBestTeam(pokedex, collection) : parseTeam(data.team, collection);
   if (team === null) return null;
   // The cards came with version 3.
-  const cards = version === SAVE_VERSION ? parseCards(data.cards) : {};
+  const cards = version === 1 || version === 2 ? {} : parseCards(data.cards);
   if (cards === null) return null;
+  // The player's own card came with version 4.
+  const profile = version === SAVE_VERSION ? parseProfile(data.profile) : createProfile();
+  if (profile === null) return null;
 
-  return {
+  const save: SaveData = {
     version: SAVE_VERSION,
     money,
     upgrades: { clickLevel },
@@ -104,7 +125,10 @@ export function parseSave(text: string): SaveData | null {
     collection,
     team,
     cards,
+    profile,
   };
+  save.profile = cleanProfile(pokedex, trainers, save);
+  return save;
 }
 
 /** Text of an export, also the one kept in the storage. parseSave reads it back. */

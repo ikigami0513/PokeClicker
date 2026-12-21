@@ -25,6 +25,8 @@ import type { StarId } from "./game.ts";
 import { createMenuScreen } from "./menu-screen.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
+import { updateProfile } from "./profile.ts";
+import { createProfileScreen } from "./profile-screen.ts";
 import {
   buy,
   buyCardPack,
@@ -48,12 +50,15 @@ import {
   BADGES_HASH,
   MENU_HASH,
   POKEDEX_HASH,
+  PROFILE_HASH,
   TEAM_HASH,
   WORLD_HASH,
   createStatusBar,
   getDetailsHash,
+  getProfilePageHash,
   getZoneHash,
   parseDetailsHash,
+  parseProfilePageHash,
   parseZoneHash,
 } from "./status-bar.ts";
 import type { View } from "./status-bar.ts";
@@ -104,6 +109,7 @@ const starterView = createElement("div", "view");
 const menuView = createElement("div", "view");
 const albumView = createElement("div", "view");
 const badgesView = createElement("div", "view");
+const profileView = createElement("div", "view");
 // The run is not saved, so the game always starts on the world menu.
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
@@ -119,6 +125,7 @@ app.append(
   menuView,
   albumView,
   badgesView,
+  profileView,
 );
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
@@ -239,6 +246,9 @@ const menuScreen = createMenuScreen(
   pokedex,
   trainers,
   () => {
+    location.hash = PROFILE_HASH;
+  },
+  () => {
     location.hash = ALBUM_HASH;
   },
   () => {
@@ -263,6 +273,23 @@ const albumScreen = createAlbumScreen(albumView, pokedex, trainers, showRegion, 
 });
 
 const badgesScreen = createBadgesScreen(badgesView);
+
+// The pages only open from the card: the card is always the previous page.
+const profileScreen = createProfileScreen(
+  profileView,
+  pokedex,
+  trainers,
+  (page) => {
+    location.hash = getProfilePageHash(page);
+  },
+  (changes, page) => {
+    if (!updateProfile(save, pokedex, trainers, changes)) return;
+    saveGame(save);
+    // The player can choose several cards in a row.
+    if (page !== "showcase") history.back();
+  },
+  () => history.back(),
+);
 
 /** Badges earned since the last call or since the start of the game */
 function takeNewBadges(): Badge[] {
@@ -302,6 +329,7 @@ function getCurrentView(openPokemon: Pokemon | null, openZone: Zone | null): Vie
   if (openZone !== null) return "zone";
   if (location.hash === ALBUM_HASH) return "album";
   if (location.hash === BADGES_HASH) return "badges";
+  if (location.hash.startsWith(PROFILE_HASH)) return "profile";
   if (location.hash === TEAM_HASH && teamZone !== null) return "team";
   return location.hash === WORLD_HASH || battle === null ? "world" : "battle";
 }
@@ -322,12 +350,14 @@ function showCurrentView(): void {
   menuView.hidden = view !== "menu";
   albumView.hidden = view !== "album";
   badgesView.hidden = view !== "badges";
+  profileView.hidden = view !== "profile";
   if (openZone !== null) zoneScreen.show(openZone, save.collection);
   if (view === "pokedex") pokedexScreen.refreshFilter(save);
   if (openPokemon !== null) detailsScreen.show(openPokemon, save);
   if (view === "menu") menuScreen.show(save, loadReplacedGame());
   if (view === "album") albumScreen.update(save);
   if (view === "badges") badgesScreen.show(getBadges(pokedex, trainers, save));
+  if (view === "profile") profileScreen.show(save, parseProfilePageHash(location.hash));
   statusBar.showNavigation(view, battle !== null, needsStarter());
 }
 
@@ -348,7 +378,7 @@ function updateCells(pokemon: Pokemon): void {
 /**
  * Displays everything that depends on the save, on the selected ball or on the selected
  * quantity, except the Pokédex, the list of a zone, the details, the list of the team screen,
- * the album and the badges.
+ * the album, the badges and the player's own card.
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);

@@ -84,6 +84,24 @@ export type Collection = Partial<Record<number, CaptureCount>>;
 /** Number of copies of each card, by trainer id. A missing entry means that there is none. */
 export type Cards = Partial<Record<string, number>>;
 
+/**
+ * What the player chose for their own card. What is unlocked is computed, and never saved. A null,
+ * or an empty name, is the default choice.
+ */
+export interface Profile {
+  name: string;
+  /** Id of a Pokémon */
+  favorite: number | null;
+  /** Id of the trainer whose card unlocks the title */
+  title: string | null;
+  /** Id of the trainer whose card unlocks the backdrop */
+  backdrop: string | null;
+  /** Id of a badge */
+  frame: string | null;
+  /** Ids of trainers, in order: at most SHOWCASE_SIZE, without duplicates */
+  showcase: string[];
+}
+
 export interface SaveData {
   version: number;
   money: number;
@@ -93,4 +111,5 @@ export interface SaveData {
   /** Ids of the Pokémon of the team, in order: at most TEAM_SIZE, caught, without duplicates */
   team: number[];
   cards: Cards;
+  profile: Profile;
 }

@@ -8,9 +8,31 @@ export const POKEDEX_HASH = "#pokedex";
 export const WORLD_HASH = "#world";
 export const TEAM_HASH = "#team";
 export const MENU_HASH = "#menu";
-/** Both opened from the menu */
+/** All opened from the menu */
 export const ALBUM_HASH = "#album";
 export const BADGES_HASH = "#badges";
+export const PROFILE_HASH = "#profile";
+
+/** One for each choice of the player's own card, in the order of display */
+export const PROFILE_PAGES = [
+  "name",
+  "favorite",
+  "title",
+  "backdrop",
+  "frame",
+  "showcase",
+] as const;
+
+export type ProfilePage = (typeof PROFILE_PAGES)[number];
+
+export function getProfilePageHash(page: ProfilePage): string {
+  return `${PROFILE_HASH}/${page}`;
+}
+
+/** Returns null if the address is not the one of a page. */
+export function parseProfilePageHash(hash: string): ProfilePage | null {
+  return PROFILE_PAGES.find((page) => getProfilePageHash(page) === hash) ?? null;
+}
 
 /** Address of the details of a Pokémon. It starts like the one of the Pokédex. */
 export function getDetailsHash(id: number): string {
@@ -40,6 +62,7 @@ export type View =
   | "details"
   | "menu"
   | "pokedex"
+  | "profile"
   | "starter"
   | "team"
   | "world"
@@ -93,13 +116,14 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
       // The address of the world menu shows the starters until one is chosen.
       worldLink.textContent = needsStarter ? "Retour" : "Monde";
       // The details have their own button to go back. No room for a fourth link on a
-      // zone, on the album or on the badges.
+      // zone, on the album, on the badges or on the player's own card.
       pokedexLink.hidden =
         view === "pokedex" ||
         view === "details" ||
         view === "zone" ||
         view === "album" ||
         view === "badges" ||
+        view === "profile" ||
         view === "menu" ||
         needsStarter;
       // No room for a fourth link on the team screen. The starter screen has its own link.
