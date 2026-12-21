@@ -1,7 +1,7 @@
 // Balancing simulation: time to catch every non-legendary Pokémon, at two tapping speeds.
 // Each game starts with a different starter. The player always fights with the best team for
 // the zone, buys every click upgrade it can afford and only uses Poké Balls. After each run, it
-// evolves into every missing species it can.
+// evolves into every missing species it can. It never uses the shiny lab.
 // Usage: npm run simulate [-- <taps per second>]
 import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "../src/balance.ts";
 import { isSameZone } from "../src/biomes.ts";
@@ -78,11 +78,19 @@ function evolveMissing(save: SaveData): void {
   }
 }
 
-/** Returns the time in seconds. */
-function simulate(tapsPerSecond: number, random: Random, starter: number): number {
+interface GameResult {
+  seconds: number;
+  /** Money of all the fights */
+  earned: number;
+  /** Money left at the end. The rest was spent. */
+  left: number;
+}
+
+function simulate(tapsPerSecond: number, random: Random, starter: number): GameResult {
   const save = createNewSave();
   chooseStarter(save, starter);
   let seconds = 0;
+  let earned = 0;
   while (!isComplete(save.collection)) {
     const zone = pickZone(save.collection);
     save.team = getBestTeam(pokedex, save.collection, getZoneInhabitants(pokedex, zone));
@@ -93,27 +101,47 @@ function simulate(tapsPerSecond: number, random: Random, starter: number): numbe
       // Only the taps deal damage.
       const damagePerSecond = tapsPerSecond * getClickDamage(save.upgrades, teamPower);
       seconds += wild.maxHp / damagePerSecond + NEXT_FIGHT_DELAY_MS / 1000;
-      recordCombat(run, wild, finishCombat(save, wild, "pokeBall", random));
+      const result = finishCombat(save, wild, "pokeBall", random);
+      earned += result.reward;
+      recordCombat(run, wild, result);
       while (buy(save, "clickUpgrade", zone));
     }
     evolveMissing(save);
     seconds += SECONDS_BETWEEN_RUNS;
   }
-  return seconds;
+  return { seconds, earned, left: save.money };
 }
 
-function getAverageHours(tapsPerSecond: number): number {
-  const total = SEEDS.reduce((sum, seed, index) => {
+function simulateGames(tapsPerSecond: number): GameResult[] {
+  return SEEDS.map((seed, index) => {
     const starter = STARTER_IDS[index % STARTER_IDS.length];
-    return sum + simulate(tapsPerSecond, createRandom(seed), starter);
-  }, 0);
-  return total / SEEDS.length / 3600;
+    return simulate(tapsPerSecond, createRandom(seed), starter);
+  });
+}
+
+function getAverage(values: readonly number[]): number {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function getAverageHours(games: readonly GameResult[]): number {
+  return getAverage(games.map(({ seconds }) => seconds)) / 3600;
+}
+
+function formatMillions(amount: number): string {
+  return `${(amount / 1e6).toFixed(1)} M₽`;
 }
 
 const tapsPerSecond = parseTapsPerSecond(process.argv[2]);
-const hours = getAverageHours(tapsPerSecond);
-const slowHours = getAverageHours(SLOW_TAPS_PER_SECOND);
+const games = simulateGames(tapsPerSecond);
+const hours = getAverageHours(games);
+const slowHours = getAverageHours(simulateGames(SLOW_TAPS_PER_SECOND));
+const earned = getAverage(games.map((game) => game.earned));
+const left = getAverage(games.map((game) => game.left));
 console.log(`${tapsPerSecond} taps/s: ${hours.toFixed(1)} h`);
 console.log(
   `${SLOW_TAPS_PER_SECOND} tap/s: ${slowHours.toFixed(1)} h (x${(slowHours / hours).toFixed(1)})`,
+);
+// The speed changes the time of the fights, not their number, so the money is the same.
+console.log(
+  `Money: ${formatMillions(earned)} earned, ${formatMillions(earned - left)} spent, ${formatMillions(left)} left`,
 );

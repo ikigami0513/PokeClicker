@@ -23,6 +23,7 @@ import {
   NO_EFFECT_MULTIPLIER,
   NOT_VERY_EFFECTIVE_MULTIPLIER,
   POWER_PER_ATTACK,
+  SHINY_BASE_PRICE,
   SHINY_COPIES,
   SHINY_RATE,
   SUPER_EFFECTIVE_MULTIPLIER,
@@ -272,6 +273,11 @@ export function hasEvolutionCopies(collection: Collection, target: Pokemon): boo
 
 export function getBallPrice(ball: PaidBall, zone: Zone): number {
   return Math.ceil(BALL_BASE_PRICES[ball] * getDifficulty(zone));
+}
+
+/** Price of a conversion into a shiny, on top of the copies */
+export function getShinyPrice(pokemon: Pokemon): number {
+  return SHINY_BASE_PRICE * getDifficulty(pokemon);
 }
 
 /** Probability from 0 to 1 */

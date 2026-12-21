@@ -1,5 +1,5 @@
 // Display of one caught Pokémon. The rules are in game.ts.
-import { EVOLUTION_COST } from "./balance.ts";
+import { EVOLUTION_COST, SHINY_COPIES } from "./balance.ts";
 import { loadSprite } from "./battle-screen.ts";
 import { getZoneName } from "./biomes.ts";
 import type { DetailsMap } from "./details.ts";
@@ -8,6 +8,7 @@ import {
   createElement,
   createTypeBadges,
   formatCounts,
+  formatMoney,
   formatNumber,
   formatPercent,
 } from "./dom.ts";
@@ -16,16 +17,17 @@ import {
   getEvolutionRequirement,
   getEvolutions,
   getPokemonPower,
+  getShinyPrice,
   getTeamMultiplier,
   isZoneOpen,
 } from "./game.ts";
-import type { Collection, Pokemon, PokemonDetails } from "./types.ts";
+import type { Collection, Pokemon, PokemonDetails, SaveData } from "./types.ts";
 
 export interface DetailsScreen {
   /** Opens on the shiny image if the player has it, like the Pokédex. */
-  show(pokemon: Pokemon, collection: Collection): void;
-  /** Refreshes the copies and the evolutions if the given Pokémon is the one on display. */
-  update(collection: Collection, changedPokemon: Pokemon): void;
+  show(pokemon: Pokemon, save: SaveData): void;
+  /** Refreshes the copies, the evolutions and the lab if the given Pokémon is the one on display. */
+  update(save: SaveData, changedPokemon: Pokemon): void;
 }
 
 function createRow(label: string, value: string): HTMLDivElement {
@@ -35,6 +37,14 @@ function createRow(label: string, value: string): HTMLDivElement {
     createElement("dt", "details-label", label),
     createElement("dd", "details-value", value),
   );
+}
+
+/** What the player lacks for a conversion. Empty if nothing is missing. */
+function formatMissing(copies: number, money: number): string {
+  const parts: string[] = [];
+  if (copies > 0) parts.push(`${copies} exemplaire${copies > 1 ? "s" : ""}`);
+  if (money > 0) parts.push(formatMoney(money));
+  return parts.length === 0 ? "" : `Il manque ${parts.join(" et ")}.`;
 }
 
 function createDescription(details: PokemonDetails): HTMLElement[] {
@@ -56,6 +66,8 @@ export function createDetailsScreen(
   loadDetails: () => Promise<DetailsMap | null>,
   onBack: () => void,
   onEvolve: (base: Pokemon, target: Pokemon) => void,
+  /** Returns false if the conversion into a shiny was refused. */
+  onConvert: (pokemon: Pokemon) => boolean,
 ): DetailsScreen {
   let current: Pokemon | null = null;
 
@@ -75,6 +87,7 @@ export function createDetailsScreen(
   const description = createElement("section", "details-description");
   const rows = createElement("dl", "details-rows");
   const evolutions = createElement("section", "details-evolutions");
+  const lab = createElement("section", "details-lab");
   const content = createElement(
     "main",
     "details",
@@ -87,6 +100,7 @@ export function createDetailsScreen(
     description,
     rows,
     evolutions,
+    lab,
   );
   parent.append(createElement("div", "details-bar", backButton), content);
 
@@ -99,6 +113,13 @@ export function createDetailsScreen(
     return button;
   }
 
+  function createLabButton(label: string, onClick: () => void): HTMLButtonElement {
+    const button = createElement("button", "panel-button", label);
+    button.type = "button";
+    button.addEventListener("click", onClick);
+    return button;
+  }
+
   function showImage(pokemon: Pokemon, shiny: boolean): void {
     // The CSS expects the image right before the placeholder.
     picture.replaceChildren(loadSprite({ pokemon, shiny }), placeholder);
@@ -106,7 +127,8 @@ export function createDetailsScreen(
     shinyButton.ariaPressed = String(shiny);
   }
 
-  function updateCopies(pokemon: Pokemon, collection: Collection): void {
+  function updateCopies(pokemon: Pokemon, save: SaveData): void {
+    const { collection } = save;
     const count = collection[pokemon.id] ?? { normal: 0, shiny: 0 };
     const power = getPokemonPower(pokemon, count) * getTeamMultiplier(pokedex, collection);
     imageChoice.hidden = count.normal === 0 || count.shiny === 0;
@@ -119,6 +141,7 @@ export function createDetailsScreen(
       ),
     );
     showEvolutions(pokemon, collection);
+    showLab(pokemon, save);
   }
 
   /** Hidden for a Pokémon that does not evolve */
@@ -157,6 +180,50 @@ export function createDetailsScreen(
     );
   }
 
+  function showLab(pokemon: Pokemon, { collection, money }: SaveData): void {
+    const normal = collection[pokemon.id]?.normal ?? 0;
+    const price = getShinyPrice(pokemon);
+    const missing = formatMissing(SHINY_COPIES - normal, price - money);
+    const evolves = getEvolutions(pokedex, pokemon.id).length > 0;
+
+    const actions = createElement("div", "details-lab-actions");
+    const convertButton = createLabButton("Convertir", () => {
+      // "Annuler" takes the place of "Convertir", so that a double tap converts nothing.
+      actions.replaceChildren(confirmButton, cancelButton);
+    });
+    convertButton.disabled = missing !== "";
+    const confirmButton = createLabButton("Confirmer", () => {
+      // The normal image could be one that the player no longer has.
+      if (onConvert(pokemon)) showImage(pokemon, true);
+    });
+    confirmButton.classList.add("is-main");
+    const cancelButton = createLabButton("Annuler", showConvertButton);
+
+    function showConvertButton(): void {
+      const note = createElement("p", "details-lab-note", missing || "Conversion définitive.");
+      actions.replaceChildren(note, convertButton);
+    }
+
+    showConvertButton();
+    lab.replaceChildren(
+      createElement("h2", "details-lab-title", "Laboratoire"),
+      createElement(
+        "p",
+        "details-category",
+        `Convertit ${SHINY_COPIES} exemplaires normaux en un shiny, sans changer la puissance.${
+          evolves ? " Ces exemplaires servent aussi aux évolutions." : ""
+        }`,
+      ),
+      createElement(
+        "dl",
+        "details-rows",
+        createRow("Exemplaires normaux", `${formatNumber(normal, 0)}/${SHINY_COPIES}`),
+        createRow("Prix", formatMoney(price)),
+      ),
+      actions,
+    );
+  }
+
   async function showDescription(pokemon: Pokemon): Promise<void> {
     description.replaceChildren();
     const details = (await loadDetails())?.get(pokemon.id);
@@ -170,20 +237,20 @@ export function createDetailsScreen(
   }
 
   return {
-    show(pokemon, collection) {
+    show(pokemon, save) {
       current = pokemon;
       number.textContent = `N° ${String(pokemon.id).padStart(3, "0")}`;
       name.textContent = pokemon.name;
       types.replaceChildren(...createTypeBadges(pokemon.types));
       legendaryBadge.hidden = !pokemon.legendary;
-      showImage(pokemon, (collection[pokemon.id]?.shiny ?? 0) > 0);
-      updateCopies(pokemon, collection);
+      showImage(pokemon, (save.collection[pokemon.id]?.shiny ?? 0) > 0);
+      updateCopies(pokemon, save);
       content.scrollTop = 0;
       void showDescription(pokemon);
     },
 
-    update(collection, changedPokemon) {
-      if (current?.id === changedPokemon.id) updateCopies(changedPokemon, collection);
+    update(save, changedPokemon) {
+      if (current?.id === changedPokemon.id) updateCopies(changedPokemon, save);
     },
   };
 }

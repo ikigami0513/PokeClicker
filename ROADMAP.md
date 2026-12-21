@@ -29,7 +29,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-23 : Essais sur téléphone et retouches
 - [x] PC-24 : Menu, export et import de la partie
 - [x] PC-25 : Achats par lots
-- [ ] PC-26 : Laboratoire shiny
+- [x] PC-26 : Laboratoire shiny
 - [ ] PC-27 : Étoiles et Pokémon de la zone
 - [ ] PC-28 : Leurre à légendaire
 - [ ] PC-29 : Filtres du Pokédex et de l'équipe
@@ -38,6 +38,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [ ] PC-32 : Ma carte de dresseur
 - [ ] PC-33 : Souvenirs de voyage
 - [ ] PC-34 : Runs à défi
+- [ ] PC-35 : Barre du haut avec une grosse somme
 
 ## Décisions validées
 
@@ -56,6 +57,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Combat :** l'adversaire ne prend des dégâts que des taps, donc seulement sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
 - **Starter :** une nouvelle partie commence par le choix de Bulbizarre, Salamèche ou Carapuce, capturé comme un autre Pokémon. Le choix s'affiche tant que rien n'est capturé, sans champ dans la sauvegarde.
 - **Évolutions :** depuis la fiche, une évolution dépense 3 exemplaires normaux de la forme de base et donne un exemplaire normal de l'évolution, capturée comme un autre Pokémon. La forme de base garde toujours un exemplaire, et les shiny ne sont jamais dépensés. L'évolution n'est possible que si la zone de la forme évoluée est ouverte. Pour une branche (Évoli), le joueur choisit. La sauvegarde ne change pas.
+- **Laboratoire :** depuis la fiche, une conversion dépense 10 exemplaires normaux et 200 ₽ × la difficulté de la zone de l'espèce, et donne un shiny de la même espèce, légendaires compris. La puissance ne change pas. Il peut ne rester aucun exemplaire normal. Une confirmation est demandée. La sauvegarde ne change pas.
 - **Interface :** boîtes gris chaud clair à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Boutons un peu plus clairs que leur boîte. Police Fredoka (SIL OFL 1.1), stockée en local.
 
 **Hors MVP :** gains hors ligne, sons.
@@ -978,4 +980,26 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Un run sans défi garde les mêmes règles et la même durée.
 - Un défi ne peut pas être lancé si l'équipe ne respecte pas sa contrainte.
 - La simulation montre un intérêt réel, sans rendre le run normal inutile.
+- `npm test` et `npm run build` passent.
+
+## PC-35 : Barre du haut avec une grosse somme
+
+**Dépend de :** PC-26
+
+**Objectif :** garder la barre du haut lisible, quelle que soit la somme.
+
+**Constat**
+- À 360 px de large, sur l'écran d'équipe avec un combat en cours et 117 M₽, « ₽ » passe à la ligne et les liens dépassent.
+
+**À faire**
+- Garder la somme sur une ligne et les liens dans la barre, sur toutes les vues.
+
+**À trancher**
+- Abréger les grosses sommes (« 117 M₽ »), ou réduire la place des liens.
+
+**Hors périmètre :** affichage des prix dans la boutique et sur la fiche.
+
+**Critères d'acceptation**
+- À 360 px, rien ne dépasse ni ne passe à la ligne avec 999 999 999 ₽, sur toutes les vues, avec ou sans combat en cours.
+- Les liens gardent une hauteur d'au moins 44 px.
 - `npm test` et `npm run build` passent.

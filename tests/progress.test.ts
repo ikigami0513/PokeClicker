@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MAX_BALLS_PER_PURCHASE } from "../src/balance.ts";
+import { MAX_BALLS_PER_PURCHASE, SHINY_COPIES } from "../src/balance.ts";
 import type { Zone } from "../src/biomes.ts";
-import { getWorldProgress } from "../src/game.ts";
+import { getShinyPrice, getTeamPower, getWorldProgress, isCaught } from "../src/game.ts";
 import { pokedex } from "../src/pokedex.ts";
 import {
   buy,
   chooseStarter,
+  convertToShiny,
   evolve,
   finishCombat,
   getPrice,
@@ -234,4 +235,55 @@ test("an evolution into another region waits for its zone", () => {
   save.collection[133] = { normal: 4, shiny: 0 };
   assert.equal(evolve(save, pokedex, findPokemon(470)), true);
   assert.deepEqual(save.collection[470], { normal: 1, shiny: 0 });
+});
+
+test("a conversion into a shiny takes 10 normal copies and the price of the zone", () => {
+  const save = createNewSave();
+  // Bulbizarre lives in the meadow of Kanto, of difficulty 2.
+  save.money = 401;
+  save.collection[1] = { normal: 12, shiny: 1 };
+  assert.equal(convertToShiny(save, findPokemon(1)), true);
+  assert.equal(save.money, 1);
+  assert.deepEqual(save.collection, { 1: { normal: 2, shiny: 2 } });
+});
+
+test("a conversion can spend the last normal copy", () => {
+  const save = createNewSave();
+  save.money = 400;
+  save.collection[1] = { normal: 10, shiny: 0 };
+  assert.equal(convertToShiny(save, findPokemon(1)), true);
+  assert.equal(save.money, 0);
+  assert.deepEqual(save.collection[1], { normal: 0, shiny: 1 });
+  assert.equal(isCaught(save.collection, 1), true);
+});
+
+test("a refused conversion changes nothing", () => {
+  const bulbasaur = findPokemon(1);
+  const price = getShinyPrice(bulbasaur);
+  const cases = [
+    { money: price, normal: SHINY_COPIES - 1 },
+    { money: price - 1, normal: SHINY_COPIES },
+  ];
+  for (const { money, normal } of cases) {
+    const save = createNewSave();
+    save.money = money;
+    save.collection[1] = { normal, shiny: 5 };
+    const before = structuredClone(save);
+    assert.equal(convertToShiny(save, bulbasaur), false);
+    // Never caught
+    assert.equal(convertToShiny(save, findPokemon(4)), false);
+    assert.deepEqual(save, before);
+  }
+});
+
+test("a conversion does not change the team power", () => {
+  const save = createNewSave();
+  save.money = 1e6;
+  save.collection[1] = { normal: 13, shiny: 2 };
+  save.collection[4] = { normal: 1, shiny: 0 };
+  save.team = [1, 4];
+  const power = getTeamPower(pokedex, save.collection, save.team);
+  assert.equal(convertToShiny(save, findPokemon(1)), true);
+  assert.equal(getTeamPower(pokedex, save.collection, save.team), power);
+  assert.deepEqual(save.team, [1, 4]);
 });

@@ -70,6 +70,10 @@ export const SHINY_COPIES = 10;
 /** Normal copies of the base form spent by an evolution. The base form always keeps a copy. */
 export const EVOLUTION_COST = 3;
 
+// Shiny lab: turns SHINY_COPIES normal copies into a shiny, so the team power stays the same
+/** Multiplied by the difficulty of the zone of the species */
+export const SHINY_BASE_PRICE = 200;
+
 // Types: damage of one attacking type against one defending type. They count for the taps.
 export const SUPER_EFFECTIVE_MULTIPLIER = 2;
 export const NOT_VERY_EFFECTIVE_MULTIPLIER = 0.5;

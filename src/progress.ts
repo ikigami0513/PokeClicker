@@ -1,11 +1,12 @@
-// Rules that change the save: end of a fight and purchases. Nothing here touches the DOM
-// or the storage.
-import { EVOLUTION_COST, MAX_BALLS_PER_PURCHASE, TEAM_SIZE } from "./balance.ts";
+// Rules that change the save: end of a fight, evolutions, shiny lab and purchases. Nothing here
+// touches the DOM or the storage.
+import { EVOLUTION_COST, MAX_BALLS_PER_PURCHASE, SHINY_COPIES, TEAM_SIZE } from "./balance.ts";
 import type { Zone } from "./biomes.ts";
 import {
   getBallPrice,
   getClickUpgradeCost,
   getReward,
+  getShinyPrice,
   hasEvolutionCopies,
   isCaught,
   isZoneOpen,
@@ -67,6 +68,20 @@ export function evolve(save: SaveData, pokedex: readonly Pokemon[], target: Poke
   if (!isZoneOpen(pokedex, save.collection, target)) return false;
   save.collection[baseId] = { ...base, normal: base.normal - EVOLUTION_COST };
   addCopy(save, target.id, false);
+  return true;
+}
+
+/**
+ * Spends normal copies and money for one shiny copy of the same species. The team power stays the
+ * same. No normal copy has to stay: the shiny one keeps the species caught. Returns false, and
+ * changes nothing, without enough copies or money.
+ */
+export function convertToShiny(save: SaveData, pokemon: Pokemon): boolean {
+  const count = save.collection[pokemon.id];
+  const price = getShinyPrice(pokemon);
+  if (count === undefined || count.normal < SHINY_COPIES || save.money < price) return false;
+  save.money -= price;
+  save.collection[pokemon.id] = { normal: count.normal - SHINY_COPIES, shiny: count.shiny + 1 };
   return true;
 }
 

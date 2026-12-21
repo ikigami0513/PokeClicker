@@ -21,6 +21,7 @@ import { createPokedexScreen } from "./pokedex-screen.ts";
 import {
   buy,
   chooseStarter,
+  convertToShiny,
   evolve,
   finishCombat,
   getPurchaseCount,
@@ -155,8 +156,17 @@ const detailsScreen = createDetailsScreen(
     }
     pokedexScreen.update(save.collection, base);
     pokedexScreen.update(save.collection, target);
-    detailsScreen.update(save.collection, base);
+    detailsScreen.update(save, base);
     updateProgress();
+  },
+  (pokemon) => {
+    if (!convertToShiny(save, pokemon)) return false;
+    saveGame(save);
+    // The team power is the same, so the taps do not change.
+    pokedexScreen.update(save.collection, pokemon);
+    detailsScreen.update(save, pokemon);
+    updateProgress();
+    return true;
   },
 );
 
@@ -228,7 +238,7 @@ function showCurrentView(): void {
   teamView.hidden = view !== "team";
   starterView.hidden = view !== "starter";
   menuView.hidden = view !== "menu";
-  if (openPokemon !== null) detailsScreen.show(openPokemon, save.collection);
+  if (openPokemon !== null) detailsScreen.show(openPokemon, save);
   if (view === "menu") menuScreen.show(save, loadReplacedGame());
   statusBar.showNavigation(view, battle !== null, needsStarter());
 }
@@ -308,7 +318,7 @@ function endCombat(current: Battle): void {
   // A knockout only happens on the battle view, so the team screen is never open here.
   if (result.captured) {
     pokedexScreen.update(save.collection, wild.pokemon);
-    detailsScreen.update(save.collection, wild.pokemon);
+    detailsScreen.update(save, wild.pokemon);
   }
   updateProgress();
 
