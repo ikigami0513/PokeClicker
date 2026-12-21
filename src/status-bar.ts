@@ -1,7 +1,7 @@
 // Top bar, shared by every screen: money, damage of a tap and navigation.
 import { ZONES } from "./biomes.ts";
 import type { Zone } from "./biomes.ts";
-import { createElement, formatMoney } from "./dom.ts";
+import { createElement, formatShortMoney } from "./dom.ts";
 
 /** Addresses of the views. Any other hash shows the fight. */
 export const POKEDEX_HASH = "#pokedex";
@@ -105,7 +105,7 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
 
   return {
     updateMoney(money) {
-      moneyText.textContent = formatMoney(money);
+      moneyText.textContent = formatShortMoney(money);
     },
 
     updateTapDamage(damage) {

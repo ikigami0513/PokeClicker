@@ -3,6 +3,9 @@ import { TYPE_NAMES } from "./pokemon-types.ts";
 import type { TypeId } from "./pokemon-types.ts";
 import type { Ball, CaptureCount, Challenge, Pokemon, Trainer, WildPokemon } from "./types.ts";
 
+/** From this amount, the top bar no longer has room for every digit. */
+const SHORT_MONEY_THRESHOLD = 100_000_000;
+
 /** French names, in the order of display */
 export const BALLS: readonly { ball: Ball; label: string }[] = [
   { ball: "pokeBall", label: "Poké Ball" },
@@ -89,6 +92,20 @@ export function formatName({ pokemon, shiny }: WildPokemon): string {
 
 export function formatMoney(amount: number): string {
   return `${amount.toLocaleString("fr-FR")} ₽`;
+}
+
+/**
+ * For the top bar: shortened from 100 M₽, such as "117,4 M₽". Rounded down, so that it never
+ * shows more than the player has.
+ */
+export function formatShortMoney(amount: number): string {
+  if (amount < SHORT_MONEY_THRESHOLD) return formatMoney(amount);
+  const short = amount.toLocaleString("fr-FR", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+    roundingMode: "trunc",
+  });
+  return `${short}₽`;
 }
 
 /** Takes a probability from 0 to 1. */

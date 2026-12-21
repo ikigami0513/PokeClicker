@@ -38,7 +38,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-32 : Ma carte de dresseur
 - [x] PC-33 : Souvenirs de voyage
 - [x] PC-34 : Runs à défi
-- [ ] PC-35 : Barre du haut avec une grosse somme
+- [x] PC-35 : Barre du haut avec une grosse somme
 - [ ] PC-36 : Master Ball
 
 ## Décisions validées

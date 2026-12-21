@@ -150,6 +150,11 @@ body {
   padding: 6px 8px 9px 12px;
 }
 
+/* Money and damage of a tap: never on two lines */
+.status-values {
+  white-space: nowrap;
+}
+
 .nav {
   display: flex;
   gap: 6px;
@@ -159,7 +164,8 @@ body {
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 10px;
+  /* Tight, so that three links and a large sum fit side by side at 360 px */
+  padding: 0 6px;
   font-size: 0.875rem;
   text-decoration: none;
   white-space: nowrap;
