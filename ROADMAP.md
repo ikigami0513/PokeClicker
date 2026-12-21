@@ -27,6 +27,17 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-21 : Boîtes moins claires
 - [x] PC-22 : Animations du combat
 - [ ] PC-23 : Essais sur téléphone et retouches
+- [ ] PC-24 : Menu, export et import de la partie
+- [ ] PC-25 : Achats par lots
+- [ ] PC-26 : Laboratoire shiny
+- [ ] PC-27 : Étoiles et Pokémon de la zone
+- [ ] PC-28 : Leurre à légendaire
+- [ ] PC-29 : Filtres du Pokédex et de l'équipe
+- [ ] PC-30 : Cartes de dresseurs à collectionner
+- [ ] PC-31 : Badges
+- [ ] PC-32 : Ma carte de dresseur
+- [ ] PC-33 : Souvenirs de voyage
+- [ ] PC-34 : Runs à défi
 
 ## Décisions validées
 
@@ -616,3 +627,355 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Les badges Eau et Psy et le bouton vert atteignent 4,5:1.
 - Plus aucun identifiant ne parle de « DPS », et `npm test` passe.
 - `npm run build` passe.
+
+## PC-24 : Menu, export et import de la partie
+
+**Dépend de :** PC-23
+
+**Objectif :** sauvegarder et restaurer sa partie depuis le jeu, sans câble ni console.
+
+**À faire**
+- Créer une vue « Menu », accessible depuis la barre du haut. Elle accueillera les écrans des tickets suivants.
+- Exporter la partie : copier le texte ou enregistrer un fichier.
+- Importer la partie depuis un texte collé ou un fichier.
+- Mettre à jour la section « Sauvegarde de secours » de `DEPLOY.md`.
+
+**Décisions**
+- L'import passe par `parseSave` : les anciennes versions sont donc acceptées.
+- Une confirmation affiche l'argent et le nombre d'espèces de la partie importée avant tout remplacement.
+- La page se recharge après l'import.
+
+**À trancher**
+- Place du lien « Menu » dans la barre du haut, qui a déjà jusqu'à trois liens.
+
+**Hors périmètre :** synchronisation en ligne, plusieurs parties, remise à zéro.
+
+**Critères d'acceptation**
+- Une partie exportée puis importée est identique.
+- Un texte invalide affiche une erreur et ne change rien.
+- L'export et l'import fonctionnent hors ligne.
+- `npm test` et `npm run build` passent.
+
+## PC-25 : Achats par lots
+
+**Dépend de :** PC-24
+
+**Objectif :** acheter plusieurs Balls ou améliorations d'un coup.
+
+**Constat**
+- Une partie jouée à l'Hyper Ball demande environ 1 150 achats, un appui à chaque fois.
+
+**À faire**
+- Ajouter un choix de quantité à la boutique : ×1, ×10, Max.
+- Afficher le prix total de la quantité choisie.
+- Rendre la boutique accessible depuis le bilan de run.
+
+**Décisions**
+- Un lot ×10 est acheté en entier ou pas du tout.
+- Les prix unitaires ne changent pas : aucune remise.
+
+**À trancher**
+- « Max » pour les Balls : tout l'argent, ou une limite pour éviter de se ruiner par erreur.
+
+**Hors périmètre :** nouveaux articles.
+
+**Critères d'acceptation**
+- Un lot coûte exactement la somme des achats à l'unité, y compris pour les taps, dont le prix augmente.
+- L'argent ne devient jamais négatif.
+- L'écran de combat tient toujours sans défilement en portrait.
+- `npm test` et `npm run build` passent.
+
+## PC-26 : Laboratoire shiny
+
+**Dépend de :** PC-25
+
+**Objectif :** transformer des doublons et de l'argent en shiny.
+
+**Constat**
+- Une fois les 931 non-légendaires capturés, seules 14 à 24 espèces sont shiny, et environ 117 M₽ s'accumuleraient pendant la chasse aux légendaires.
+
+**À faire**
+- Ajouter à la fiche une section « Laboratoire », avec le coût et l'avancement.
+- Convertir des exemplaires normaux en un shiny de la même espèce.
+- Afficher dans `npm run simulate` l'argent gagné, dépensé et restant.
+
+**Décisions**
+- Coût : 10 exemplaires normaux (`SHINY_COPIES`) et 200 ₽ × la difficulté de la zone de l'espèce.
+- La puissance ne change pas, car un shiny compte comme 10 exemplaires.
+- Aucun exemplaire normal n'est à garder : le shiny obtenu maintient l'espèce capturée.
+- La sauvegarde ne change pas.
+
+**À trancher**
+- Confirmation avant la conversion, ou non : les mêmes exemplaires servent aux évolutions.
+
+**Hors périmètre :** conversion en série, conversion d'un shiny en exemplaires normaux.
+
+**Critères d'acceptation**
+- La conversion est impossible s'il manque des exemplaires ou de l'argent, et rien ne change alors.
+- La puissance de l'équipe est identique avant et après.
+- Le Pokédex, la fiche et l'argent se mettent à jour aussitôt.
+- `npm test` et `npm run build` passent.
+
+## PC-27 : Étoiles et Pokémon de la zone
+
+**Dépend de :** PC-26
+
+**Objectif :** voir ce qu'il reste à capturer dans une zone, et avoir une raison de rejouer celles qui sont terminées.
+
+**À faire**
+- Ouvrir depuis chaque carte du menu-monde la liste des Pokémon de la zone, avec les manquants masqués comme dans le Pokédex.
+- Afficher en haut de cette liste les étoiles de la zone et leurs conditions.
+- Afficher les étoiles de chaque zone dans le menu-monde.
+- Doubler la chance de shiny dans une zone qui a sa première étoile.
+- Annoncer une nouvelle étoile dans le bilan de run.
+
+**Décisions**
+- La liste reprend les cases du Pokédex : image, nom, exemplaires et shiny, ou silhouette et « ??? » pour un manquant.
+- Les légendaires sont dans la liste, signalés comme tels, car ils n'apparaissent qu'en boss.
+- Toucher un Pokémon capturé ouvre sa fiche. Le retour ramène à la liste de la zone, à la même position.
+- La liste d'une zone verrouillée est consultable, comme les régions verrouillées.
+- Étoiles : toutes les espèces non légendaires, tous les légendaires, cinq espèces en shiny. Elles s'obtiennent dans n'importe quel ordre.
+- Seule l'étoile des espèces a un effet : 2 % de chance de shiny au lieu de 1 %, boss compris.
+- Les 9 zones sans légendaire n'ont que deux étoiles.
+- Tout est calculé depuis la collection : la sauvegarde ne change pas.
+
+**À trancher**
+- Ouverture de la liste : en touchant la carte de la zone, ou par un bouton à côté de « Partir ».
+- Affichage du total d'étoiles : par région, pour le monde, ou les deux.
+
+**Hors périmètre :** récompense en argent, chance d'apparition de chaque Pokémon.
+
+**Critères d'acceptation**
+- La liste contient exactement les Pokémon de la zone et se met à jour après une capture ou une évolution.
+- Consulter la liste pendant un run ne l'interrompt pas.
+- Une sauvegarde existante affiche aussitôt les étoiles méritées.
+- La durée de `npm run simulate` à 3 taps/s reste proche de la référence (33,7 h).
+- Le menu-monde et la liste restent lisibles en portrait.
+- `npm test` et `npm run build` passent.
+
+## PC-28 : Leurre à légendaire
+
+**Dépend de :** PC-27
+
+**Objectif :** payer pour rencontrer plus souvent les légendaires.
+
+**Constat**
+- Avec des Hyper Balls, capturer les légendaires manquants demande environ 3 000 runs et 113 h après les autres espèces.
+
+**À faire**
+- Proposer le leurre sur l'écran d'équipe, dans les zones qui ont un légendaire.
+- Indiquer pendant le run que le leurre est actif.
+- Mesurer la chasse aux légendaires dans `npm run simulate`, avec et sans leurre.
+- Mettre à jour les décisions « Légendaires » et « Runs ».
+
+**Décisions**
+- Le leurre fait passer la chance d'un boss légendaire de 25 % à 50 %, pour un seul run.
+- Prix de départ : 60 ₽ × la difficulté de la zone, soit environ la moitié du gain d'un run.
+- Il est payé au lancement, et perdu si le joueur quitte le run ou recharge la page. La sauvegarde ne change pas.
+
+**À trancher**
+- Prix et chance définitifs, selon la simulation.
+
+**Hors périmètre :** stock de leurres, leurres à shiny ou à type.
+
+**Critères d'acceptation**
+- Sans leurre, la chance reste de 25 %.
+- Le leurre ne peut pas être acheté sans l'argent nécessaire ni dans une zone sans légendaire.
+- La chasse simulée est environ deux fois plus courte avec le leurre.
+- `npm test` et `npm run build` passent.
+
+## PC-29 : Filtres du Pokédex et de l'équipe
+
+**Dépend de :** PC-26
+
+**Objectif :** retrouver vite un Pokémon ou une action possible.
+
+**À faire**
+- Filtrer le Pokédex : tous, manquants, sans shiny, évolution prête, laboratoire prêt.
+- Filtrer la liste de l'écran d'équipe par type.
+- Afficher un message quand un filtre ne donne aucun résultat.
+
+**Décisions**
+- Les filtres du Pokédex s'appliquent à la région affichée.
+- Les filtres ne sont pas sauvegardés.
+
+**À trancher**
+- Présentation : rangée de boutons ou liste déroulante.
+- « Évolution prête » : toutes les évolutions possibles, ou seulement celles vers une espèce manquante.
+
+**Hors périmètre :** recherche par nom, tri.
+
+**Critères d'acceptation**
+- Le retour depuis une fiche garde le filtre et la position dans la grille.
+- L'équipe choisie ne change pas quand le filtre change.
+- Les écrans restent fluides avec 1 025 Pokémon capturés.
+- `npm test` et `npm run build` passent.
+
+## PC-30 : Cartes de dresseurs à collectionner
+
+**Dépend de :** PC-24, PC-26
+
+**Objectif :** dépenser son argent pour collectionner les cartes des dresseurs connus de l'univers Pokémon.
+
+**Constat**
+- PokéAPI ne propose aucune donnée sur les dresseurs : ni noms, ni équipes, ni images.
+
+**À faire**
+- Rédiger la liste des dresseurs : nom français, région, rôle, type et Pokémon emblématique. La faire valider avant d'écrire le code.
+- Ajouter le dossier des artworks à `.gitignore` avant d'y déposer la moindre image.
+- Donner au propriétaire la liste des fichiers à fournir, avec le nom exact, le format et la taille conseillée de chacun.
+- Vendre des pochettes par région et montrer la carte tirée.
+- Créer l'album dans le Menu : cartes par région, manquantes masquées, progression.
+- Passer la sauvegarde en version 3, avec le nombre d'exemplaires de chaque carte.
+- Décrire le dossier des artworks dans les pré-requis de `DEPLOY.md`.
+
+**Décisions**
+- La liste est un fichier du dépôt, écrit à la main. `npm run data` ne change pas.
+- Chaque carte montre l'artwork officiel du dresseur, sur un décor CSS. Le propriétaire récupère ces images à la main.
+- Les artworks vont dans `public/trainers`, ignoré par git comme les sprites : le dépôt est public et ces images appartiennent à Nintendo / The Pokémon Company.
+- Les artworks sont mis en cache à l'installation, comme les sprites.
+- Si un artwork manque, la carte affiche le sprite du Pokémon emblématique à la place.
+- Point de départ : 6 cartes par région, soit 54, dont le Maître quand la région en a un.
+- Une pochette contient une carte, tirée au hasard dans la région avec la même chance pour chacune. Elle s'achète uniquement avec l'argent du jeu.
+- Le deuxième exemplaire rend la carte brillante. Les suivants n'ont pas d'effet.
+- Une pochette est en vente dès que la première zone de sa région est ouverte.
+- Prix de départ : 300 ₽ × la difficulté de la dernière zone de la région, soit de 30 000 à 180 000 ₽. L'album complet coûterait en moyenne 14 M₽, et 23 M₽ avec toutes les cartes brillantes.
+- Les cartes ne donnent aucun bonus en combat.
+
+**À trancher**
+- Choix des 54 dresseurs.
+- Images fournies directement en WebP, ou converties par un script avec ImageMagick.
+- Cartes déjà brillantes : les laisser dans le tirage, ou les en retirer pour éviter les pochettes inutiles.
+
+**Hors périmètre :** raretés, échanges, combats contre les dresseurs, téléchargement automatique des artworks.
+
+**Critères d'acceptation**
+- Les noms français et les Pokémon emblématiques ont été vérifiés sur une source fiable.
+- Chaque Pokémon emblématique existe dans `src/data/pokemon.json`, ce qu'un test vérifie.
+- `git status` ne montre aucun artwork, et aucun n'est versionné.
+- Les sauvegardes des versions 1 et 2 gardent toute leur progression.
+- La carte tirée est sauvegardée avant d'être affichée.
+- L'album et ses artworks s'affichent hors ligne. Un artwork absent n'empêche ni le build ni la lecture de la carte.
+- Les textes des cartes atteignent 4,5:1.
+- `npm test` et `npm run build` passent.
+
+## PC-31 : Badges
+
+**Dépend de :** PC-27, PC-30
+
+**Objectif :** proposer des objectifs à long terme.
+
+**À faire**
+- Définir les badges et leurs conditions dans un module de règles sans accès au DOM.
+- Les afficher dans le Menu, avec leur avancement.
+- Annoncer un nouveau badge.
+
+**Décisions**
+- Familles : région complète, type complet, nombre de shiny, légendaires, étoiles de zone, album de cartes.
+- Les badges sont calculés depuis la sauvegarde, sans nouveau champ.
+- Pas de récompense en argent : les badges débloqueront des cadres dans PC-32.
+- Dessins originaux en CSS ou SVG, sans reprendre les badges d'arène officiels.
+
+**À trancher**
+- Liste et paliers exacts.
+- Une région ou un type complet : légendaires compris, ou non.
+
+**Hors périmètre :** objectifs quotidiens, bonus en combat.
+
+**Critères d'acceptation**
+- Une sauvegarde existante affiche aussitôt les badges mérités, sans série d'annonces au chargement.
+- Chaque badge manquant indique sa condition et son avancement.
+- `npm test` et `npm run build` passent.
+
+## PC-32 : Ma carte de dresseur
+
+**Dépend de :** PC-30, PC-31
+
+**Objectif :** créer sa propre carte et la personnaliser avec sa collection.
+
+**À faire**
+- Créer l'écran « Ma carte » dans le Menu.
+- Afficher le pseudo, le Pokémon favori, les espèces capturées, les shiny, les étoiles et les badges.
+- Permettre de choisir le décor, le titre, le cadre et les cartes exposées.
+- Passer la sauvegarde en version 4.
+
+**Décisions**
+- Chaque carte de dresseur possédée débloque son décor et un titre lié au dresseur. Sa version brillante débloque un décor brillant.
+- Les badges débloquent les cadres.
+- Le joueur peut exposer jusqu'à 3 cartes de sa collection.
+- La sauvegarde ne garde que les choix : ce qui est débloqué se calcule.
+- Le pseudo reste sur l'appareil et s'affiche comme du texte simple.
+
+**À trancher**
+- Longueur maximale du pseudo, et pseudo par défaut.
+- Forme des titres, par exemple « Élève de Pierre ».
+
+**Hors périmètre :** export en image, partage, avatar dessiné.
+
+**Critères d'acceptation**
+- Une ancienne sauvegarde obtient une carte par défaut et garde sa progression.
+- Un élément non débloqué ne peut pas être choisi, et la sauvegarde reste valide si un choix n'existe plus.
+- Les textes atteignent 4,5:1 sur tous les décors.
+- La carte tient en portrait sur téléphone.
+- `npm test` et `npm run build` passent.
+
+## PC-33 : Souvenirs de voyage
+
+**Dépend de :** PC-32
+
+**Objectif :** acheter un objet de collection dans chaque zone et l'exposer.
+
+**À faire**
+- Créer une vitrine dans le Menu, rangée par région.
+- Vendre un souvenir par zone, soit 55.
+- Dessiner un objet SVG par biome, soit 7, décliné aux couleurs de chaque région.
+- Passer la sauvegarde en version 5, avec la liste des souvenirs achetés.
+
+**Décisions**
+- Un souvenir s'achète une seule fois, quand sa zone est ouverte.
+- Prix de départ : 300 ₽ × la difficulté de la zone, soit environ 5 M₽ pour les 55.
+- Les souvenirs sont décoratifs, sans bonus.
+- Dessins originaux, versionnés dans le dépôt.
+
+**À trancher**
+- Les 7 objets et les 9 palettes, à choisir sur captures d'écran.
+- Exposer un souvenir sur « Ma carte », ou non.
+
+**Hors périmètre :** revente, souvenirs aléatoires.
+
+**Critères d'acceptation**
+- Les sauvegardes des versions 1 à 4 gardent toute leur progression.
+- Un souvenir ne peut être acheté ni deux fois, ni sans l'argent nécessaire, ni dans une zone fermée.
+- La vitrine fonctionne hors ligne et reste lisible en portrait.
+- `npm test` et `npm run build` passent.
+
+## PC-34 : Runs à défi
+
+**Dépend de :** PC-28
+
+**Objectif :** varier les runs et les équipes avec des contraintes facultatives.
+
+**À faire**
+- Proposer un défi facultatif sur l'écran d'équipe.
+- Vérifier la contrainte avant le lancement et afficher le défi pendant le run et dans le bilan.
+- Comparer chaque défi au run normal dans `npm run simulate`.
+
+**Décisions**
+- Deux défis au départ : équipe d'un seul type, où chaque membre possède le type choisi, et boss géant, avec 3 fois plus de PV.
+- Un seul défi par run.
+- Récompense : chance de shiny doublée pendant le run.
+- Aucune défaite possible, comme pour les autres runs.
+- La sauvegarde ne change pas.
+
+**À trancher**
+- Cumul avec l'étoile de zone, qui donnerait 4 % de chance de shiny.
+- Argent du boss géant : selon ses PV réels, donc 3 fois plus, ou comme un boss normal.
+- Nouvelle espèce capturée pendant un défi d'un seul type : elle prend aujourd'hui une place libre, même sans avoir le bon type.
+
+**Hors périmètre :** limite de temps, défis quotidiens, classements.
+
+**Critères d'acceptation**
+- Un run sans défi garde les mêmes règles et la même durée.
+- Un défi ne peut pas être lancé si l'équipe ne respecte pas sa contrainte.
+- La simulation montre un intérêt réel, sans rendre le run normal inutile.
+- `npm test` et `npm run build` passent.
