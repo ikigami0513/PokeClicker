@@ -1,9 +1,10 @@
-// Display of the world menu: one card per biome of the selected region. The rules are in game.ts.
+// Display of the world menu: total of the stars, and one card per biome of the selected region.
+// The rules are in game.ts.
 import { BIOME_NAMES, REGION_NAMES, ZONES, isSameZone } from "./biomes.ts";
 import type { RegionId, Zone } from "./biomes.ts";
 import { createElement } from "./dom.ts";
-import { getWorldProgress, isCaught } from "./game.ts";
-import type { ZoneProgress } from "./game.ts";
+import { getWorldProgress, getZoneStars, isCaught } from "./game.ts";
+import type { ZoneProgress, ZoneStar } from "./game.ts";
 import { createRegionSelector } from "./region-selector.ts";
 import type { Collection, Pokemon } from "./types.ts";
 
@@ -21,6 +22,7 @@ interface Card {
   /** The previous zone is undefined for the first one. */
   update(
     progress: ZoneProgress,
+    stars: readonly ZoneStar[],
     previous: ZoneProgress | undefined,
     collection: Collection,
     runZone: Zone | null,
@@ -38,12 +40,28 @@ function getUnlockCondition({ zone, missingForNext }: ZoneProgress, region: Regi
   return `${name} : ${missingForNext} ${species} à capturer`;
 }
 
+function countEarned(stars: readonly ZoneStar[]): number {
+  return stars.filter(({ earned }) => earned).length;
+}
+
+/** Such as "Kanto 4/19" */
+function formatStarTotal(label: string, stars: readonly ZoneStar[]): string {
+  return `${label} ${countEarned(stars)}/${stars.length}`;
+}
+
 function createCard(
   zone: Zone,
   index: number,
   legendaries: readonly Pokemon[],
   onChoose: (zone: Zone) => void,
+  onOpen: (zone: Zone) => void,
 ): Card {
+  // The CSS extends it over the whole left part of the card.
+  const openButton = createElement("button", "biome-open", `${BIOME_NAMES[zone.biome]} ›`);
+  openButton.type = "button";
+  openButton.addEventListener("click", () => onOpen(zone));
+  const starsText = createElement("span", "biome-stars");
+  starsText.role = "img";
   const countText = createElement("span", "biome-count");
   const progressFill = createElement("div", "progress-fill");
   const progressBar = createElement("div", "progress-bar", progressFill);
@@ -60,7 +78,8 @@ function createCard(
       createElement(
         "div",
         "biome-heading",
-        createElement("h2", "biome-title", BIOME_NAMES[zone.biome]),
+        createElement("h2", "biome-title", openButton),
+        starsText,
         countText,
       ),
       progressBar,
@@ -72,8 +91,12 @@ function createCard(
   return {
     element,
     index,
-    update({ unlocked, caught, total }, previous, collection, runZone) {
+    update({ unlocked, caught, total }, stars, previous, collection, runZone) {
       element.classList.toggle("is-locked", !unlocked);
+      // Every earned star first, whatever the condition
+      const earned = countEarned(stars);
+      starsText.textContent = "★".repeat(earned) + "☆".repeat(stars.length - earned);
+      starsText.ariaLabel = `Étoiles : ${earned} sur ${stars.length}`;
       countText.textContent = `${caught}/${total}`;
       progressFill.style.transform = `scaleX(${caught / total})`;
       button.disabled = !unlocked;
@@ -98,21 +121,25 @@ export function createWorldScreen(
   pokedex: readonly Pokemon[],
   onChooseZone: (zone: Zone) => void,
   onChooseRegion: (region: RegionId) => void,
+  onOpenZone: (zone: Zone) => void,
 ): WorldScreen {
   const selector = createRegionSelector(onChooseRegion);
   const list = createElement("ul", "world");
+  const starsTotal = createElement("p", "world-stars");
+  let currentRegion: RegionId = "kanto";
   let cards: Card[] = [];
-  parent.append(selector.element, list);
+  parent.append(selector.element, starsTotal, list);
 
   return {
     showRegion(region) {
+      currentRegion = region;
       selector.show(region);
       cards = ZONES.flatMap((zone, index) => {
         if (zone.region !== region) return [];
         const legendaries = pokedex.filter(
           (pokemon) => isSameZone(pokemon, zone) && pokemon.legendary,
         );
-        return [createCard(zone, index, legendaries, onChooseZone)];
+        return [createCard(zone, index, legendaries, onChooseZone, onOpenZone)];
       });
       list.replaceChildren(...cards.map(({ element }) => element));
       list.scrollTop = 0;
@@ -120,8 +147,12 @@ export function createWorldScreen(
 
     update(collection, runZone) {
       const world = getWorldProgress(pokedex, collection);
-      for (const card of cards) {
-        card.update(world[card.index], world[card.index - 1], collection, runZone);
+      const stars = ZONES.map((zone) => getZoneStars(pokedex, collection, zone));
+      const regionStars = stars.filter((_, index) => ZONES[index].region === currentRegion);
+      const regionTotal = formatStarTotal(REGION_NAMES[currentRegion], regionStars.flat());
+      starsTotal.textContent = `★ ${regionTotal} · ${formatStarTotal("Monde", stars.flat())}`;
+      for (const { index, update } of cards) {
+        update(world[index], stars[index], world[index - 1], collection, runZone);
       }
     },
   };

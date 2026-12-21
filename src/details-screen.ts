@@ -71,7 +71,7 @@ export function createDetailsScreen(
 ): DetailsScreen {
   let current: Pokemon | null = null;
 
-  const backButton = createElement("button", "details-back", "‹ Pokédex");
+  const backButton = createElement("button", "details-back", "‹ Retour");
   backButton.type = "button";
   backButton.addEventListener("click", onBack);
   const placeholder = createElement("span", "sprite-placeholder", "?");

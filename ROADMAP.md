@@ -30,7 +30,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-24 : Menu, export et import de la partie
 - [x] PC-25 : Achats par lots
 - [x] PC-26 : Laboratoire shiny
-- [ ] PC-27 : Étoiles et Pokémon de la zone
+- [x] PC-27 : Étoiles et Pokémon de la zone
 - [ ] PC-28 : Leurre à légendaire
 - [ ] PC-29 : Filtres du Pokédex et de l'équipe
 - [ ] PC-30 : Cartes de dresseurs à collectionner
@@ -58,6 +58,8 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Starter :** une nouvelle partie commence par le choix de Bulbizarre, Salamèche ou Carapuce, capturé comme un autre Pokémon. Le choix s'affiche tant que rien n'est capturé, sans champ dans la sauvegarde.
 - **Évolutions :** depuis la fiche, une évolution dépense 3 exemplaires normaux de la forme de base et donne un exemplaire normal de l'évolution, capturée comme un autre Pokémon. La forme de base garde toujours un exemplaire, et les shiny ne sont jamais dépensés. L'évolution n'est possible que si la zone de la forme évoluée est ouverte. Pour une branche (Évoli), le joueur choisit. La sauvegarde ne change pas.
 - **Laboratoire :** depuis la fiche, une conversion dépense 10 exemplaires normaux et 200 ₽ × la difficulté de la zone de l'espèce, et donne un shiny de la même espèce, légendaires compris. La puissance ne change pas. Il peut ne rester aucun exemplaire normal. Une confirmation est demandée. La sauvegarde ne change pas.
+- **Étoiles :** chaque zone en a une pour toutes ses espèces non légendaires, une pour tous ses légendaires s'il y en a, et une pour cinq espèces en shiny, légendaires compris. La première porte la chance de shiny de 1 % à 2 % dans la zone, boss compris. Le bilan annonce les nouvelles étoiles de la zone du run. Tout est calculé depuis la collection, sans changer la sauvegarde.
+- **Liste d'une zone :** elle s'ouvre en touchant la partie gauche de sa carte dans le menu-monde, même si la zone est verrouillée. Le total d'étoiles s'affiche pour la région et pour le monde.
 - **Interface :** boîtes gris chaud clair à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Boutons un peu plus clairs que leur boîte. Police Fredoka (SIL OFL 1.1), stockée en local.
 
 **Hors MVP :** gains hors ligne, sons.

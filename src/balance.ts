@@ -41,6 +41,12 @@ export const HP_PER_BASE_HP = 0.5;
 /** Share of encounters reserved for the Pokémon of the zone not caught yet */
 export const MISSING_ENCOUNTER_RATE = 0.5;
 export const SHINY_RATE = 1 / 100;
+/** In a zone where every non-legendary species is caught, boss included */
+export const STAR_SHINY_RATE = 2 / 100;
+
+// Stars of a zone
+/** Species to own as a shiny, legendary ones included */
+export const SHINY_STAR_SPECIES = 5;
 
 // Money
 export const MONEY_PER_HP = 0.2;

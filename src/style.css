@@ -78,6 +78,7 @@ body {
 .panel,
 .progress,
 .biome-card,
+.zone-box,
 .details,
 .team,
 .menu-box {
@@ -258,6 +259,8 @@ body {
 .biome-count,
 .progress-texts,
 .progress-total,
+.world-stars,
+.zone-stars,
 .cell-number,
 .cell-counts,
 .details-value,
@@ -525,6 +528,14 @@ body {
 }
 
 /* World menu */
+/* On the background, under the name of the region */
+.world-stars {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+}
+
 /* Fits on a common phone, and scrolls on a smaller one */
 .world {
   flex: 1;
@@ -544,25 +555,57 @@ body {
   padding: 6px 8px 9px 12px;
 }
 
-.biome-card.is-locked .biome-heading,
+/* Only the bar: the name still opens the list of the zone. */
 .biome-card.is-locked .progress-bar {
   opacity: 0.45;
 }
 
 .biome-info {
+  position: relative;
   flex: 1;
   min-width: 0;
 }
 
 .biome-heading {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
   margin-bottom: 4px;
 }
 
 .biome-title {
   font-size: 1rem;
   font-weight: 600;
+}
+
+.biome-open {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* The whole left part of the card opens the list, up to the edges of the card. */
+.biome-open::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0 -9px -12px;
+  /* Over the bar of a locked zone, whose opacity would put it in front */
+  z-index: 1;
+  border-radius: 7px;
+}
+
+.biome-open:active::after {
+  background-color: rgb(38 48 79 / 12%);
+}
+
+.biome-stars {
+  color: var(--color-money);
+}
+
+.biome-count {
+  margin-left: auto;
 }
 
 .biome-detail {
@@ -578,6 +621,40 @@ body {
   min-height: 48px;
   padding: 4px;
   font-size: 0.8125rem;
+}
+
+/* List of a zone: its stars stay in reach, only the cells scroll */
+.zone-box {
+  flex-shrink: 0;
+  padding: 8px 12px;
+}
+
+.zone-title {
+  margin-bottom: 4px;
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.zone-stars {
+  font-size: 0.875rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.zone-star-effect {
+  font-weight: 400;
+}
+
+/* Takes a whole line between the cells */
+.grid-heading {
+  grid-column: 1 / -1;
+}
+
+.grid-title {
+  padding: 4px 0;
+  color: var(--color-on-bg);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 /* Pokédex */

@@ -2,13 +2,17 @@
 import { RUN_LENGTH } from "./balance.ts";
 import { BIOME_NAMES, REGION_NAMES, getZoneName, isSameZone } from "./biomes.ts";
 import type { Zone } from "./biomes.ts";
-import { createElement, formatMoney, formatName } from "./dom.ts";
+import { STAR_NAMES, createElement, formatMoney, formatName } from "./dom.ts";
+import type { StarId } from "./game.ts";
 import type { Run } from "./run.ts";
 import { WORLD_HASH } from "./status-bar.ts";
 
 export interface RunSummary {
-  /** The last two are the furthest open zones at the start and at the end of the run. */
-  show(run: Run, previousZone: Zone, furthestZone: Zone): void;
+  /**
+   * The two zones are the furthest open ones at the start and at the end of the run. The stars
+   * are the ones of the zone of the run earned in the meantime.
+   */
+  show(run: Run, previousZone: Zone, furthestZone: Zone, newStars: readonly StarId[]): void;
   hide(): void;
 }
 
@@ -18,11 +22,17 @@ function getUnlockText(previous: Zone, furthest: Zone): string {
     : `Nouvelle région : ${REGION_NAMES[furthest.region]}`;
 }
 
+function getStarsText(stars: readonly StarId[]): string {
+  const label = stars.length > 1 ? "Nouvelles étoiles" : "Nouvelle étoile";
+  return `★ ${label} : ${stars.map((id) => STAR_NAMES[id]).join(", ")}`;
+}
+
 export function createRunSummary(parent: HTMLElement, onRestart: () => void): RunSummary {
   const zoneName = createElement("p", "zone-name");
   const moneyText = createElement("p", "money");
   const captureCount = createElement("p", "summary-count");
   const unlockText = createElement("p", "summary-unlock");
+  const starsText = createElement("p", "summary-unlock");
   const captureList = createElement("ul", "summary-captures");
   const restartButton = createElement("button", "summary-button is-main", "Relancer");
   restartButton.type = "button";
@@ -36,6 +46,7 @@ export function createRunSummary(parent: HTMLElement, onRestart: () => void): Ru
     createElement("h1", "summary-title", "Run terminé"),
     moneyText,
     unlockText,
+    starsText,
     captureCount,
     captureList,
     createElement("div", "summary-actions", worldLink, restartButton),
@@ -44,11 +55,13 @@ export function createRunSummary(parent: HTMLElement, onRestart: () => void): Ru
   parent.append(summary);
 
   return {
-    show({ zone, captures, money }, previousZone, furthestZone) {
+    show({ zone, captures, money }, previousZone, furthestZone, newStars) {
       zoneName.textContent = getZoneName(zone);
       moneyText.textContent = `+${formatMoney(money)}`;
       unlockText.hidden = isSameZone(previousZone, furthestZone);
       unlockText.textContent = getUnlockText(previousZone, furthestZone);
+      starsText.hidden = newStars.length === 0;
+      starsText.textContent = getStarsText(newStars);
       captureCount.textContent = `Captures : ${captures.length}/${RUN_LENGTH}`;
       captureList.replaceChildren(
         ...captures.map((wild) => createElement("li", "", formatName(wild))),

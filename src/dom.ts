@@ -1,3 +1,4 @@
+import type { StarId } from "./game.ts";
 import { TYPE_NAMES } from "./pokemon-types.ts";
 import type { TypeId } from "./pokemon-types.ts";
 import type { Ball, CaptureCount, Pokemon, WildPokemon } from "./types.ts";
@@ -8,6 +9,13 @@ export const BALLS: readonly { ball: Ball; label: string }[] = [
   { ball: "superBall", label: "Super Ball" },
   { ball: "hyperBall", label: "Hyper Ball" },
 ];
+
+/** French names of the stars of a zone */
+export const STAR_NAMES: Record<StarId, string> = {
+  species: "Espèces",
+  legendaries: "Légendaires",
+  shiny: "Espèces en shiny",
+};
 
 export function createElement<K extends keyof HTMLElementTagNameMap>(
   tag: K,

@@ -11,6 +11,7 @@ import {
   getClickShare,
   getClickUpgradeCost,
   getDifficulty,
+  getEarnedStars,
   getEffectiveness,
   getEvolutionRequirement,
   getEvolutions,
@@ -19,11 +20,13 @@ import {
   getPokedexProgress,
   getPokemonPower,
   getReward,
+  getShinyRate,
   getTeamMultiplier,
   getTeamPower,
   getTypeMultiplier,
   getWorldProgress,
   getZoneInhabitants,
+  getZoneStars,
   pickBoss,
   pickWildPokemon,
   rollCapture,
@@ -331,6 +334,53 @@ test("without a legendary Pokémon, every inhabitant can be the boss", () => {
 test("one encounter out of 100 is shiny", () => {
   assert.equal(pickWildPokemon(pokedex, meadow, {}, sequence(0, 0, 0.009)).shiny, true);
   assert.equal(pickWildPokemon(pokedex, meadow, {}, sequence(0, 0, 0.01)).shiny, false);
+});
+
+test("a zone has a star for its species, one for its legendaries and one for 5 shinies", () => {
+  assert.deepEqual(getZoneStars(pokedex, {}, sea), [
+    { id: "species", count: 0, required: 1, earned: false },
+    { id: "legendaries", count: 0, required: 1, earned: false },
+    { id: "shiny", count: 0, required: 5, earned: false },
+  ]);
+  // In any order
+  assert.deepEqual(getEarnedStars(pokedex, { 3: caught }, sea), ["legendaries"]);
+  assert.deepEqual(getEarnedStars(pokedex, { 4: caught }, sea), ["species"]);
+  // Another zone does not count.
+  assert.deepEqual(getEarnedStars(pokedex, { 4: caught }, meadow), []);
+});
+
+test("only the 9 zones without a legendary Pokémon have two stars", () => {
+  const counts = ZONES.map((zone) => getZoneStars(fullPokedex, {}, zone).length);
+  assert.equal(counts.filter((count) => count === 2).length, 9);
+  assert.equal(counts.filter((count) => count === 3).length, ZONES.length - 9);
+});
+
+test("the shiny star needs 5 different species, legendary ones included", () => {
+  const inhabitants = fullPokedex.filter((pokemon) => isSameZone(pokemon, sea));
+  const [legendaryId] = inhabitants.filter((pokemon) => pokemon.legendary).map(({ id }) => id);
+  const ids = inhabitants.filter((pokemon) => !pokemon.legendary).map(({ id }) => id);
+  const shiny = { normal: 0, shiny: 2 };
+  const catchShinies = (...shinyIds: number[]): Collection =>
+    Object.fromEntries(shinyIds.map((id) => [id, shiny]));
+  const four = catchShinies(...ids.slice(0, 4));
+  assert.deepEqual(getEarnedStars(fullPokedex, four, sea), []);
+  const five = { ...four, [legendaryId]: shiny };
+  assert.deepEqual(getEarnedStars(fullPokedex, five, sea), ["legendaries", "shiny"]);
+  // The count stops at what is required.
+  const six = getZoneStars(fullPokedex, catchShinies(...ids.slice(0, 6)), sea);
+  assert.deepEqual(six[2], { id: "shiny", count: 5, required: 5, earned: true });
+});
+
+test("the star of the species doubles the shiny rate in its zone, boss included", () => {
+  assert.equal(getShinyRate(pokedex, { 3: caught }, sea), 0.01);
+  assert.equal(getShinyRate(pokedex, { 4: caught }, sea), 0.02);
+  assert.equal(getShinyRate(pokedex, { 4: caught }, meadow), 0.01);
+  const isShiny = (value: number): boolean =>
+    pickWildPokemon(pokedex, sea, { 4: caught }, sequence(0, value)).shiny;
+  assert.equal(isShiny(0.019), true);
+  assert.equal(isShiny(0.02), false);
+  assert.equal(pickBoss(pokedex, sea, { 4: caught }, sequence(0, 0, 0.019)).shiny, true);
+  assert.equal(pickBoss(pokedex, sea, {}, sequence(0, 0, 0.019)).shiny, false);
 });
 
 test("each evolved species knows its ancestor, with branches", () => {

@@ -26,6 +26,8 @@ import {
   SHINY_BASE_PRICE,
   SHINY_COPIES,
   SHINY_RATE,
+  SHINY_STAR_SPECIES,
+  STAR_SHINY_RATE,
   SUPER_EFFECTIVE_MULTIPLIER,
   TEAM_POWER_MULTIPLIER,
   TEAM_SIZE,
@@ -130,6 +132,65 @@ export function isZoneOpen(
   return getWorldProgress(pokedex, collection).some(
     (progress) => progress.unlocked && isSameZone(progress.zone, zone),
   );
+}
+
+/** One for every non-legendary species, one for every legendary, one for the shinies */
+export type StarId = "species" | "legendaries" | "shiny";
+
+export interface ZoneStar {
+  id: StarId;
+  /** Never above what is required */
+  count: number;
+  required: number;
+  earned: boolean;
+}
+
+function createStar(id: StarId, count: number, required: number): ZoneStar {
+  return { id, count: Math.min(count, required), required, earned: count >= required };
+}
+
+/**
+ * Stars of a zone, earned or not. There are only two without a legendary Pokémon. A caught
+ * species and a shiny are never lost, so an earned star is not either.
+ */
+export function getZoneStars(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+  zone: Zone,
+): ZoneStar[] {
+  const inhabitants = pokedex.filter((pokemon) => isSameZone(pokemon, zone));
+  const isLegendary = ({ legendary }: Pokemon): boolean => legendary;
+  const legendaries = getPokedexProgress(inhabitants.filter(isLegendary), collection);
+  const all = getPokedexProgress(inhabitants, collection);
+  const stars = [
+    createStar("species", all.caught - legendaries.caught, all.total - legendaries.total),
+  ];
+  if (legendaries.total > 0) {
+    stars.push(createStar("legendaries", legendaries.caught, legendaries.total));
+  }
+  stars.push(createStar("shiny", all.shiny, SHINY_STAR_SPECIES));
+  return stars;
+}
+
+export function getEarnedStars(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+  zone: Zone,
+): StarId[] {
+  return getZoneStars(pokedex, collection, zone)
+    .filter(({ earned }) => earned)
+    .map(({ id }) => id);
+}
+
+/** Chance that a wild Pokémon of the zone is shiny. Only the star of the species raises it. */
+export function getShinyRate(
+  pokedex: readonly Pokemon[],
+  collection: Collection,
+  zone: Zone,
+): number {
+  return getEarnedStars(pokedex, collection, zone).includes("species")
+    ? STAR_SHINY_RATE
+    : SHINY_RATE;
 }
 
 export function getMaxHp(pokemon: Pokemon, boss: boolean): number {
@@ -294,8 +355,13 @@ export function rollCapture(
   return random() < getCaptureChance(pokemon, ball);
 }
 
-function createWild(pokemon: Pokemon, boss: boolean, random: Random): WildPokemon {
-  return { pokemon, shiny: random() < SHINY_RATE, boss, maxHp: getMaxHp(pokemon, boss) };
+function createWild(
+  pokemon: Pokemon,
+  boss: boolean,
+  shinyRate: number,
+  random: Random,
+): WildPokemon {
+  return { pokemon, shiny: random() < shinyRate, boss, maxHp: getMaxHp(pokemon, boss) };
 }
 
 /** Picks a Pokémon living in the given zone. The legendary ones only appear as a boss. */
@@ -311,7 +377,8 @@ export function pickWildPokemon(
   const missing = inhabitants.filter((pokemon) => !isCaught(collection, pokemon.id));
   const pickMissing = missing.length > 0 && random() < MISSING_ENCOUNTER_RATE;
   const candidates = pickMissing ? missing : inhabitants;
-  return createWild(candidates[Math.floor(random() * candidates.length)], false, random);
+  const shinyRate = getShinyRate(pokedex, collection, zone);
+  return createWild(candidates[Math.floor(random() * candidates.length)], false, shinyRate, random);
 }
 
 /**
@@ -330,5 +397,6 @@ export function pickBoss(
   const pickLegendary = legendaries.length > 0 && random() < LEGENDARY_BOSS_RATE;
   let candidates = inhabitants.filter(({ legendary }) => !legendary);
   if (pickLegendary) candidates = missing.length > 0 ? missing : legendaries;
-  return createWild(candidates[Math.floor(random() * candidates.length)], true, random);
+  const shinyRate = getShinyRate(pokedex, collection, zone);
+  return createWild(candidates[Math.floor(random() * candidates.length)], true, shinyRate, random);
 }

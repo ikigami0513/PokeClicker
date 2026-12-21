@@ -1,4 +1,6 @@
 // Top bar, shared by every screen: money, damage of a tap and navigation.
+import { ZONES } from "./biomes.ts";
+import type { Zone } from "./biomes.ts";
 import { createElement, formatMoney } from "./dom.ts";
 
 /** Addresses of the views. Any other hash shows the fight. */
@@ -18,7 +20,25 @@ export function parseDetailsHash(hash: string): number | null {
   return id === undefined ? null : Number(id);
 }
 
-export type View = "battle" | "details" | "menu" | "pokedex" | "starter" | "team" | "world";
+/** Address of the list of a zone. It starts like the one of the world menu. */
+export function getZoneHash({ region, biome }: Zone): string {
+  return `${WORLD_HASH}/${region}/${biome}`;
+}
+
+/** Returns null if the address is not the one of a zone. */
+export function parseZoneHash(hash: string): Zone | null {
+  return ZONES.find((zone) => getZoneHash(zone) === hash) ?? null;
+}
+
+export type View =
+  | "battle"
+  | "details"
+  | "menu"
+  | "pokedex"
+  | "starter"
+  | "team"
+  | "world"
+  | "zone";
 
 export interface StatusBar {
   updateMoney(money: number): void;
@@ -67,9 +87,13 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
       worldLink.hidden = view === "world" || view === "starter";
       // The address of the world menu shows the starters until one is chosen.
       worldLink.textContent = needsStarter ? "Retour" : "Monde";
-      // The details have their own button to go back to the Pokédex.
+      // The details have their own button to go back. No room for a fourth link on a zone.
       pokedexLink.hidden =
-        view === "pokedex" || view === "details" || view === "menu" || needsStarter;
+        view === "pokedex" ||
+        view === "details" ||
+        view === "zone" ||
+        view === "menu" ||
+        needsStarter;
       // No room for a fourth link on the team screen. The starter screen has its own link.
       menuLink.hidden = view === "menu" || view === "team" || view === "starter";
     },

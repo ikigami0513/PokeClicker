@@ -10,11 +10,13 @@ import { createDetailsScreen } from "./details-screen.ts";
 import { createElement, getDetailsUrl } from "./dom.ts";
 import {
   getClickDamage,
+  getEarnedStars,
   getFurthestZone,
   getPokedexProgress,
   getTeamPower,
   isCaught,
 } from "./game.ts";
+import type { StarId } from "./game.ts";
 import { createMenuScreen } from "./menu-screen.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
@@ -41,12 +43,15 @@ import {
   WORLD_HASH,
   createStatusBar,
   getDetailsHash,
+  getZoneHash,
   parseDetailsHash,
+  parseZoneHash,
 } from "./status-bar.ts";
 import type { View } from "./status-bar.ts";
 import { createTeamScreen } from "./team-screen.ts";
 import type { Ball, Pokemon } from "./types.ts";
 import { createWorldScreen } from "./world-screen.ts";
+import { createZoneScreen } from "./zone-screen.ts";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (app === null) throw new Error("Missing #app element");
@@ -56,6 +61,8 @@ interface Battle {
   combat: Combat;
   /** Furthest open zone at the start of the run, to announce a new one in the summary */
   furthestZone: Zone;
+  /** Stars of the zone at the start of the run, to announce the new ones in the summary */
+  earnedStars: readonly StarId[];
   /** Team power against the current opponent, the base of the taps */
   power: number;
 }
@@ -76,6 +83,7 @@ let nextStep: number | undefined;
 const statusBar = createStatusBar(app);
 const battleView = createElement("div", "view");
 const worldView = createElement("div", "view");
+const zoneView = createElement("div", "view");
 const pokedexView = createElement("div", "view");
 const detailsView = createElement("div", "view");
 const teamView = createElement("div", "view");
@@ -85,7 +93,16 @@ const menuView = createElement("div", "view");
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
 showCurrentView();
-app.append(battleView, worldView, pokedexView, detailsView, teamView, starterView, menuView);
+app.append(
+  battleView,
+  worldView,
+  zoneView,
+  pokedexView,
+  detailsView,
+  teamView,
+  starterView,
+  menuView,
+);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
@@ -131,14 +148,17 @@ const worldScreen = createWorldScreen(
     location.hash = "";
   },
   showRegion,
+  (zone) => {
+    location.hash = getZoneHash(zone);
+  },
 );
 
-const pokedexScreen = createPokedexScreen(pokedexView, pokedex, showRegion, ({ id }) => {
-  location.hash = getDetailsHash(id);
-});
+const zoneScreen = createZoneScreen(zoneView, pokedex, openDetails);
 
-// The details only open from the Pokédex, so it is always the previous page. A link would add
-// a page, and the back button would then open the details again.
+const pokedexScreen = createPokedexScreen(pokedexView, pokedex, showRegion, openDetails);
+
+// The details open from the Pokédex or from the list of a zone: always the previous page. A link
+// would add a page, and the back button would then open the details again.
 const detailsScreen = createDetailsScreen(
   detailsView,
   pokedex,
@@ -154,8 +174,8 @@ const detailsScreen = createDetailsScreen(
       battle.power = getTeamPower(pokedex, save.collection, save.team, opponents);
       showTapDamage(battle);
     }
-    pokedexScreen.update(save.collection, base);
-    pokedexScreen.update(save.collection, target);
+    updateCells(base);
+    updateCells(target);
     detailsScreen.update(save, base);
     updateProgress();
   },
@@ -163,7 +183,7 @@ const detailsScreen = createDetailsScreen(
     if (!convertToShiny(save, pokemon)) return false;
     saveGame(save);
     // The team power is the same, so the taps do not change.
-    pokedexScreen.update(save.collection, pokemon);
+    updateCells(pokemon);
     detailsScreen.update(save, pokemon);
     updateProgress();
     return true;
@@ -187,7 +207,7 @@ createStarterScreen(starterView, starters, (pokemon) => {
   chooseStarter(save, pokemon.id);
   saveGame(save);
   teamPower = getTeamPower(pokedex, save.collection, save.team);
-  pokedexScreen.update(save.collection, pokemon);
+  updateCells(pokemon);
   updateProgress();
   showCurrentView();
 });
@@ -209,6 +229,10 @@ function getRunZone(): Zone | null {
   return battle === null || isRunOver(battle.run) ? null : battle.run.zone;
 }
 
+function openDetails({ id }: Pokemon): void {
+  location.hash = getDetailsHash(id);
+}
+
 /** Pokémon of the address, or null if it has none or if the Pokémon is not caught */
 function getOpenPokemon(): Pokemon | null {
   const id = parseDetailsHash(location.hash);
@@ -216,12 +240,13 @@ function getOpenPokemon(): Pokemon | null {
   return pokedex.find((pokemon) => pokemon.id === id) ?? null;
 }
 
-function getCurrentView(openPokemon: Pokemon | null): View {
+function getCurrentView(openPokemon: Pokemon | null, openZone: Zone | null): View {
   // Before the starter, to import a game on a new phone
   if (location.hash === MENU_HASH) return "menu";
   if (needsStarter()) return "starter";
   if (openPokemon !== null) return "details";
   if (location.hash.startsWith(POKEDEX_HASH)) return "pokedex";
+  if (openZone !== null) return "zone";
   if (location.hash === TEAM_HASH && teamZone !== null) return "team";
   return location.hash === WORLD_HASH || battle === null ? "world" : "battle";
 }
@@ -229,15 +254,18 @@ function getCurrentView(openPokemon: Pokemon | null): View {
 /** The open view is kept in the address, for the back button. */
 function showCurrentView(): void {
   const openPokemon = getOpenPokemon();
-  const view = getCurrentView(openPokemon);
+  const openZone = parseZoneHash(location.hash);
+  const view = getCurrentView(openPokemon, openZone);
   battleView.hidden = view !== "battle";
   worldView.hidden = view !== "world";
-  // The browser keeps the scroll position of the hidden grid.
+  // The browser keeps the scroll position of the hidden grids.
+  zoneView.hidden = view !== "zone";
   pokedexView.hidden = view !== "pokedex";
   detailsView.hidden = view !== "details";
   teamView.hidden = view !== "team";
   starterView.hidden = view !== "starter";
   menuView.hidden = view !== "menu";
+  if (openZone !== null) zoneScreen.show(openZone, save.collection);
   if (openPokemon !== null) detailsScreen.show(openPokemon, save);
   if (view === "menu") menuScreen.show(save, loadReplacedGame());
   statusBar.showNavigation(view, battle !== null, needsStarter());
@@ -250,9 +278,15 @@ function showRegion(region: RegionId): void {
   pokedexScreen.showRegion(region, save.collection);
 }
 
+/** Call it for each Pokémon whose copies change. */
+function updateCells(pokemon: Pokemon): void {
+  pokedexScreen.update(save.collection, pokemon);
+  zoneScreen.update(save.collection, pokemon);
+}
+
 /**
  * Displays everything that depends on the save, on the selected ball or on the selected
- * quantity, except the Pokédex and the details.
+ * quantity, except the Pokédex, the list of a zone and the details.
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
@@ -301,8 +335,9 @@ function beginRun(zone: Zone): void {
   const run = startRun(zone);
   const wild = pickOpponent(run, pokedex, save.collection);
   const furthestZone = getFurthestZone(pokedex, save.collection);
+  const earnedStars = getEarnedStars(pokedex, save.collection, zone);
   // The damage is set by showCombat.
-  battle = { run, combat: startCombat(wild), furthestZone, power: 0 };
+  battle = { run, combat: startCombat(wild), furthestZone, earnedStars, power: 0 };
   showCombat(battle, loadSprite(wild));
 }
 
@@ -317,7 +352,7 @@ function endCombat(current: Battle): void {
   battleScreen.showResult(result, wild.shiny);
   // A knockout only happens on the battle view, so the team screen is never open here.
   if (result.captured) {
-    pokedexScreen.update(save.collection, wild.pokemon);
+    updateCells(wild.pokemon);
     detailsScreen.update(save, wild.pokemon);
   }
   updateProgress();
@@ -326,9 +361,12 @@ function endCombat(current: Battle): void {
   // The delay goes on in the other views: nothing is earned during it.
   if (isRunOver(run)) {
     const furthestZone = getFurthestZone(pokedex, save.collection);
+    const newStars = getEarnedStars(pokedex, save.collection, run.zone).filter(
+      (id) => !current.earnedStars.includes(id),
+    );
     nextStep = window.setTimeout(() => {
       battleScreen.hide();
-      runSummary.show(run, current.furthestZone, furthestZone);
+      runSummary.show(run, current.furthestZone, furthestZone, newStars);
     }, NEXT_FIGHT_DELAY_MS);
     return;
   }
