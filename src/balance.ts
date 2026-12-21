@@ -93,6 +93,16 @@ export const CARD_PACK_BASE_PRICE = 100;
 /** Copies that make a card shiny. It then leaves the packs. */
 export const SHINY_CARD_COPIES = 2;
 
+// Badges
+/** Species to catch, before the last badge for the complete Pokédex */
+export const POKEDEX_BADGE_TIERS: readonly number[] = [50, 150, 300, 600];
+/** Species to own as a shiny */
+export const SHINY_BADGE_TIERS: readonly number[] = [1, 5, 20, 75, 250];
+/** Legendary species to catch, before the last badge for all of them */
+export const LEGENDARY_BADGE_TIERS: readonly number[] = [1, 5, 20, 50];
+/** Stars to earn, before the last badge for all of them */
+export const STAR_BADGE_TIERS: readonly number[] = [1, 25, 55, 100];
+
 // Types: damage of one attacking type against one defending type. They count for the taps.
 export const SUPER_EFFECTIVE_MULTIPLIER = 2;
 export const NOT_VERY_EFFECTIVE_MULTIPLIER = 0.5;

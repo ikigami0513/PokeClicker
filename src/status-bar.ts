@@ -8,8 +8,9 @@ export const POKEDEX_HASH = "#pokedex";
 export const WORLD_HASH = "#world";
 export const TEAM_HASH = "#team";
 export const MENU_HASH = "#menu";
-/** Opened from the menu */
+/** Both opened from the menu */
 export const ALBUM_HASH = "#album";
+export const BADGES_HASH = "#badges";
 
 /** Address of the details of a Pokémon. It starts like the one of the Pokédex. */
 export function getDetailsHash(id: number): string {
@@ -34,6 +35,7 @@ export function parseZoneHash(hash: string): Zone | null {
 
 export type View =
   | "album"
+  | "badges"
   | "battle"
   | "details"
   | "menu"
@@ -91,12 +93,13 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
       // The address of the world menu shows the starters until one is chosen.
       worldLink.textContent = needsStarter ? "Retour" : "Monde";
       // The details have their own button to go back. No room for a fourth link on a
-      // zone or on the album.
+      // zone, on the album or on the badges.
       pokedexLink.hidden =
         view === "pokedex" ||
         view === "details" ||
         view === "zone" ||
         view === "album" ||
+        view === "badges" ||
         view === "menu" ||
         needsStarter;
       // No room for a fourth link on the team screen. The starter screen has its own link.

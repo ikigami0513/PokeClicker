@@ -1,5 +1,9 @@
 import "./style.css";
 import { createAlbumScreen } from "./album-screen.ts";
+import { createBadgeBanner } from "./badge-banner.ts";
+import { getBadges, getNewBadges } from "./badges.ts";
+import type { Badge } from "./badges.ts";
+import { createBadgesScreen } from "./badges-screen.ts";
 import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "./balance.ts";
 import { createBattleScreen, loadSprite } from "./battle-screen.ts";
 import { isSameZone } from "./biomes.ts";
@@ -41,6 +45,7 @@ import { createShopPanel } from "./shop-panel.ts";
 import { createStarterScreen } from "./starter-screen.ts";
 import {
   ALBUM_HASH,
+  BADGES_HASH,
   MENU_HASH,
   POKEDEX_HASH,
   TEAM_HASH,
@@ -75,6 +80,8 @@ interface Battle {
 const save = loadGame();
 /** Without the types: the base of the tap shown in the status bar */
 let teamPower = getTeamPower(pokedex, save.collection, save.team);
+/** Already earned or not. The ones of the loaded save are never announced. */
+let badges = getBadges(pokedex, trainers, save);
 let selectedBall: Ball = "pokeBall";
 /** For every item of the shop. Not saved. */
 let selectedQuantity: Quantity = 1;
@@ -86,6 +93,7 @@ let teamZone: Zone | null = null;
 let nextStep: number | undefined;
 
 const statusBar = createStatusBar(app);
+const badgeBanner = createBadgeBanner(app);
 const battleView = createElement("div", "view");
 const worldView = createElement("div", "view");
 const zoneView = createElement("div", "view");
@@ -95,6 +103,7 @@ const teamView = createElement("div", "view");
 const starterView = createElement("div", "view");
 const menuView = createElement("div", "view");
 const albumView = createElement("div", "view");
+const badgesView = createElement("div", "view");
 // The run is not saved, so the game always starts on the world menu.
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
@@ -109,6 +118,7 @@ app.append(
   starterView,
   menuView,
   albumView,
+  badgesView,
 );
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
@@ -187,6 +197,7 @@ const detailsScreen = createDetailsScreen(
     updateCells(target);
     detailsScreen.update(save, base);
     updateProgress();
+    badgeBanner.show(takeNewBadges());
   },
   (pokemon) => {
     if (!convertToShiny(save, pokemon)) return false;
@@ -195,6 +206,7 @@ const detailsScreen = createDetailsScreen(
     updateCells(pokemon);
     detailsScreen.update(save, pokemon);
     updateProgress();
+    badgeBanner.show(takeNewBadges());
     return true;
   },
 );
@@ -229,6 +241,9 @@ const menuScreen = createMenuScreen(
   () => {
     location.hash = ALBUM_HASH;
   },
+  () => {
+    location.hash = BADGES_HASH;
+  },
   (imported) => {
     if (!importGame(save, imported)) return false;
     // The game starts again from the new save, on the world menu.
@@ -243,8 +258,19 @@ const albumScreen = createAlbumScreen(albumView, pokedex, trainers, showRegion, 
   // Before the display: a reload cannot lose the card.
   saveGame(save);
   updateProgress();
-  albumScreen.showDrawnCard(save, trainer);
+  // In the card, which would hide the banner
+  albumScreen.showDrawnCard(save, trainer, takeNewBadges());
 });
+
+const badgesScreen = createBadgesScreen(badgesView);
+
+/** Badges earned since the last call or since the start of the game */
+function takeNewBadges(): Badge[] {
+  const current = getBadges(pokedex, trainers, save);
+  const newBadges = getNewBadges(badges, current);
+  badges = current;
+  return newBadges;
+}
 
 /** A new game, or an old save without any capture */
 function needsStarter(): boolean {
@@ -275,6 +301,7 @@ function getCurrentView(openPokemon: Pokemon | null, openZone: Zone | null): Vie
   if (location.hash.startsWith(POKEDEX_HASH)) return "pokedex";
   if (openZone !== null) return "zone";
   if (location.hash === ALBUM_HASH) return "album";
+  if (location.hash === BADGES_HASH) return "badges";
   if (location.hash === TEAM_HASH && teamZone !== null) return "team";
   return location.hash === WORLD_HASH || battle === null ? "world" : "battle";
 }
@@ -294,11 +321,13 @@ function showCurrentView(): void {
   starterView.hidden = view !== "starter";
   menuView.hidden = view !== "menu";
   albumView.hidden = view !== "album";
+  badgesView.hidden = view !== "badges";
   if (openZone !== null) zoneScreen.show(openZone, save.collection);
   if (view === "pokedex") pokedexScreen.refreshFilter(save);
   if (openPokemon !== null) detailsScreen.show(openPokemon, save);
   if (view === "menu") menuScreen.show(save, loadReplacedGame());
   if (view === "album") albumScreen.update(save);
+  if (view === "badges") badgesScreen.show(getBadges(pokedex, trainers, save));
   statusBar.showNavigation(view, battle !== null, needsStarter());
 }
 
@@ -318,8 +347,8 @@ function updateCells(pokemon: Pokemon): void {
 
 /**
  * Displays everything that depends on the save, on the selected ball or on the selected
- * quantity, except the Pokédex, the list of a zone, the details, the list of the team screen
- * and the album.
+ * quantity, except the Pokédex, the list of a zone, the details, the list of the team screen,
+ * the album and the badges.
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
@@ -391,6 +420,7 @@ function endCombat(current: Battle): void {
   if (result.captured) {
     updateCells(wild.pokemon);
     detailsScreen.update(save, wild.pokemon);
+    badgeBanner.show(takeNewBadges());
   }
   updateProgress();
 

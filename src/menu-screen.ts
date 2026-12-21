@@ -1,4 +1,6 @@
-// Display of the menu: album of cards, export and import of the game. The rules are in save.ts.
+// Display of the menu: album of cards, badges, export and import of the game. The rules are in
+// badges.ts and save.ts.
+import { getBadges } from "./badges.ts";
 import { createElement, formatMoney } from "./dom.ts";
 import { getCardProgress, getPokedexProgress } from "./game.ts";
 import { formatSave, parseSave } from "./save.ts";
@@ -45,6 +47,7 @@ export function createMenuScreen(
   pokedex: readonly Pokemon[],
   trainers: readonly Trainer[],
   onOpenAlbum: () => void,
+  onOpenBadges: () => void,
   /** Returns false if the game could not be saved. */
   onImport: (imported: SaveData) => boolean,
 ): MenuScreen {
@@ -58,6 +61,15 @@ export function createMenuScreen(
     createElement("h2", "menu-title", "Cartes de dresseurs"),
     albumText,
     createButton("Ouvrir l'album", onOpenAlbum),
+  );
+
+  const badgesText = createElement("p", "menu-note");
+  const badgesBox = createElement(
+    "section",
+    "menu-box",
+    createElement("h2", "menu-title", "Badges"),
+    badgesText,
+    createButton("Voir les badges", onOpenBadges),
   );
 
   const exportMessage = createMessage();
@@ -120,7 +132,15 @@ export function createMenuScreen(
 
   // Takes the place of the other boxes
   const confirmBox = createElement("section", "menu-box");
-  const content = createElement("main", "menu", albumBox, exportBox, importBox, confirmBox);
+  const content = createElement(
+    "main",
+    "menu",
+    albumBox,
+    badgesBox,
+    exportBox,
+    importBox,
+    confirmBox,
+  );
   parent.append(content);
 
   function countSpecies(save: SaveData): number {
@@ -163,6 +183,7 @@ export function createMenuScreen(
   function showForms(): void {
     const isNewGame = current === null || countSpecies(current) === 0;
     albumBox.hidden = isNewGame;
+    badgesBox.hidden = isNewGame;
     exportBox.hidden = isNewGame;
     importBox.hidden = false;
     restoreButton.hidden = replacedGame === null;
@@ -208,6 +229,7 @@ export function createMenuScreen(
     );
     showMessage(importMessage, "");
     albumBox.hidden = true;
+    badgesBox.hidden = true;
     exportBox.hidden = true;
     importBox.hidden = true;
     confirmBox.hidden = false;
@@ -220,6 +242,9 @@ export function createMenuScreen(
       replacedGame = replaced;
       const { owned, total } = getCardProgress(trainers, save.cards);
       albumText.textContent = `${owned} / ${total} cartes`;
+      const badges = getBadges(pokedex, trainers, save);
+      const earned = badges.filter((badge) => badge.earned).length;
+      badgesText.textContent = `${earned} / ${badges.length} badges`;
       exportText.hidden = true;
       importText.value = "";
       showMessage(exportMessage, "");

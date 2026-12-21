@@ -34,7 +34,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-28 : Leurre à légendaire
 - [x] PC-29 : Filtres du Pokédex et de l'équipe
 - [x] PC-30 : Cartes de dresseurs à collectionner
-- [ ] PC-31 : Badges
+- [x] PC-31 : Badges
 - [ ] PC-32 : Ma carte de dresseur
 - [ ] PC-33 : Souvenirs de voyage
 - [ ] PC-34 : Runs à défi

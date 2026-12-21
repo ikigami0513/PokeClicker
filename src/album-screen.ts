@@ -1,5 +1,7 @@
 // Album of the trainer cards: one cell per card of a region, and the packs. The rules are in
 // game.ts and progress.ts.
+import { formatNewBadges } from "./badge-banner.ts";
+import type { Badge } from "./badges.ts";
 import { REGION_NAMES } from "./biomes.ts";
 import type { RegionId } from "./biomes.ts";
 import {
@@ -23,8 +25,8 @@ export interface AlbumScreen {
   showRegion(region: RegionId, save: SaveData): void;
   /** Refreshes the region on display. */
   update(save: SaveData): void;
-  /** Also refreshes the region on display. */
-  showDrawnCard(save: SaveData, trainer: Trainer): void;
+  /** Also refreshes the region on display. The new badges are the ones that the card earns. */
+  showDrawnCard(save: SaveData, trainer: Trainer, newBadges: readonly Badge[]): void;
   closeCard(): void;
 }
 
@@ -151,8 +153,8 @@ export function createAlbumScreen(
     packText.textContent = getPackText(save, shown);
   }
 
-  /** The title is only for a card that comes out of a pack. */
-  function openCard(trainer: Trainer, title?: string): void {
+  /** The announcements are only for a card that comes out of a pack. */
+  function openCard(trainer: Trainer, announcements: readonly string[] = []): void {
     const shiny = isCardShiny(cards, trainer);
     const closeButton = createElement("button", "panel-button is-main", "Fermer");
     closeButton.type = "button";
@@ -165,7 +167,7 @@ export function createAlbumScreen(
     picture.classList.toggle("is-shiny", shiny);
     dialog.classList.toggle("is-shiny", shiny);
     dialog.replaceChildren(
-      ...(title === undefined ? [] : [createElement("p", "card-title", title)]),
+      ...announcements.map((text) => createElement("p", "card-title", text)),
       picture,
       createElement("h2", "card-name", `${trainer.name}${shiny ? " ✨" : ""}`),
       createElement("p", "", `${trainer.role} · ${REGION_NAMES[trainer.region]}`),
@@ -190,9 +192,10 @@ export function createAlbumScreen(
       update(save);
     },
 
-    showDrawnCard(save, trainer) {
+    showDrawnCard(save, trainer, newBadges) {
       update(save);
-      openCard(trainer, isCardShiny(cards, trainer) ? "Carte brillante !" : "Nouvelle carte !");
+      const title = isCardShiny(cards, trainer) ? "Carte brillante !" : "Nouvelle carte !";
+      openCard(trainer, newBadges.length > 0 ? [title, formatNewBadges(newBadges)] : [title]);
     },
 
     closeCard() {

@@ -82,7 +82,9 @@ body {
 .details,
 .team,
 .menu-box,
-.card {
+.card,
+.badge-cell,
+.badge-banner-text {
   border: 3px solid var(--color-border);
   border-radius: 10px;
   background-color: var(--color-box);
@@ -1319,6 +1321,170 @@ body {
 .card .panel-button {
   flex-shrink: 0;
   width: 100%;
+}
+
+/* Badges: three cells per line, and the condition of each family above its cells */
+.badge-title {
+  font-size: 1.125rem;
+}
+
+.badge-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.badge-condition {
+  padding-bottom: 4px;
+  color: var(--color-on-bg);
+  font-size: 0.8125rem;
+}
+
+.badge-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Two lines, for names such as "Tous les légendaires" */
+.badge-name {
+  display: grid;
+  place-content: center;
+  min-height: 2.5em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.badge-progress {
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.badge-progress.is-earned {
+  color: var(--color-good);
+  font-weight: 600;
+}
+
+/* The same shape twice: the medal is the outline, and the face is smaller. */
+.medal,
+.medal-face {
+  display: grid;
+  place-items: center;
+  clip-path: var(--medal-shape);
+}
+
+.medal {
+  width: 52px;
+  height: 52px;
+  background-color: var(--color-border);
+}
+
+.medal-face {
+  width: 42px;
+  height: 42px;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* Not earned yet: a type or a level gives its color to the others. */
+.medal-face.is-missing {
+  background-color: var(--color-box-line);
+}
+
+.medal.is-pokedex {
+  --medal-shape: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
+}
+
+.medal.is-region {
+  --medal-shape: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+}
+
+.medal.is-type {
+  --medal-shape: circle(50%);
+}
+
+.medal.is-shiny {
+  --medal-shape: polygon(50% 0, 66% 34%, 100% 50%, 66% 66%, 50% 100%, 34% 66%, 0 50%, 34% 34%);
+}
+
+.medal.is-legendary {
+  --medal-shape: polygon(0 5%, 25% 20%, 50% 0, 75% 20%, 100% 5%, 90% 70%, 50% 100%, 10% 70%);
+}
+
+.medal.is-star {
+  --medal-shape: polygon(
+    50% 0,
+    65% 32%,
+    100% 38%,
+    75% 62%,
+    81% 97%,
+    50% 80%,
+    19% 97%,
+    25% 62%,
+    0 38%,
+    35% 32%
+  );
+}
+
+.medal.is-album {
+  --medal-shape: inset(0 13% round 6px);
+}
+
+/* Bronze, silver, gold, emerald and diamond */
+.level-1 {
+  background-color: #c98a56;
+}
+
+.level-2 {
+  background-color: #e3e6ec;
+}
+
+.level-3 {
+  background-color: #f2b632;
+}
+
+.level-4 {
+  background-color: #4fc08a;
+}
+
+.level-5 {
+  background-color: #8fd6ee;
+}
+
+/* The number tells the regions apart, so they all have the same color. */
+.is-region [class*="level-"] {
+  background-color: var(--color-hp-high);
+}
+
+.is-album [class*="level-"] {
+  background-color: #e8a0b8;
+}
+
+.is-album .level-10 {
+  background-color: var(--color-accent);
+}
+
+/* No height of its own: it covers the top of the view, under the top bar. */
+.badge-banner {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  height: 0;
+  /* Removes the gap that it adds between the top bar and the view */
+  margin-bottom: -8px;
+  pointer-events: none;
+}
+
+.badge-banner-text {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 10px 12px;
+  border-color: var(--color-accent);
+  color: var(--color-good);
+  font-weight: 700;
+  text-align: center;
 }
 
 /* Small phones: keep as much height as possible for the sprite */
