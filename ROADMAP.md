@@ -40,6 +40,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-34 : Runs à défi
 - [x] PC-35 : Barre du haut avec une grosse somme
 - [ ] PC-36 : Master Ball
+- [ ] PC-37 : Pokémon déjà possédé, signalé en combat
 
 ## Décisions validées
 
@@ -1031,4 +1032,32 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Une Master Ball capture toujours, et son stock baisse de 1.
 - Une sauvegarde en version 5 se charge sans perte.
 - À 360 × 640, le combat et la boutique restent lisibles, sans défilement en plus.
+- `npm test` et `npm run build` passent.
+
+## PC-37 : Pokémon déjà possédé, signalé en combat
+
+**Dépend de :** PC-26
+
+**Objectif :** voir d'un coup d'œil, pendant un combat, si le Pokémon est déjà possédé, et s'il l'est en shiny.
+
+**À faire**
+- Afficher une Poké Ball normale en haut à gauche de la case du Pokémon si l'espèce est déjà possédée.
+- Afficher une Poké Ball dorée en haut à droite si elle est possédée en shiny.
+- Donner à chaque Ball un texte pour les lecteurs d'écran.
+
+**Décisions**
+- Les deux Balls peuvent s'afficher ensemble.
+- Tout vient de la collection. La sauvegarde ne change pas.
+
+**À trancher**
+- Case du Pokémon : la zone de l'image, ou tout le cadre du combat. En haut du cadre, le nom de la zone peut occuper presque toute la largeur à 360 px.
+- Espèce possédée seulement en shiny, par exemple après une conversion au laboratoire : les deux Balls, ou la dorée seule.
+- Après une capture : la Ball apparaît avec le résultat, ou seulement au prochain combat contre cette espèce.
+
+**Hors périmètre :** nombre d'exemplaires pendant le combat, autres écrans.
+
+**Critères d'acceptation**
+- Aucune Ball pour une espèce jamais capturée.
+- Les Balls sont justes après une capture, une évolution ou une conversion faite pendant un combat.
+- À 360 × 640, elles ne cachent ni le Pokémon ni un texte, et ne gênent pas les taps.
 - `npm test` et `npm run build` passent.
