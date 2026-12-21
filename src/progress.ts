@@ -1,6 +1,6 @@
 // Rules that change the save: end of a fight and purchases. Nothing here touches the DOM
 // or the storage.
-import { EVOLUTION_COST, TEAM_SIZE } from "./balance.ts";
+import { EVOLUTION_COST, MAX_BALLS_PER_PURCHASE, TEAM_SIZE } from "./balance.ts";
 import type { Zone } from "./biomes.ts";
 import {
   getBallPrice,
@@ -20,6 +20,8 @@ export interface CombatResult {
 }
 
 export type ShopItem = "clickUpgrade" | PaidBall;
+/** Quantity chosen in the shop */
+export type Quantity = 1 | 10 | "max";
 
 /** Falls back to the free Poké Ball when the selected ball is out of stock. */
 export function getUsableBall(balls: BallStock, selected: Ball): Ball {
@@ -68,19 +70,43 @@ export function evolve(save: SaveData, pokedex: readonly Pokemon[], target: Poke
   return true;
 }
 
-/** The price of the balls depends on the given zone: the furthest open one. */
-export function getPrice(save: SaveData, item: ShopItem, zone: Zone): number {
-  if (item === "clickUpgrade") return getClickUpgradeCost(save.upgrades);
-  return getBallPrice(item, zone);
+/**
+ * Total price of the given number of items: the sum of the prices one by one. The price of the
+ * balls depends on the given zone: the furthest open one.
+ */
+export function getPrice(save: SaveData, item: ShopItem, zone: Zone, count = 1): number {
+  if (item !== "clickUpgrade") return getBallPrice(item, zone) * count;
+  let price = 0;
+  for (let i = 0; i < count; i++) {
+    price += getClickUpgradeCost({ clickLevel: save.upgrades.clickLevel + i });
+  }
+  return price;
 }
 
-/** Returns false, and changes nothing, if there is not enough money. */
-export function buy(save: SaveData, item: ShopItem, zone: Zone): boolean {
-  const price = getPrice(save, item, zone);
+/**
+ * Number of items for the chosen quantity. "max" is what the money can buy, with a limit for the
+ * balls, and at least 1, so that there is always a price to show.
+ */
+export function getPurchaseCount(
+  save: SaveData,
+  item: ShopItem,
+  zone: Zone,
+  quantity: Quantity,
+): number {
+  if (quantity !== "max") return quantity;
+  const limit = item === "clickUpgrade" ? Infinity : MAX_BALLS_PER_PURCHASE;
+  let count = 1;
+  while (count < limit && getPrice(save, item, zone, count + 1) <= save.money) count++;
+  return count;
+}
+
+/** Buys all the items or none: returns false, and changes nothing, without enough money. */
+export function buy(save: SaveData, item: ShopItem, zone: Zone, count = 1): boolean {
+  const price = getPrice(save, item, zone, count);
   if (save.money < price) return false;
   save.money -= price;
-  if (item === "clickUpgrade") save.upgrades.clickLevel++;
-  else save.balls[item]++;
+  if (item === "clickUpgrade") save.upgrades.clickLevel += count;
+  else save.balls[item] += count;
   return true;
 }
 

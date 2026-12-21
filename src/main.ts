@@ -18,7 +18,15 @@ import {
 import { createMenuScreen } from "./menu-screen.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
-import { buy, chooseStarter, evolve, finishCombat, getUsableBall } from "./progress.ts";
+import {
+  buy,
+  chooseStarter,
+  evolve,
+  finishCombat,
+  getPurchaseCount,
+  getUsableBall,
+} from "./progress.ts";
+import type { Quantity } from "./progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "./run.ts";
 import type { Run } from "./run.ts";
 import { createRunSummary } from "./run-summary.ts";
@@ -55,6 +63,8 @@ const save = loadGame();
 /** Without the types: the base of the tap shown in the status bar */
 let teamPower = getTeamPower(pokedex, save.collection, save.team);
 let selectedBall: Ball = "pokeBall";
+/** For every item of the shop. Not saved. */
+let selectedQuantity: Quantity = 1;
 /** Null until the player chooses a zone */
 let battle: Battle | null = null;
 /** Zone of the run being prepared, null until the player chooses one */
@@ -93,8 +103,14 @@ const shopPanel = createShopPanel(
     selectedBall = ball;
     updateProgress();
   },
+  (quantity) => {
+    selectedQuantity = quantity;
+    updateProgress();
+  },
   (item) => {
-    if (!buy(save, item, getFurthestZone(pokedex, save.collection))) return;
+    const priceZone = getFurthestZone(pokedex, save.collection);
+    const count = getPurchaseCount(save, item, priceZone, selectedQuantity);
+    if (!buy(save, item, priceZone, count)) return;
     saveGame(save);
     updateProgress();
     // A click upgrade makes the taps stronger.
@@ -225,8 +241,8 @@ function showRegion(region: RegionId): void {
 }
 
 /**
- * Displays everything that depends on the save or on the selected ball, except the Pokédex and
- * the details.
+ * Displays everything that depends on the save, on the selected ball or on the selected
+ * quantity, except the Pokédex and the details.
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
@@ -234,7 +250,8 @@ function updateProgress(): void {
   worldScreen.update(save.collection, getRunZone());
   if (battle === null) return;
   const priceZone = getFurthestZone(pokedex, save.collection);
-  shopPanel.update(save, battle.combat.wild.pokemon, priceZone, selectedBall);
+  const { pokemon } = battle.combat.wild;
+  shopPanel.update(save, pokemon, priceZone, selectedBall, selectedQuantity);
 }
 
 function hit(current: Battle, damage: number): void {

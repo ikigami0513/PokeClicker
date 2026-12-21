@@ -3,55 +3,95 @@ import { CLICK_SHARE_PER_LEVEL } from "./balance.ts";
 import type { Zone } from "./biomes.ts";
 import { BALLS, createElement, formatMoney, formatPercent } from "./dom.ts";
 import { getCaptureChance, getClickShare } from "./game.ts";
-import { getPrice } from "./progress.ts";
-import type { ShopItem } from "./progress.ts";
+import { getPrice, getPurchaseCount } from "./progress.ts";
+import type { Quantity, ShopItem } from "./progress.ts";
 import type { Ball, Pokemon, SaveData } from "./types.ts";
 
 export interface ShopPanel {
   /** The capture chances are those of the given Pokémon, and the prices those of the zone. */
-  update(save: SaveData, pokemon: Pokemon, priceZone: Zone, selectedBall: Ball): void;
+  update(
+    save: SaveData,
+    pokemon: Pokemon,
+    priceZone: Zone,
+    selectedBall: Ball,
+    selectedQuantity: Quantity,
+  ): void;
 }
 
-const SHOP_ITEMS: { item: ShopItem; label: string }[] = [
-  { item: "clickUpgrade", label: `Taps +${formatPercent(CLICK_SHARE_PER_LEVEL)}` },
-  { item: "superBall", label: "Super Ball +1" },
-  { item: "hyperBall", label: "Hyper Ball +1" },
+const SHOP_ITEMS: { item: ShopItem; name: string }[] = [
+  { item: "clickUpgrade", name: "Taps" },
+  { item: "superBall", name: "Super Ball" },
+  { item: "hyperBall", name: "Hyper Ball" },
 ];
 
-function createButton(label: string, detail: HTMLElement, onClick: () => void): HTMLButtonElement {
-  const button = createElement("button", "panel-button", label, detail);
+const QUANTITIES: { quantity: Quantity; label: string }[] = [
+  { quantity: 1, label: "×1" },
+  { quantity: 10, label: "×10" },
+  { quantity: "max", label: "Max" },
+];
+
+/** What a purchase adds: levels of the click upgrade are shown as a share of the team power. */
+function formatGain(item: ShopItem, count: number): string {
+  return item === "clickUpgrade"
+    ? formatPercent(count * CLICK_SHARE_PER_LEVEL)
+    : count.toLocaleString("fr-FR");
+}
+
+function createButton(onClick: () => void, ...children: (Node | string)[]): HTMLButtonElement {
+  const button = createElement("button", "panel-button", ...children);
   button.type = "button";
   button.addEventListener("click", onClick);
   return button;
 }
 
+/** The label is only for the screen readers. */
+function createGroup(
+  className: string,
+  label: string,
+  buttons: { button: HTMLButtonElement }[],
+): HTMLDivElement {
+  const group = createElement("div", className, ...buttons.map(({ button }) => button));
+  group.role = "group";
+  group.ariaLabel = label;
+  return group;
+}
+
 export function createShopPanel(
   parent: HTMLElement,
   onSelectBall: (ball: Ball) => void,
+  onSelectQuantity: (quantity: Quantity) => void,
   onBuy: (item: ShopItem) => void,
 ): ShopPanel {
   const ballButtons = BALLS.map(({ ball, label }) => {
     const detail = createElement("span", "panel-detail");
-    return { ball, detail, button: createButton(label, detail, () => onSelectBall(ball)) };
+    return { ball, detail, button: createButton(() => onSelectBall(ball), label, detail) };
   });
-  const shopButtons = SHOP_ITEMS.map(({ item, label }) => {
+  const quantityButtons = QUANTITIES.map(({ quantity, label }) => {
+    return { quantity, button: createButton(() => onSelectQuantity(quantity), label) };
+  });
+  const shopButtons = SHOP_ITEMS.map(({ item, name }) => {
+    const label = createElement("span", "");
     const detail = createElement("span", "panel-detail");
-    return { item, detail, button: createButton(label, detail, () => onBuy(item)) };
+    return { item, name, label, detail, button: createButton(() => onBuy(item), label, detail) };
   });
 
   parent.append(
     createElement(
       "section",
       "panel",
-      createElement("h2", "panel-title", "Ball utilisée"),
-      createElement("div", "panel-row", ...ballButtons.map(({ button }) => button)),
-      createElement("h2", "panel-title", "Boutique"),
-      createElement("div", "panel-row", ...shopButtons.map(({ button }) => button)),
+      createGroup("panel-row", "Ball utilisée", ballButtons),
+      createElement(
+        "div",
+        "panel-heading",
+        createElement("h2", "panel-title", "Boutique"),
+        createGroup("panel-quantities", "Quantité", quantityButtons),
+      ),
+      createGroup("panel-row", "Boutique", shopButtons),
     ),
   );
 
   return {
-    update(save, pokemon, priceZone, selectedBall) {
+    update(save, pokemon, priceZone, selectedBall, selectedQuantity) {
       for (const { ball, detail, button } of ballButtons) {
         const stock = ball === "pokeBall" ? Infinity : save.balls[ball];
         const chance = formatPercent(getCaptureChance(pokemon, ball));
@@ -59,8 +99,13 @@ export function createShopPanel(
         button.disabled = stock === 0;
         button.ariaPressed = String(ball === selectedBall);
       }
-      for (const { item, detail, button } of shopButtons) {
-        const price = getPrice(save, item, priceZone);
+      for (const { quantity, button } of quantityButtons) {
+        button.ariaPressed = String(quantity === selectedQuantity);
+      }
+      for (const { item, name, label, detail, button } of shopButtons) {
+        const count = getPurchaseCount(save, item, priceZone, selectedQuantity);
+        const price = getPrice(save, item, priceZone, count);
+        label.textContent = `${name} +${formatGain(item, count)}`;
         const money = formatMoney(price);
         // The click upgrade also shows the share of the team power dealt by each tap.
         const share = formatPercent(getClickShare(save.upgrades));

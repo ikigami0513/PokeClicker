@@ -28,7 +28,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-22 : Animations du combat
 - [x] PC-23 : Essais sur téléphone et retouches
 - [x] PC-24 : Menu, export et import de la partie
-- [ ] PC-25 : Achats par lots
+- [x] PC-25 : Achats par lots
 - [ ] PC-26 : Laboratoire shiny
 - [ ] PC-27 : Étoiles et Pokémon de la zone
 - [ ] PC-28 : Leurre à légendaire

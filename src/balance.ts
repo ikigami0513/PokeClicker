@@ -90,3 +90,7 @@ export const BALL_BASE_PRICES: Record<PaidBall, number> = {
   superBall: 15,
   hyperBall: 30,
 };
+
+// Shop
+/** Most balls bought at once with the "Max" quantity, so that a mistake does not cost everything */
+export const MAX_BALLS_PER_PURCHASE = 100;

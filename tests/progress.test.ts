@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { MAX_BALLS_PER_PURCHASE } from "../src/balance.ts";
 import type { Zone } from "../src/biomes.ts";
 import { getWorldProgress } from "../src/game.ts";
 import { pokedex } from "../src/pokedex.ts";
@@ -9,6 +10,7 @@ import {
   evolve,
   finishCombat,
   getPrice,
+  getPurchaseCount,
   getUsableBall,
 } from "../src/progress.ts";
 import { createNewSave } from "../src/save.ts";
@@ -111,6 +113,62 @@ test("a purchase without enough money changes nothing", () => {
     const before = structuredClone(save);
     assert.equal(buy(save, item, meadow), false);
     assert.deepEqual(save, before);
+  }
+});
+
+const shopItems = ["clickUpgrade", "superBall", "hyperBall"] as const;
+
+test("a batch costs the sum of the purchases one by one", () => {
+  for (const item of shopItems) {
+    const batch = createNewSave();
+    // Not the first level, so that the prices are rounded
+    batch.upgrades.clickLevel = 7;
+    batch.money = getPrice(batch, item, forest, 10);
+    const single = structuredClone(batch);
+    assert.equal(buy(batch, item, forest, 10), true);
+    for (let i = 0; i < 10; i++) assert.equal(buy(single, item, forest), true);
+    assert.equal(batch.money, 0);
+    assert.deepEqual(batch, single);
+  }
+});
+
+test("a batch is bought in full or not at all", () => {
+  for (const item of shopItems) {
+    const save = createNewSave();
+    save.money = getPrice(save, item, meadow, 10) - 1;
+    const before = structuredClone(save);
+    assert.equal(buy(save, item, meadow, getPurchaseCount(save, item, meadow, 10)), false);
+    assert.deepEqual(save, before);
+  }
+});
+
+test("the max quantity is the most that the money can buy", () => {
+  for (const item of shopItems) {
+    const save = createNewSave();
+    save.money = getPrice(save, item, meadow, 7);
+    assert.equal(getPurchaseCount(save, item, meadow, "max"), 7);
+    save.money--;
+    assert.equal(getPurchaseCount(save, item, meadow, "max"), 6);
+    assert.equal(buy(save, item, meadow, 6), true);
+    assert.ok(save.money >= 0);
+  }
+});
+
+test("the max quantity is limited for the balls only", () => {
+  const save = createNewSave();
+  save.money = 1e12;
+  assert.equal(getPurchaseCount(save, "superBall", meadow, "max"), MAX_BALLS_PER_PURCHASE);
+  assert.equal(getPurchaseCount(save, "hyperBall", meadow, "max"), MAX_BALLS_PER_PURCHASE);
+  assert.ok(getPurchaseCount(save, "clickUpgrade", meadow, "max") > MAX_BALLS_PER_PURCHASE);
+});
+
+test("without enough money, the max quantity is 1 and cannot be bought", () => {
+  for (const item of shopItems) {
+    const save = createNewSave();
+    const count = getPurchaseCount(save, item, meadow, "max");
+    assert.equal(count, 1);
+    assert.equal(buy(save, item, meadow, count), false);
+    assert.equal(save.money, 0);
   }
 });
 

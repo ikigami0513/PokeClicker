@@ -458,8 +458,15 @@ body {
   padding: 10px 12px 14px;
 }
 
+/* Title of the shop, with the choice of the quantity on the same line */
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 9px;
+}
+
 .panel-title {
-  margin-bottom: 6px;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--color-muted);
@@ -471,14 +478,20 @@ body {
   gap: 8px;
 }
 
-.panel-row + .panel-title {
-  margin-top: 10px;
+.panel-quantities {
+  display: flex;
+  gap: 8px;
 }
 
 .panel-button {
   min-height: 52px;
   padding: 6px 2px;
   font-size: 0.8125rem;
+}
+
+.panel-quantities .panel-button {
+  width: 56px;
+  min-height: 44px;
 }
 
 .panel-button[aria-pressed="true"] {
