@@ -156,7 +156,9 @@ const worldScreen = createWorldScreen(
 
 const zoneScreen = createZoneScreen(zoneView, pokedex, openDetails);
 
-const pokedexScreen = createPokedexScreen(pokedexView, pokedex, showRegion, openDetails);
+const pokedexScreen = createPokedexScreen(pokedexView, pokedex, showRegion, openDetails, () =>
+  pokedexScreen.refreshFilter(save),
+);
 
 // The details open from the Pokédex or from the list of a zone: always the previous page. A link
 // would add a page, and the back button would then open the details again.
@@ -268,6 +270,7 @@ function showCurrentView(): void {
   starterView.hidden = view !== "starter";
   menuView.hidden = view !== "menu";
   if (openZone !== null) zoneScreen.show(openZone, save.collection);
+  if (view === "pokedex") pokedexScreen.refreshFilter(save);
   if (openPokemon !== null) detailsScreen.show(openPokemon, save);
   if (view === "menu") menuScreen.show(save, loadReplacedGame());
   statusBar.showNavigation(view, battle !== null, needsStarter());
@@ -277,7 +280,7 @@ function showCurrentView(): void {
 function showRegion(region: RegionId): void {
   worldScreen.showRegion(region);
   worldScreen.update(save.collection, getRunZone());
-  pokedexScreen.showRegion(region, save.collection);
+  pokedexScreen.showRegion(region, save);
 }
 
 /** Call it for each Pokémon whose copies change. */

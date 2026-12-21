@@ -4,6 +4,7 @@ import { getZoneName } from "./biomes.ts";
 import type { Zone } from "./biomes.ts";
 import {
   createElement,
+  createFilter,
   createTypeBadges,
   formatMoney,
   formatNumber,
@@ -22,7 +23,7 @@ import {
   getZoneInhabitants,
   hasLegendary,
 } from "./game.ts";
-import { TYPE_IDS } from "./pokemon-types.ts";
+import { TYPE_IDS, TYPE_NAMES } from "./pokemon-types.ts";
 import type { TypeId } from "./pokemon-types.ts";
 import type { Collection, Pokemon, SaveData } from "./types.ts";
 
@@ -30,7 +31,10 @@ import type { Collection, Pokemon, SaveData } from "./types.ts";
 const ZONE_TYPE_COUNT = 4;
 
 export interface TeamScreen {
-  /** Starts from the last team, and without a lure. The damage is the one dealt in the zone. */
+  /**
+   * Starts from the last team, without a lure and with every type in the list. The damage is the
+   * one dealt in the zone.
+   */
   show(zone: Zone, save: SaveData): void;
   /** The money can be spent before the launch, in the lab: the lure is then no longer chosen. */
   updateMoney(money: number): void;
@@ -74,10 +78,24 @@ export function createTeamScreen(
   /** Pokémon met in the zone before the boss */
   let opponents: Pokemon[] = [];
   let cells = new Map<number, HTMLButtonElement>();
+  /** Only for the list: null shows every type. */
+  let typeFilter: TypeId | null = null;
   let lure = false;
   let lurePrice = 0;
 
   const title = createElement("h1", "team-title");
+  const typeSelect = createFilter<TypeId | null>(
+    "Filtrer la liste par type",
+    [
+      { value: null, label: "Tous les types" },
+      ...TYPE_IDS.map((type) => ({ value: type, label: TYPE_NAMES[type] })),
+    ],
+    (chosen) => {
+      typeFilter = chosen;
+      showMatching();
+      grid.scrollTop = 0;
+    },
+  );
   const zoneTypes = createElement("ul", "types");
   const slots = createElement("ul", "team-slots");
   const powerText = createElement("p", "team-preview");
@@ -104,11 +122,12 @@ export function createTeamScreen(
   launchButton.type = "button";
   launchButton.addEventListener("click", () => onLaunch([...team], lure));
   const grid = createElement("ul", "grid team-list");
+  const emptyText = createElement("p", "grid-empty");
   parent.append(
     createElement(
       "section",
       "team",
-      title,
+      createElement("div", "team-heading", title, typeSelect),
       zoneTypes,
       slots,
       powerText,
@@ -116,6 +135,7 @@ export function createTeamScreen(
       createElement("div", "team-actions", bestButton, launchButton),
     ),
     grid,
+    emptyText,
   );
 
   function setLure(chosen: boolean): void {
@@ -201,6 +221,23 @@ export function createTeamScreen(
     grid.replaceChildren(
       ...Array.from(cells.values(), (button) => createElement("li", "grid-item", button)),
     );
+    showMatching();
+  }
+
+  /** Hides the cells of the other types. The team does not change. */
+  function showMatching(): void {
+    let empty = true;
+    for (const [id, button] of cells) {
+      const matching = typeFilter === null || byId.get(id)?.types.includes(typeFilter) === true;
+      // The cell, not the button: a hidden button would leave its place empty.
+      button.parentElement?.toggleAttribute("hidden", !matching);
+      if (matching) empty = false;
+    }
+    grid.hidden = empty;
+    emptyText.hidden = !empty;
+    if (typeFilter !== null) {
+      emptyText.textContent = `Aucun Pokémon capturé de type ${TYPE_NAMES[typeFilter]}.`;
+    }
   }
 
   return {
@@ -217,6 +254,8 @@ export function createTeamScreen(
       updateMoney(save.money);
       collection = save.collection;
       team = [...save.team];
+      typeFilter = null;
+      typeSelect.selectedIndex = 0;
       showList();
       showTeam();
       grid.scrollTop = 0;

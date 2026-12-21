@@ -28,6 +28,27 @@ export function createElement<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+export interface FilterOption<T> {
+  value: T;
+  label: string;
+}
+
+/** Native list, whose first option is chosen at the start. The label is only read aloud. */
+export function createFilter<T>(
+  label: string,
+  options: readonly FilterOption<T>[],
+  onChoose: (value: T) => void,
+): HTMLSelectElement {
+  const select = createElement(
+    "select",
+    "filter",
+    ...options.map((option) => createElement("option", "", option.label)),
+  );
+  select.ariaLabel = label;
+  select.addEventListener("change", () => onChoose(options[select.selectedIndex].value));
+  return select;
+}
+
 /** Badges in the color of each type, to put in a list of class "types" */
 export function createTypeBadges(types: readonly TypeId[]): HTMLLIElement[] {
   return types.map((type) => createElement("li", `badge type-${type}`, TYPE_NAMES[type]));

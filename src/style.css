@@ -96,7 +96,8 @@ body {
 .region-arrow,
 .biome-button,
 .details-back,
-.starter {
+.starter,
+.filter {
   border: 3px solid var(--color-border);
   border-radius: 8px;
   background-color: var(--color-button);
@@ -124,6 +125,15 @@ body {
 .biome-button:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* List of filters, in the Pokédex and on the team screen */
+.filter {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  /* Smaller, some browsers zoom on the field */
+  font-size: 1rem;
 }
 
 /* Top bar, shared by every view */
@@ -688,8 +698,17 @@ body {
   transform-origin: left;
 }
 
+.progress-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+  /* Room for the shadow of the filter */
+  padding-bottom: 3px;
+}
+
 .progress-total {
-  margin-top: 4px;
   font-size: 0.75rem;
   color: var(--color-muted);
 }
@@ -705,6 +724,13 @@ body {
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
+}
+
+/* Takes the place of the grid when no Pokémon matches the filter */
+.grid-empty {
+  padding: 24px 12px;
+  font-weight: 600;
+  text-align: center;
 }
 
 .grid-item {
@@ -1021,9 +1047,15 @@ body {
   padding: 8px 12px 11px;
 }
 
+.team-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .team-title {
   font-size: 1.125rem;
-  text-align: center;
 }
 
 .team-slots {

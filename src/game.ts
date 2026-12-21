@@ -45,6 +45,7 @@ import type {
   Collection,
   PaidBall,
   Pokemon,
+  SaveData,
   Upgrades,
   WildPokemon,
 } from "./types.ts";
@@ -351,6 +352,62 @@ export function getLurePrice(zone: Zone): number {
 /** Price of a conversion into a shiny, on top of the copies */
 export function getShinyPrice(pokemon: Pokemon): number {
   return SHINY_BASE_PRICE * getDifficulty(pokemon);
+}
+
+/** Enough normal copies and enough money */
+export function canConvertToShiny({ collection, money }: SaveData, pokemon: Pokemon): boolean {
+  const normal = collection[pokemon.id]?.normal ?? 0;
+  return normal >= SHINY_COPIES && money >= getShinyPrice(pokemon);
+}
+
+/**
+ * "noShiny" is for the caught species only. "evolution" is for the ones that can evolve now into
+ * a species not caught yet.
+ */
+export type PokedexFilter = "all" | "missing" | "noShiny" | "evolution" | "lab";
+
+/** Pokémon that can evolve now into a species not caught yet */
+function getReadyToEvolve(pokedex: readonly Pokemon[], collection: Collection): Set<number> {
+  // Computed once: isZoneOpen would go through the whole Pokédex for each evolution.
+  const openZones = getWorldProgress(pokedex, collection).filter(({ unlocked }) => unlocked);
+  const ready = new Set<number>();
+  for (const target of pokedex) {
+    if (
+      target.evolvesFrom !== undefined &&
+      !isCaught(collection, target.id) &&
+      hasEvolutionCopies(collection, target) &&
+      openZones.some(({ zone }) => isSameZone(zone, target))
+    ) {
+      ready.add(target.evolvesFrom);
+    }
+  }
+  return ready;
+}
+
+/** Keeps the given Pokémon that match the filter, in the same order. */
+export function filterPokemons(
+  pokedex: readonly Pokemon[],
+  pokemons: readonly Pokemon[],
+  save: SaveData,
+  filter: PokedexFilter,
+): Pokemon[] {
+  const { collection } = save;
+  switch (filter) {
+    case "all":
+      return [...pokemons];
+    case "missing":
+      return pokemons.filter(({ id }) => !isCaught(collection, id));
+    case "noShiny":
+      return pokemons.filter(
+        ({ id }) => isCaught(collection, id) && (collection[id]?.shiny ?? 0) === 0,
+      );
+    case "evolution": {
+      const ready = getReadyToEvolve(pokedex, collection);
+      return pokemons.filter(({ id }) => ready.has(id));
+    }
+    case "lab":
+      return pokemons.filter((pokemon) => canConvertToShiny(save, pokemon));
+  }
 }
 
 /** Probability from 0 to 1 */

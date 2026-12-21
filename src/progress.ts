@@ -3,6 +3,7 @@
 import { EVOLUTION_COST, MAX_BALLS_PER_PURCHASE, SHINY_COPIES, TEAM_SIZE } from "./balance.ts";
 import type { Zone } from "./biomes.ts";
 import {
+  canConvertToShiny,
   getBallPrice,
   getClickUpgradeCost,
   getLurePrice,
@@ -80,9 +81,8 @@ export function evolve(save: SaveData, pokedex: readonly Pokemon[], target: Poke
  */
 export function convertToShiny(save: SaveData, pokemon: Pokemon): boolean {
   const count = save.collection[pokemon.id];
-  const price = getShinyPrice(pokemon);
-  if (count === undefined || count.normal < SHINY_COPIES || save.money < price) return false;
-  save.money -= price;
+  if (count === undefined || !canConvertToShiny(save, pokemon)) return false;
+  save.money -= getShinyPrice(pokemon);
   save.collection[pokemon.id] = { normal: count.normal - SHINY_COPIES, shiny: count.shiny + 1 };
   return true;
 }

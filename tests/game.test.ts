@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { ZONES, isSameZone } from "../src/biomes.ts";
 import type { BiomeId, Zone } from "../src/biomes.ts";
 import {
+  canConvertToShiny,
+  filterPokemons,
   getBallPrice,
   getBestTeam,
   getCaptureChance,
@@ -33,9 +35,10 @@ import {
   pickWildPokemon,
   rollCapture,
 } from "../src/game.ts";
-import type { Random } from "../src/game.ts";
+import type { PokedexFilter, Random } from "../src/game.ts";
 import { pokedex as fullPokedex } from "../src/pokedex.ts";
 import type { TypeId } from "../src/pokemon-types.ts";
+import { createNewSave } from "../src/save.ts";
 import type { Collection, Pokemon, WildPokemon } from "../src/types.ts";
 
 const common: Pokemon = {
@@ -410,4 +413,45 @@ test("each evolved species knows its ancestor, with branches", () => {
 test("an evolution needs 3 normal copies, and one more to keep without a shiny", () => {
   assert.equal(getEvolutionRequirement({ normal: 0, shiny: 0 }), 4);
   assert.equal(getEvolutionRequirement({ normal: 0, shiny: 1 }), 3);
+});
+
+/** Two species of the first zone, and the evolution of each one in the sea */
+const commonEvolution: Pokemon = { ...seaCommon, id: 5, evolvesFrom: 1 };
+const mediumEvolution: Pokemon = { ...seaCommon, id: 6, evolvesFrom: 2 };
+const family = [common, medium, commonEvolution, mediumEvolution];
+
+function filterFamily(filter: PokedexFilter, collection: Collection, money = 0): number[] {
+  const save = { ...createNewSave(), collection, money };
+  return filterPokemons(family, family, save, filter).map(({ id }) => id);
+}
+
+test("the Pokédex filters find the missing species and the ones without a shiny", () => {
+  const collection = { 1: caught, 2: { normal: 0, shiny: 1 } };
+  assert.deepEqual(filterFamily("all", collection), [1, 2, 5, 6]);
+  assert.deepEqual(filterFamily("missing", collection), [5, 6]);
+  assert.deepEqual(filterFamily("noShiny", collection), [1]);
+});
+
+test("the evolution filter needs the copies, an open zone and a missing species", () => {
+  const ready = { normal: 4, shiny: 0 };
+  assert.deepEqual(filterFamily("evolution", { 1: ready, 2: ready }), [1, 2]);
+  assert.deepEqual(filterFamily("evolution", { 1: ready, 2: { normal: 3, shiny: 0 } }), [1]);
+  // The zones after the first one are closed.
+  assert.deepEqual(filterFamily("evolution", { 1: ready }), []);
+  assert.deepEqual(filterFamily("evolution", { 1: ready, 2: ready, 5: caught }), [2]);
+});
+
+test("the evolution filter works for an evolution outside the given Pokémon", () => {
+  const collection = { 1: { normal: 4, shiny: 0 }, 2: caught };
+  const save = { ...createNewSave(), collection };
+  assert.deepEqual(filterPokemons(family, [common], save, "evolution"), [common]);
+});
+
+test("the lab filter needs 10 normal copies and the price of the species", () => {
+  const collection = { 1: { normal: 10, shiny: 0 }, 2: { normal: 9, shiny: 5 } };
+  assert.deepEqual(filterFamily("lab", collection, 400), [1]);
+  assert.deepEqual(filterFamily("lab", collection, 399), []);
+  const save = { ...createNewSave(), collection, money: 400 };
+  assert.equal(canConvertToShiny(save, common), true);
+  assert.equal(canConvertToShiny(save, medium), false);
 });

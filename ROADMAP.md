@@ -32,7 +32,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-26 : Laboratoire shiny
 - [x] PC-27 : Étoiles et Pokémon de la zone
 - [x] PC-28 : Leurre à légendaire
-- [ ] PC-29 : Filtres du Pokédex et de l'équipe
+- [x] PC-29 : Filtres du Pokédex et de l'équipe
 - [ ] PC-30 : Cartes de dresseurs à collectionner
 - [ ] PC-31 : Badges
 - [ ] PC-32 : Ma carte de dresseur
