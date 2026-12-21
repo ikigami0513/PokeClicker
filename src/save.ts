@@ -6,8 +6,10 @@ import { trainers } from "./trainers.ts";
 import type { Cards, Collection, Profile, SaveData } from "./types.ts";
 
 /** Increase it when the SaveData format changes, and convert older saves in parseSave. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export const SAVE_KEY = "pokeclicker-save";
+/** Format of the ids of the trainers and of the souvenirs */
+const ID_PATTERN = /^[a-z]+(-[a-z]+)*$/;
 /** Last save that could not be read, kept so that it can be recovered by hand */
 export const BACKUP_KEY = "pokeclicker-save-backup";
 /** Game replaced by the last import, so that the player can take it back */
@@ -22,6 +24,7 @@ export function createNewSave(): SaveData {
     collection: {},
     team: [],
     cards: {},
+    souvenirs: [],
     profile: createProfile(),
   };
 }
@@ -66,16 +69,25 @@ function parseCards(value: unknown): Cards | null {
   if (!isRecord(value)) return null;
   const cards: Cards = {};
   for (const [id, count] of Object.entries(value)) {
-    if (!/^[a-z]+(-[a-z]+)*$/.test(id) || !isCount(count)) return null;
+    if (!ID_PATTERN.test(id) || !isCount(count)) return null;
     cards[id] = count;
   }
   return cards;
 }
 
+/** Drops the duplicates, and keeps the unknown souvenirs, like the unknown trainers. */
+function parseSouvenirs(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const items: unknown[] = value;
+  const isId = (item: unknown): item is string =>
+    typeof item === "string" && ID_PATTERN.test(item);
+  return items.every(isId) ? [...new Set(items)] : null;
+}
+
 /** Only checks the types: a choice of a wrong one is the default. See cleanProfile for the rest. */
 function parseProfile(value: unknown): Profile | null {
   if (!isRecord(value)) return null;
-  const { name, favorite, title, backdrop, frame, showcase } = value;
+  const { name, favorite, title, backdrop, frame, showcase, souvenir } = value;
   const isText = (item: unknown): item is string => typeof item === "string";
   return {
     name: isText(name) ? name : "",
@@ -84,6 +96,7 @@ function parseProfile(value: unknown): Profile | null {
     backdrop: isText(backdrop) ? backdrop : null,
     frame: isText(frame) ? frame : null,
     showcase: Array.isArray(showcase) ? showcase.filter(isText) : [],
+    souvenir: isText(souvenir) ? souvenir : null,
   };
 }
 
@@ -97,7 +110,7 @@ export function parseSave(text: string): SaveData | null {
   }
   if (!isRecord(data)) return null;
   const { version } = data;
-  if (version !== 1 && version !== 2 && version !== 3 && version !== SAVE_VERSION) return null;
+  if (!isCount(version) || version < 1 || version > SAVE_VERSION) return null;
 
   const { money, upgrades, balls } = data;
   if (!isCount(money) || !isRecord(upgrades) || !isRecord(balls)) return null;
@@ -111,11 +124,14 @@ export function parseSave(text: string): SaveData | null {
     version === 1 ? getBestTeam(pokedex, collection) : parseTeam(data.team, collection);
   if (team === null) return null;
   // The cards came with version 3.
-  const cards = version === 1 || version === 2 ? {} : parseCards(data.cards);
+  const cards = version < 3 ? {} : parseCards(data.cards);
   if (cards === null) return null;
   // The player's own card came with version 4.
-  const profile = version === SAVE_VERSION ? parseProfile(data.profile) : createProfile();
+  const profile = version < 4 ? createProfile() : parseProfile(data.profile);
   if (profile === null) return null;
+  // The souvenirs came with version 5.
+  const souvenirs = version < 5 ? [] : parseSouvenirs(data.souvenirs);
+  if (souvenirs === null) return null;
 
   const save: SaveData = {
     version: SAVE_VERSION,
@@ -125,6 +141,7 @@ export function parseSave(text: string): SaveData | null {
     collection,
     team,
     cards,
+    souvenirs,
     profile,
   };
   save.profile = cleanProfile(pokedex, trainers, save);

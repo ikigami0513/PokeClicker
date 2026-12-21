@@ -31,6 +31,7 @@ import {
   buy,
   buyCardPack,
   buyLure,
+  buySouvenir,
   chooseStarter,
   convertToShiny,
   evolve,
@@ -44,6 +45,8 @@ import type { Run } from "./run.ts";
 import { createRunSummary } from "./run-summary.ts";
 import { SAVE_KEY, importGame, loadGame, loadReplacedGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
+import { souvenirs } from "./souvenirs.ts";
+import { createSouvenirsScreen } from "./souvenirs-screen.ts";
 import { createStarterScreen } from "./starter-screen.ts";
 import {
   ALBUM_HASH,
@@ -51,6 +54,7 @@ import {
   MENU_HASH,
   POKEDEX_HASH,
   PROFILE_HASH,
+  SOUVENIRS_HASH,
   TEAM_HASH,
   WORLD_HASH,
   createStatusBar,
@@ -110,6 +114,7 @@ const menuView = createElement("div", "view");
 const albumView = createElement("div", "view");
 const badgesView = createElement("div", "view");
 const profileView = createElement("div", "view");
+const souvenirsView = createElement("div", "view");
 // The run is not saved, so the game always starts on the world menu.
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
@@ -126,6 +131,7 @@ app.append(
   albumView,
   badgesView,
   profileView,
+  souvenirsView,
 );
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
@@ -245,6 +251,7 @@ const menuScreen = createMenuScreen(
   menuView,
   pokedex,
   trainers,
+  souvenirs,
   () => {
     location.hash = PROFILE_HASH;
   },
@@ -253,6 +260,9 @@ const menuScreen = createMenuScreen(
   },
   () => {
     location.hash = BADGES_HASH;
+  },
+  () => {
+    location.hash = SOUVENIRS_HASH;
   },
   (imported) => {
     if (!importGame(save, imported)) return false;
@@ -289,6 +299,24 @@ const profileScreen = createProfileScreen(
     if (page !== "showcase") history.back();
   },
   () => history.back(),
+);
+
+const souvenirsScreen = createSouvenirsScreen(
+  souvenirsView,
+  pokedex,
+  souvenirs,
+  showRegion,
+  (souvenir) => {
+    if (!buySouvenir(save, pokedex, souvenir)) return;
+    saveGame(save);
+    updateProgress();
+    souvenirsScreen.update(save);
+  },
+  (souvenir) => {
+    if (!updateProfile(save, pokedex, trainers, { souvenir: souvenir?.id ?? null })) return;
+    saveGame(save);
+    souvenirsScreen.update(save);
+  },
 );
 
 /** Badges earned since the last call or since the start of the game */
@@ -330,6 +358,7 @@ function getCurrentView(openPokemon: Pokemon | null, openZone: Zone | null): Vie
   if (location.hash === ALBUM_HASH) return "album";
   if (location.hash === BADGES_HASH) return "badges";
   if (location.hash.startsWith(PROFILE_HASH)) return "profile";
+  if (location.hash === SOUVENIRS_HASH) return "souvenirs";
   if (location.hash === TEAM_HASH && teamZone !== null) return "team";
   return location.hash === WORLD_HASH || battle === null ? "world" : "battle";
 }
@@ -351,6 +380,7 @@ function showCurrentView(): void {
   albumView.hidden = view !== "album";
   badgesView.hidden = view !== "badges";
   profileView.hidden = view !== "profile";
+  souvenirsView.hidden = view !== "souvenirs";
   if (openZone !== null) zoneScreen.show(openZone, save.collection);
   if (view === "pokedex") pokedexScreen.refreshFilter(save);
   if (openPokemon !== null) detailsScreen.show(openPokemon, save);
@@ -358,15 +388,17 @@ function showCurrentView(): void {
   if (view === "album") albumScreen.update(save);
   if (view === "badges") badgesScreen.show(getBadges(pokedex, trainers, save));
   if (view === "profile") profileScreen.show(save, parseProfilePageHash(location.hash));
+  if (view === "souvenirs") souvenirsScreen.update(save);
   statusBar.showNavigation(view, battle !== null, needsStarter());
 }
 
-/** The world menu, the Pokédex and the album always show the same region. */
+/** The world menu, the Pokédex, the album and the souvenirs always show the same region. */
 function showRegion(region: RegionId): void {
   worldScreen.showRegion(region);
   worldScreen.update(save.collection, getRunZone());
   pokedexScreen.showRegion(region, save);
   albumScreen.showRegion(region, save);
+  souvenirsScreen.showRegion(region, save);
 }
 
 /** Call it for each Pokémon whose copies change. */
@@ -378,7 +410,7 @@ function updateCells(pokemon: Pokemon): void {
 /**
  * Displays everything that depends on the save, on the selected ball or on the selected
  * quantity, except the Pokédex, the list of a zone, the details, the list of the team screen,
- * the album, the badges and the player's own card.
+ * the album, the badges, the souvenirs and the player's own card.
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
@@ -478,8 +510,9 @@ function endCombat(current: Battle): void {
 }
 
 window.addEventListener("hashchange", () => {
-  // The back button leaves the album even with a card open over it.
+  // The back button leaves the album or the souvenirs even with a dialog open over them.
   albumScreen.closeCard();
+  souvenirsScreen.closeSouvenir();
   showCurrentView();
 });
 

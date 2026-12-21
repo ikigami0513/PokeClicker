@@ -31,6 +31,7 @@ import {
   SHINY_COPIES,
   SHINY_RATE,
   SHINY_STAR_SPECIES,
+  SOUVENIR_BASE_PRICE,
   STAR_SHINY_RATE,
   SUPER_EFFECTIVE_MULTIPLIER,
   TEAM_POWER_MULTIPLIER,
@@ -49,6 +50,7 @@ import type {
   PaidBall,
   Pokemon,
   SaveData,
+  Souvenir,
   Trainer,
   Upgrades,
   WildPokemon,
@@ -468,6 +470,27 @@ export function getCardPackState(
   );
   if (!isOpen) return "closed";
   return money < getCardPackPrice(region) ? "tooExpensive" : "available";
+}
+
+export function getSouvenirPrice(zone: Zone): number {
+  return SOUVENIR_BASE_PRICE * getDifficulty(zone);
+}
+
+export function isSouvenirOwned({ souvenirs }: SaveData, { id }: Souvenir): boolean {
+  return souvenirs.includes(id);
+}
+
+/** Why a souvenir cannot be bought: already owned, zone not open, or not enough money */
+export type SouvenirState = "available" | "owned" | "closed" | "tooExpensive";
+
+export function getSouvenirState(
+  save: SaveData,
+  pokedex: readonly Pokemon[],
+  souvenir: Souvenir,
+): SouvenirState {
+  if (isSouvenirOwned(save, souvenir)) return "owned";
+  if (!isZoneOpen(pokedex, save.collection, souvenir)) return "closed";
+  return save.money < getSouvenirPrice(souvenir) ? "tooExpensive" : "available";
 }
 
 /** Probability from 0 to 1 */

@@ -1,5 +1,5 @@
-// Rules that change the save: end of a fight, evolutions, shiny lab, purchases, lures and
-// trainer cards. Nothing here touches the DOM or the storage.
+// Rules that change the save: end of a fight, evolutions, shiny lab, purchases, lures,
+// trainer cards and souvenirs. Nothing here touches the DOM or the storage.
 import { EVOLUTION_COST, MAX_BALLS_PER_PURCHASE, SHINY_COPIES, TEAM_SIZE } from "./balance.ts";
 import type { RegionId, Zone } from "./biomes.ts";
 import {
@@ -12,6 +12,8 @@ import {
   getPackCards,
   getReward,
   getShinyPrice,
+  getSouvenirPrice,
+  getSouvenirState,
   hasEvolutionCopies,
   hasLegendary,
   isCaught,
@@ -25,6 +27,7 @@ import type {
   PaidBall,
   Pokemon,
   SaveData,
+  Souvenir,
   Trainer,
   WildPokemon,
 } from "./types.ts";
@@ -166,6 +169,21 @@ export function buyCardPack(
   save.money -= getCardPackPrice(region);
   save.cards[trainer.id] = (save.cards[trainer.id] ?? 0) + 1;
   return trainer;
+}
+
+/**
+ * Returns false, and changes nothing, if the souvenir is already owned, if its zone is not open or
+ * without enough money.
+ */
+export function buySouvenir(
+  save: SaveData,
+  pokedex: readonly Pokemon[],
+  souvenir: Souvenir,
+): boolean {
+  if (getSouvenirState(save, pokedex, souvenir) !== "available") return false;
+  save.money -= getSouvenirPrice(souvenir);
+  save.souvenirs.push(souvenir.id);
+  return true;
 }
 
 /**

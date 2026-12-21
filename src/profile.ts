@@ -5,14 +5,23 @@ import type { Badge } from "./badges.ts";
 import { PROFILE_NAME_MAX_LENGTH, SHOWCASE_SIZE } from "./balance.ts";
 import { ZONES } from "./biomes.ts";
 import { getPokedexProgress, getZoneStars, isCaught, isCardOwned } from "./game.ts";
-import type { Pokemon, Profile, SaveData, Trainer } from "./types.ts";
+import { souvenirs } from "./souvenirs.ts";
+import type { Pokemon, Profile, SaveData, Souvenir, Trainer } from "./types.ts";
 
 /** Shown while the player has not chosen any */
 export const DEFAULT_NAME = "Sacha";
 export const DEFAULT_TITLE = "Pokéfan";
 
 export function createProfile(): Profile {
-  return { name: "", favorite: null, title: null, backdrop: null, frame: null, showcase: [] };
+  return {
+    name: "",
+    favorite: null,
+    title: null,
+    backdrop: null,
+    frame: null,
+    showcase: [],
+    souvenir: null,
+  };
 }
 
 /** One line of plain text, without invisible characters. Empty for the default name. */
@@ -37,7 +46,7 @@ export function cleanProfile(
   trainers: readonly Trainer[],
   save: SaveData,
 ): Profile {
-  const { name, favorite, title, backdrop, frame, showcase } = save.profile;
+  const { name, favorite, title, backdrop, frame, showcase, souvenir } = save.profile;
   const cards = new Set(
     trainers.filter((trainer) => isCardOwned(save.cards, trainer)).map(({ id }) => id),
   );
@@ -48,6 +57,10 @@ export function cleanProfile(
   const hasFrame =
     frame !== null &&
     getBadges(pokedex, trainers, save).some(({ id, earned }) => earned && id === frame);
+  const hasSouvenir =
+    souvenir !== null &&
+    save.souvenirs.includes(souvenir) &&
+    souvenirs.some(({ id }) => id === souvenir);
   return {
     name: cleanName(name),
     favorite: hasFavorite ? favorite : null,
@@ -55,6 +68,7 @@ export function cleanProfile(
     backdrop: backdrop !== null && cards.has(backdrop) ? backdrop : null,
     frame: hasFrame ? frame : null,
     showcase: [...new Set(showcase)].filter((id) => cards.has(id)).slice(0, SHOWCASE_SIZE),
+    souvenir: hasSouvenir ? souvenir : null,
   };
 }
 
@@ -72,6 +86,7 @@ export function updateProfile(
     profile.title !== wanted.title ||
     profile.backdrop !== wanted.backdrop ||
     profile.frame !== wanted.frame ||
+    profile.souvenir !== wanted.souvenir ||
     profile.showcase.length !== wanted.showcase.length
   ) {
     return false;
@@ -91,6 +106,8 @@ export interface ProfileCard {
   /** Null for the plain frame */
   frame: Badge | null;
   showcase: Trainer[];
+  /** Null if none is on display */
+  souvenir: Souvenir | null;
   /** Species caught */
   caught: number;
   species: number;
@@ -125,6 +142,7 @@ export function getProfileCard(
     backdrop: findTrainer(profile.backdrop),
     frame: badges.find(({ id }) => id === profile.frame) ?? null,
     showcase: profile.showcase.flatMap((id) => findTrainer(id) ?? []),
+    souvenir: souvenirs.find(({ id }) => id === profile.souvenir) ?? null,
     caught,
     species: total,
     shiny,

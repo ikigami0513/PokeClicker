@@ -9,6 +9,7 @@ import { createElement, getSpriteUrl } from "./dom.ts";
 import { isCardOwned, isCardShiny, isCaught } from "./game.ts";
 import { DEFAULT_NAME, DEFAULT_TITLE, getProfileCard, getTrainerTitle } from "./profile.ts";
 import { createRegionSelector } from "./region-selector.ts";
+import { createSouvenirArt } from "./souvenir-art.ts";
 import { PROFILE_PAGES } from "./status-bar.ts";
 import type { ProfilePage } from "./status-bar.ts";
 import type { Collection, Pokemon, Profile, SaveData, Trainer } from "./types.ts";
@@ -81,7 +82,7 @@ function createCard(
   save: SaveData,
 ): HTMLElement {
   const card = getProfileCard(pokedex, trainers, save);
-  const { backdrop, favorite, frame, showcase } = card;
+  const { backdrop, favorite, frame, showcase, souvenir } = card;
   const stats: [string, string][] = [
     ["Espèces", `${card.caught} / ${card.species}`],
     ["Shiny", String(card.shiny)],
@@ -101,6 +102,12 @@ function createCard(
     picture.role = "img";
     picture.ariaLabel = `Pokémon favori : ${favorite.name}`;
     stage.append(picture);
+  }
+  if (souvenir !== null) {
+    const box = createElement("div", "profile-box profile-souvenir", createSouvenirArt(souvenir));
+    box.role = "img";
+    box.ariaLabel = `Souvenir exposé : ${souvenir.name}`;
+    stage.append(box);
   }
 
   const content = createElement(

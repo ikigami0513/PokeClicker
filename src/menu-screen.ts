@@ -1,11 +1,11 @@
-// Display of the menu: player's own card, album of cards, badges, export and import of the game.
-// The rules are in profile.ts, badges.ts and save.ts.
+// Display of the menu: player's own card, album of cards, badges, souvenirs, export and import of
+// the game. The rules are in profile.ts, badges.ts and save.ts.
 import { getBadges } from "./badges.ts";
 import { createElement, formatMoney } from "./dom.ts";
-import { getCardProgress, getPokedexProgress } from "./game.ts";
+import { getCardProgress, getPokedexProgress, isSouvenirOwned } from "./game.ts";
 import { getProfileCard } from "./profile.ts";
 import { formatSave, parseSave } from "./save.ts";
-import type { Pokemon, SaveData, Trainer } from "./types.ts";
+import type { Pokemon, SaveData, Souvenir, Trainer } from "./types.ts";
 
 /** Time left to the browser to read the exported file before it is freed */
 const FILE_LIFETIME_MS = 60_000;
@@ -47,9 +47,11 @@ export function createMenuScreen(
   parent: HTMLElement,
   pokedex: readonly Pokemon[],
   trainers: readonly Trainer[],
+  souvenirs: readonly Souvenir[],
   onOpenProfile: () => void,
   onOpenAlbum: () => void,
   onOpenBadges: () => void,
+  onOpenSouvenirs: () => void,
   /** Returns false if the game could not be saved. */
   onImport: (imported: SaveData) => boolean,
 ): MenuScreen {
@@ -81,6 +83,15 @@ export function createMenuScreen(
     createElement("h2", "menu-title", "Badges"),
     badgesText,
     createButton("Voir les badges", onOpenBadges),
+  );
+
+  const souvenirsText = createElement("p", "menu-note");
+  const souvenirsBox = createElement(
+    "section",
+    "menu-box",
+    createElement("h2", "menu-title", "Souvenirs de voyage"),
+    souvenirsText,
+    createButton("Ouvrir la vitrine", onOpenSouvenirs),
   );
 
   const exportMessage = createMessage();
@@ -149,6 +160,7 @@ export function createMenuScreen(
     profileBox,
     albumBox,
     badgesBox,
+    souvenirsBox,
     exportBox,
     importBox,
     confirmBox,
@@ -197,6 +209,7 @@ export function createMenuScreen(
     profileBox.hidden = isNewGame;
     albumBox.hidden = isNewGame;
     badgesBox.hidden = isNewGame;
+    souvenirsBox.hidden = isNewGame;
     exportBox.hidden = isNewGame;
     importBox.hidden = false;
     restoreButton.hidden = replacedGame === null;
@@ -244,6 +257,7 @@ export function createMenuScreen(
     profileBox.hidden = true;
     albumBox.hidden = true;
     badgesBox.hidden = true;
+    souvenirsBox.hidden = true;
     exportBox.hidden = true;
     importBox.hidden = true;
     confirmBox.hidden = false;
@@ -261,6 +275,8 @@ export function createMenuScreen(
       const badges = getBadges(pokedex, trainers, save);
       const earned = badges.filter((badge) => badge.earned).length;
       badgesText.textContent = `${earned} / ${badges.length} badges`;
+      const bought = souvenirs.filter((souvenir) => isSouvenirOwned(save, souvenir)).length;
+      souvenirsText.textContent = `${bought} / ${souvenirs.length} souvenirs`;
       exportText.hidden = true;
       importText.value = "";
       showMessage(exportMessage, "");

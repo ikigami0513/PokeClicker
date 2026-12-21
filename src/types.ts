@@ -51,6 +51,18 @@ export interface Trainer {
   artwork: string;
 }
 
+/** Object on sale in one zone. It can be used as a zone. */
+export interface Souvenir {
+  /** Region and biome. The save uses it, so it never changes. */
+  id: string;
+  region: RegionId;
+  biome: BiomeId;
+  /** French name */
+  name: string;
+  /** In French */
+  description: string;
+}
+
 export interface WildPokemon {
   pokemon: Pokemon;
   shiny: boolean;
@@ -100,6 +112,8 @@ export interface Profile {
   frame: string | null;
   /** Ids of trainers, in order: at most SHOWCASE_SIZE, without duplicates */
   showcase: string[];
+  /** Id of a souvenir */
+  souvenir: string | null;
 }
 
 export interface SaveData {
@@ -111,5 +125,7 @@ export interface SaveData {
   /** Ids of the Pokémon of the team, in order: at most TEAM_SIZE, caught, without duplicates */
   team: number[];
   cards: Cards;
+  /** Ids of the souvenirs bought, without duplicates */
+  souvenirs: string[];
   profile: Profile;
 }

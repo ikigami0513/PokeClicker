@@ -36,7 +36,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-30 : Cartes de dresseurs à collectionner
 - [x] PC-31 : Badges
 - [x] PC-32 : Ma carte de dresseur
-- [ ] PC-33 : Souvenirs de voyage
+- [x] PC-33 : Souvenirs de voyage
 - [ ] PC-34 : Runs à défi
 - [ ] PC-35 : Barre du haut avec une grosse somme
 
@@ -63,6 +63,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Cartes de dresseurs :** 229 cartes, de 19 à 34 par région, dans un album ouvert depuis le Menu. Une pochette contient une carte de sa région et coûte 100 ₽ × la difficulté de la dernière zone de la région. Le deuxième exemplaire rend la carte brillante, et elle quitte alors le tirage. La sauvegarde (version 3) garde le nombre d'exemplaires par identifiant de dresseur : un identifiant ne change jamais.
 - **Badges :** 57 badges en 7 familles (Pokédex, régions, types, shiny, légendaires, étoiles, album), calculés depuis la sauvegarde, sans la changer. Les régions ne comptent pas les légendaires, les types les comptent. Un badge gagné ne se perd pas, et son identifiant ne change jamais. Pas de récompense en argent : chaque badge débloque un cadre.
 - **Ma carte :** ouverte depuis le Menu. Une carte de dresseur possédée débloque son décor et son titre, « Élève de… », et un badge débloque son cadre. Jusqu'à 3 cartes exposées, pseudo de 12 caractères au maximum. La sauvegarde (version 4) ne garde que les choix : un choix invalide revient à sa valeur par défaut.
+- **Souvenirs :** un par zone, soit 55, dans une vitrine ouverte depuis le Menu, qui montre la même région que le menu-monde. Prix : 300 ₽ × la difficulté de la zone, environ 5,2 M₽ en tout. Achat unique, dans une zone ouverte, sans bonus ni revente. Un souvenir acheté peut être exposé sur « Ma carte », depuis la vitrine. La sauvegarde (version 5) garde les identifiants des souvenirs achetés : un identifiant ne change jamais.
 - **Interface :** boîtes gris chaud clair à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Boutons un peu plus clairs que leur boîte. Police Fredoka (SIL OFL 1.1), stockée en local.
 
 **Hors MVP :** gains hors ligne, sons.

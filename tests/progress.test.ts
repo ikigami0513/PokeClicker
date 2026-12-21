@@ -7,6 +7,7 @@ import {
   getCardPackState,
   getCardProgress,
   getShinyPrice,
+  getSouvenirState,
   getTeamPower,
   getWorldProgress,
   isCaught,
@@ -16,6 +17,7 @@ import {
   buy,
   buyCardPack,
   buyLure,
+  buySouvenir,
   chooseStarter,
   convertToShiny,
   evolve,
@@ -25,8 +27,9 @@ import {
   getUsableBall,
 } from "../src/progress.ts";
 import { createNewSave } from "../src/save.ts";
+import { souvenirs } from "../src/souvenirs.ts";
 import { trainers } from "../src/trainers.ts";
-import type { Pokemon, WildPokemon } from "../src/types.ts";
+import type { Pokemon, SaveData, WildPokemon } from "../src/types.ts";
 
 const meadow: Zone = { region: "kanto", biome: "meadow" };
 const forest: Zone = { region: "kanto", biome: "forest" };
@@ -365,4 +368,33 @@ test("a shiny card leaves the packs, so two packs per card complete a region", (
   assert.deepEqual(getCardProgress(kanto, save.cards), { owned: total, shiny: total, total });
   assert.equal(getCardPackState(save, pokedex, trainers, "kanto"), "complete");
   assert.equal(buyCardPack(save, pokedex, trainers, "kanto"), null);
+});
+
+test("a souvenir is bought only once, for the price of its zone", () => {
+  const save = createNewSave();
+  save.money = 1_500;
+  const [souvenir] = souvenirs;
+  assert.equal(getSouvenirState(save, pokedex, souvenir), "available");
+  assert.equal(buySouvenir(save, pokedex, souvenir), true);
+  assert.equal(save.money, 900);
+  assert.deepEqual(save.souvenirs, ["kanto-meadow"]);
+
+  assert.equal(getSouvenirState(save, pokedex, souvenir), "owned");
+  assert.equal(buySouvenir(save, pokedex, souvenir), false);
+  assert.equal(save.money, 900);
+  assert.deepEqual(save.souvenirs, ["kanto-meadow"]);
+});
+
+test("a souvenir needs enough money and an open zone", () => {
+  const [first, second] = souvenirs;
+  const save: SaveData = { ...createNewSave(), money: 599 };
+  assert.equal(getSouvenirState(save, pokedex, first), "tooExpensive");
+  assert.equal(buySouvenir(save, pokedex, first), false);
+  assert.equal(save.money, 599);
+
+  save.money = 1_000_000;
+  assert.equal(getSouvenirState(save, pokedex, second), "closed");
+  assert.equal(buySouvenir(save, pokedex, second), false);
+  assert.equal(save.money, 1_000_000);
+  assert.deepEqual(save.souvenirs, []);
 });

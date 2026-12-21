@@ -12,6 +12,7 @@ export const MENU_HASH = "#menu";
 export const ALBUM_HASH = "#album";
 export const BADGES_HASH = "#badges";
 export const PROFILE_HASH = "#profile";
+export const SOUVENIRS_HASH = "#souvenirs";
 
 /** One for each choice of the player's own card, in the order of display */
 export const PROFILE_PAGES = [
@@ -63,6 +64,7 @@ export type View =
   | "menu"
   | "pokedex"
   | "profile"
+  | "souvenirs"
   | "starter"
   | "team"
   | "world"
@@ -116,7 +118,7 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
       // The address of the world menu shows the starters until one is chosen.
       worldLink.textContent = needsStarter ? "Retour" : "Monde";
       // The details have their own button to go back. No room for a fourth link on a
-      // zone, on the album, on the badges or on the player's own card.
+      // zone, on the album, on the badges, on the souvenirs or on the player's own card.
       pokedexLink.hidden =
         view === "pokedex" ||
         view === "details" ||
@@ -124,6 +126,7 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
         view === "album" ||
         view === "badges" ||
         view === "profile" ||
+        view === "souvenirs" ||
         view === "menu" ||
         needsStarter;
       // No room for a fourth link on the team screen. The starter screen has its own link.

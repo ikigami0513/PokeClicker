@@ -15,13 +15,14 @@ import { createNewSave } from "../src/save.ts";
 import { trainers } from "../src/trainers.ts";
 import type { Profile, SaveData } from "../src/types.ts";
 
-/** Pikachu, a shiny Salamèche and four cards */
+/** Pikachu, a shiny Salamèche, four cards and a souvenir */
 function createSave(): SaveData {
   return {
     ...createNewSave(),
     collection: { 25: { normal: 1, shiny: 0 }, 4: { normal: 0, shiny: 1 } },
     team: [25, 4],
     cards: { pierre: 1, ondine: 2, erika: 1, koga: 1 },
+    souvenirs: ["kanto-meadow"],
   };
 }
 
@@ -58,6 +59,7 @@ test("a card without any choice shows the default ones", () => {
   assert.equal(card.backdrop, null);
   assert.equal(card.frame, null);
   assert.deepEqual(card.showcase, []);
+  assert.equal(card.souvenir, null);
 });
 
 test("without a team, the default favorite is the first species caught", () => {
@@ -75,6 +77,7 @@ test("the unlocked choices are kept and shown", () => {
     backdrop: "pierre",
     frame: "shiny-1",
     showcase: ["koga", "ondine", "pierre"],
+    souvenir: "kanto-meadow",
   };
   assert.equal(updateProfile(save, pokedex, trainers, choices), true);
   assert.deepEqual(save.profile, { ...choices, name: "Red" });
@@ -85,6 +88,7 @@ test("the unlocked choices are kept and shown", () => {
   assert.equal(card.backdrop?.id, "pierre");
   assert.equal(card.frame?.id, "shiny-1");
   assert.deepEqual(card.showcase.map(({ id }) => id), ["koga", "ondine", "pierre"]);
+  assert.equal(card.souvenir?.id, "kanto-meadow");
   assert.equal(card.caught, 2);
   assert.equal(card.shiny, 1);
   assert.equal(card.badges, 57);
@@ -102,6 +106,7 @@ test("a choice that is not unlocked is refused, and nothing changes", () => {
     { backdrop: "red" },
     { frame: "shiny-5" },
     { showcase: ["pierre", "red"] },
+    { souvenir: "kanto-forest" },
     { showcase: ["pierre", "pierre"] },
     { showcase: ["pierre", "ondine", "erika", "koga"].slice(0, SHOWCASE_SIZE + 1) },
   ];

@@ -93,6 +93,10 @@ export const CARD_PACK_BASE_PRICE = 100;
 /** Copies that make a card shiny. It then leaves the packs. */
 export const SHINY_CARD_COPIES = 2;
 
+// Souvenirs
+/** Multiplied by the difficulty of the zone: about 5 M₽ for all of them */
+export const SOUVENIR_BASE_PRICE = 300;
+
 // Badges
 /** Species to catch, before the last badge for the complete Pokédex */
 export const POKEDEX_BADGE_TIERS: readonly number[] = [50, 150, 300, 600];

@@ -1678,6 +1678,141 @@ body {
   opacity: 1;
 }
 
+/* On display in the corner of the card, so that it takes no height */
+.profile-souvenir {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 4px;
+}
+
+.profile-souvenir .souvenir-art {
+  width: 42px;
+}
+
+/* Souvenirs */
+.souvenir-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* Gray until the class of a region gives its colors */
+.souvenir-art {
+  --souvenir-primary: #8f897e;
+  --souvenir-secondary: #7d776d;
+  --souvenir-accent: #a39b8c;
+  --souvenir-stroke: #5b5a60;
+  flex-shrink: 0;
+  display: block;
+  width: 64px;
+  aspect-ratio: 1;
+}
+
+.card .souvenir-art {
+  width: 160px;
+}
+
+.souvenir-art.is-kanto {
+  --souvenir-primary: #d64545;
+  --souvenir-secondary: #3b6ea5;
+  --souvenir-accent: #f2c14e;
+  --souvenir-stroke: #241c24;
+}
+
+.souvenir-art.is-johto {
+  --souvenir-primary: #d9922b;
+  --souvenir-secondary: #9e3b33;
+  --souvenir-accent: #f4e3b2;
+  --souvenir-stroke: #2b1e19;
+}
+
+.souvenir-art.is-hoenn {
+  --souvenir-primary: #2e9e6f;
+  --souvenir-secondary: #2b7da8;
+  --souvenir-accent: #f26a5a;
+  --souvenir-stroke: #162925;
+}
+
+.souvenir-art.is-sinnoh {
+  --souvenir-primary: #4d6fa9;
+  --souvenir-secondary: #8463ad;
+  --souvenir-accent: #7fd4e6;
+  --souvenir-stroke: #1e2030;
+}
+
+.souvenir-art.is-unova {
+  --souvenir-primary: #3c5a82;
+  --souvenir-secondary: #9aa8b8;
+  --souvenir-accent: #f2b632;
+  --souvenir-stroke: #1a202c;
+}
+
+.souvenir-art.is-kalos {
+  --souvenir-primary: #3c5fa8;
+  --souvenir-secondary: #d46687;
+  --souvenir-accent: #f2d07a;
+  --souvenir-stroke: #231d2e;
+}
+
+.souvenir-art.is-alola {
+  --souvenir-primary: #1fa8a8;
+  --souvenir-secondary: #e87435;
+  --souvenir-accent: #f7d046;
+  --souvenir-stroke: #1b292b;
+}
+
+.souvenir-art.is-galar {
+  --souvenir-primary: #9e2b4e;
+  --souvenir-secondary: #2d6e57;
+  --souvenir-accent: #ec6ca3;
+  --souvenir-stroke: #241821;
+}
+
+.souvenir-art.is-paldea {
+  --souvenir-primary: #d96831;
+  --souvenir-secondary: #6e4499;
+  --souvenir-accent: #f0c93d;
+  --souvenir-stroke: #291c26;
+}
+
+.souvenir-art svg {
+  display: block;
+  fill: none;
+  stroke: var(--souvenir-stroke);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.souvenir-art .primary {
+  fill: var(--souvenir-primary);
+}
+
+.souvenir-art .secondary {
+  fill: var(--souvenir-secondary);
+}
+
+.souvenir-art .accent {
+  fill: var(--souvenir-accent);
+}
+
+.souvenir-art .secondary-area {
+  fill: var(--souvenir-secondary);
+  stroke: none;
+}
+
+.souvenir-art .secondary-line {
+  stroke: var(--souvenir-secondary);
+}
+
+.souvenir-art .accent-line {
+  stroke: var(--souvenir-accent);
+}
+
+.souvenir-art .ring {
+  stroke: var(--souvenir-secondary);
+  stroke-width: 4;
+}
+
 /* No height of its own: it covers the top of the view, under the top bar. */
 .badge-banner {
   position: relative;
