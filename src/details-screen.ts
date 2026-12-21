@@ -70,6 +70,7 @@ export function createDetailsScreen(
   onConvert: (pokemon: Pokemon) => boolean,
 ): DetailsScreen {
   let current: Pokemon | null = null;
+  let shinyOnDisplay = false;
 
   const backButton = createElement("button", "details-back", "‹ Retour");
   backButton.type = "button";
@@ -121,6 +122,7 @@ export function createDetailsScreen(
   }
 
   function showImage(pokemon: Pokemon, shiny: boolean): void {
+    shinyOnDisplay = shiny;
     // The CSS expects the image right before the placeholder.
     picture.replaceChildren(loadSprite({ pokemon, shiny }), placeholder);
     normalButton.ariaPressed = String(!shiny);
@@ -250,7 +252,11 @@ export function createDetailsScreen(
     },
 
     update(save, changedPokemon) {
-      if (current?.id === changedPokemon.id) updateCopies(changedPokemon, save);
+      if (current?.id !== changedPokemon.id) return;
+      updateCopies(changedPokemon, save);
+      // An evolution can spend the last normal copy if the player keeps a shiny.
+      const normal = save.collection[changedPokemon.id]?.normal ?? 0;
+      if (normal === 0 && !shinyOnDisplay) showImage(changedPokemon, true);
     },
   };
 }
