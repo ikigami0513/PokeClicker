@@ -20,6 +20,7 @@ import {
   getPokedexProgress,
   getRefusedMembers,
   getTeamPower,
+  hasShinyCopy,
   isCaught,
 } from "./game.ts";
 import type { StarId } from "./game.ts";
@@ -430,6 +431,10 @@ function updateProgress(): void {
   if (battle === null) return;
   const priceZone = getFurthestZone(pokedex, save.collection);
   const { pokemon } = battle.combat.wild;
+  battleScreen.showOwned(
+    isCaught(save.collection, pokemon.id),
+    hasShinyCopy(save.collection, pokemon.id),
+  );
   const fightOver = isOver(battle.combat);
   shopPanel.update(save, pokemon, priceZone, selectedBall, selectedQuantity, fightOver);
 }

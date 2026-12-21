@@ -1,5 +1,6 @@
 // Display of the fight. The rules are in combat.ts and game.ts.
 import { RUN_LENGTH } from "./balance.ts";
+import { createBallArt } from "./ball-art.ts";
 import { getZoneName } from "./biomes.ts";
 import type { Combat } from "./combat.ts";
 import {
@@ -49,6 +50,8 @@ export interface BattleScreen {
    */
   showTapDamage(damage: number, power: number, neutralPower: number): void;
   updateHp(combat: Combat): void;
+  /** Balls beside the opponent: its species is already caught, and caught as a shiny. */
+  showOwned(caught: boolean, shiny: boolean): void;
   /** Coordinates are relative to the battle area. */
   showHit(damage: number, x: number, y: number): void;
   showResult(result: CombatResult, shiny: boolean): void;
@@ -95,6 +98,10 @@ export function createBattleScreen(
     return sparkle;
   });
   const sparkles = createElement("div", "sparkles", ...sparkleItems);
+  const caughtBall = createBallArt("pokeBall", "Déjà possédé");
+  caughtBall.classList.add("is-caught-mark");
+  const shinyBall = createBallArt("pokeBall", "Déjà possédé en shiny");
+  shinyBall.classList.add("is-shiny-mark");
   const resultText = createElement("p", "result");
   const area = createElement(
     "main",
@@ -105,7 +112,7 @@ export function createBattleScreen(
     hpBar,
     hpText,
     teamText,
-    createElement("div", "stage", spriteBox, sparkles, resultText),
+    createElement("div", "stage", spriteBox, sparkles, caughtBall, shinyBall, resultText),
   );
 
   // Each finger sends its own pointerdown, unlike click.
@@ -197,6 +204,11 @@ export function createBattleScreen(
       cancelAnimations();
       animateEntry(wild.boss);
       if (wild.shiny) animateSparkles();
+    },
+
+    showOwned(caught, shiny) {
+      caughtBall.hidden = !caught;
+      shinyBall.hidden = !shiny;
     },
 
     showTapDamage(damage, power, neutralPower) {

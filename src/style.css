@@ -557,6 +557,27 @@ body {
   --ball-mark: #ee7fb8;
 }
 
+/*
+ * Species already caught, on the left, and caught as a shiny, on the right. In the margins beside
+ * the stage, so that they never cover the sprite or the result.
+ */
+.ball-art.is-caught-mark,
+.ball-art.is-shiny-mark {
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 24px;
+}
+
+.ball-art.is-caught-mark {
+  right: calc(100% + 3px);
+}
+
+.ball-art.is-shiny-mark {
+  --ball-upper: var(--color-accent);
+  left: calc(100% + 3px);
+}
+
 .ball-art svg {
   display: block;
   width: 100%;

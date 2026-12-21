@@ -79,6 +79,10 @@ export function isCaught(collection: Collection, id: number): boolean {
   return count !== undefined && count.normal + count.shiny > 0;
 }
 
+export function hasShinyCopy(collection: Collection, id: number): boolean {
+  return (collection[id]?.shiny ?? 0) > 0;
+}
+
 export interface PokedexProgress {
   /** Species caught at least once, normal or shiny */
   caught: number;

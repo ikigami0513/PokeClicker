@@ -32,6 +32,8 @@ import {
   getZoneInhabitants,
   getZoneStars,
   hasLegendary,
+  hasShinyCopy,
+  isCaught,
   pickBoss,
   pickWildPokemon,
   rollCapture,
@@ -171,6 +173,24 @@ test("progress counts species and ignores Pokémon outside the Pokédex", () => 
     1025: { normal: 1, shiny: 1 },
   };
   assert.deepEqual(getPokedexProgress(pokedex, collection), { caught: 2, shiny: 1, total: 4 });
+});
+
+test("a species with only shiny copies is caught, and caught as a shiny", () => {
+  const collection: Collection = {
+    1: { normal: 2, shiny: 0 },
+    2: { normal: 0, shiny: 1 },
+    3: { normal: 1, shiny: 1 },
+    4: { normal: 0, shiny: 0 },
+  };
+  const ids = [1, 2, 3, 4, 5];
+  assert.deepEqual(
+    ids.filter((id) => isCaught(collection, id)),
+    [1, 2, 3],
+  );
+  assert.deepEqual(
+    ids.filter((id) => hasShinyCopy(collection, id)),
+    [2, 3],
+  );
 });
 
 test("HP and rewards grow with the difficulty of the zone", () => {
