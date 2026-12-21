@@ -79,7 +79,8 @@ body {
 .progress,
 .biome-card,
 .details,
-.team {
+.team,
+.menu-box {
   border: 3px solid var(--color-border);
   border-radius: 10px;
   background-color: var(--color-box);
@@ -147,6 +148,23 @@ body {
   font-size: 0.875rem;
   text-decoration: none;
   white-space: nowrap;
+}
+
+.nav-menu {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+/* The middle bar, and the two others as its shadows */
+.nav-menu::before {
+  content: "";
+  width: 18px;
+  height: 3px;
+  background-color: var(--color-text);
+  box-shadow:
+    0 -6px 0 var(--color-text),
+    0 6px 0 var(--color-text);
 }
 
 /* Battle, world, Pokédex or details: takes the height left by the top bar */
@@ -972,6 +990,104 @@ body {
 
 .starter-name {
   font-weight: 700;
+}
+
+.starter-import {
+  align-self: center;
+}
+
+/* Menu: export and import of the game */
+.menu {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.menu-box {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 14px;
+}
+
+.menu-title {
+  font-size: 1.125rem;
+}
+
+.menu-note {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.menu-message {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-good);
+}
+
+.menu-message.is-error {
+  color: var(--color-bad);
+}
+
+.menu-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.panel-button.is-main {
+  background-color: var(--color-main);
+  color: #ffffff;
+}
+
+.menu-text {
+  width: 100%;
+  height: 88px;
+  padding: 8px;
+  border: 3px solid var(--color-border);
+  border-radius: 8px;
+  background-color: var(--color-button);
+  color: var(--color-text);
+  font: inherit;
+  /* Smaller, some browsers zoom on the field */
+  font-size: 1rem;
+  resize: none;
+  /* The rest of the page cannot be selected. */
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.menu-text::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.menu-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.menu-table th,
+.menu-table td {
+  padding: 6px 0;
+  border-bottom: 2px solid var(--color-box-line);
+  font-weight: 600;
+  text-align: right;
+}
+
+.menu-table th {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.menu-table th:first-child {
+  text-align: left;
 }
 
 /* Small phones: keep as much height as possible for the sprite */

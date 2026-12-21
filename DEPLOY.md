@@ -52,7 +52,18 @@ Le jeu convertit les anciens formats de sauvegarde au chargement. Une mise à jo
 
 ## Sauvegarde de secours
 
-Conseillée avant une mise à jour importante.
+Conseillée avant une mise à jour importante. Elle se fait dans le jeu, sans câble ni connexion.
+
+1. Dans le jeu, touchez ☰, puis **Enregistrer un fichier**. Le fichier `pokeclicker-<date>.json` arrive dans les téléchargements du téléphone. **Copier le texte** permet plutôt de coller la partie dans une note ou un message.
+2. Gardez-en une copie ailleurs que sur le téléphone.
+3. Pour restaurer, touchez ☰, puis **Choisir un fichier**, ou collez le texte et touchez **Vérifier le texte**. Sur un nouveau téléphone, passez par **Importer une partie**, sous le choix du premier Pokémon.
+4. Vérifiez l'argent et le nombre d'espèces affichés, puis confirmez. Le jeu redémarre avec la partie importée.
+
+La partie remplacée est mise de côté : **Reprendre la partie remplacée**, dans le même menu, échange les deux parties. Une seule partie est gardée ainsi, et elle disparaît avec les données du site : elle ne remplace pas un fichier.
+
+### Par la console
+
+Utile si la version installée n'a pas encore le menu ☰, ou si le jeu ne démarre plus.
 
 1. Téléphone branché et jeu ouvert, allez sur `chrome://inspect` dans Chrome sur l'ordinateur, puis cliquez **inspect** sous la page du jeu.
 2. Dans la console :

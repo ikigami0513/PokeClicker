@@ -1,5 +1,5 @@
 import { TEAM_SIZE } from "./balance.ts";
-import { getBestTeam, isCaught } from "./game.ts";
+import { getBestTeam, getPokedexProgress, isCaught } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
 import type { Collection, SaveData } from "./types.ts";
 
@@ -8,6 +8,8 @@ export const SAVE_VERSION = 2;
 export const SAVE_KEY = "pokeclicker-save";
 /** Last save that could not be read, kept so that it can be recovered by hand */
 export const BACKUP_KEY = "pokeclicker-save-backup";
+/** Game replaced by the last import, so that the player can take it back */
+export const REPLACED_KEY = "pokeclicker-save-replaced";
 
 export function createNewSave(): SaveData {
   return {
@@ -87,12 +89,22 @@ export function parseSave(text: string): SaveData | null {
   };
 }
 
-/** The storage can be full or blocked by the browser: the game goes on without saving. */
-function writeStorage(key: string, text: string): void {
+/** Text of an export, also the one kept in the storage. parseSave reads it back. */
+export function formatSave(save: SaveData): string {
+  return JSON.stringify(save);
+}
+
+/**
+ * The storage can be full or blocked by the browser: the game goes on without saving. Returns
+ * false in this case, and the previous text is kept.
+ */
+function writeStorage(key: string, text: string): boolean {
   try {
     localStorage.setItem(key, text);
+    return true;
   } catch (error) {
     console.warn(`Could not write "${key}"`, error);
+    return false;
   }
 }
 
@@ -118,5 +130,25 @@ export function loadGame(): SaveData {
 }
 
 export function saveGame(save: SaveData): void {
-  writeStorage(SAVE_KEY, JSON.stringify(save));
+  writeStorage(SAVE_KEY, formatSave(save));
+}
+
+/** Null if no game was replaced, or if its copy is unreadable */
+export function loadReplacedGame(): SaveData | null {
+  const text = readStorage(REPLACED_KEY);
+  return text === null ? null : parseSave(text);
+}
+
+/**
+ * Saves the imported game and sets the current one aside, unless it has no capture. Returns
+ * false if the storage refuses: the current save is then unchanged.
+ */
+export function importGame(current: SaveData, imported: SaveData): boolean {
+  const previousCopy = readStorage(REPLACED_KEY);
+  const hasCaptures = getPokedexProgress(pokedex, current.collection).caught > 0;
+  if (hasCaptures && !writeStorage(REPLACED_KEY, formatSave(current))) return false;
+  if (writeStorage(SAVE_KEY, formatSave(imported))) return true;
+  // The previous copy can be the game that the player was taking back.
+  if (previousCopy !== null) writeStorage(REPLACED_KEY, previousCopy);
+  return false;
 }

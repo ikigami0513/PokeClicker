@@ -15,16 +15,18 @@ import {
   getTeamPower,
   isCaught,
 } from "./game.ts";
+import { createMenuScreen } from "./menu-screen.ts";
 import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
 import { buy, chooseStarter, evolve, finishCombat, getUsableBall } from "./progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "./run.ts";
 import type { Run } from "./run.ts";
 import { createRunSummary } from "./run-summary.ts";
-import { SAVE_KEY, loadGame, saveGame } from "./save.ts";
+import { SAVE_KEY, importGame, loadGame, loadReplacedGame, saveGame } from "./save.ts";
 import { createShopPanel } from "./shop-panel.ts";
 import { createStarterScreen } from "./starter-screen.ts";
 import {
+  MENU_HASH,
   POKEDEX_HASH,
   TEAM_HASH,
   WORLD_HASH,
@@ -67,11 +69,12 @@ const pokedexView = createElement("div", "view");
 const detailsView = createElement("div", "view");
 const teamView = createElement("div", "view");
 const starterView = createElement("div", "view");
+const menuView = createElement("div", "view");
 // The run is not saved, so the game always starts on the world menu.
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
 showCurrentView();
-app.append(battleView, worldView, pokedexView, detailsView, teamView, starterView);
+app.append(battleView, worldView, pokedexView, detailsView, teamView, starterView, menuView);
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
@@ -163,6 +166,13 @@ createStarterScreen(starterView, starters, (pokemon) => {
   showCurrentView();
 });
 
+const menuScreen = createMenuScreen(menuView, pokedex, (imported) => {
+  if (!importGame(save, imported)) return false;
+  // The game starts again from the new save, on the world menu.
+  location.reload();
+  return true;
+});
+
 /** A new game, or an old save without any capture */
 function needsStarter(): boolean {
   return getPokedexProgress(pokedex, save.collection).caught === 0;
@@ -181,6 +191,8 @@ function getOpenPokemon(): Pokemon | null {
 }
 
 function getCurrentView(openPokemon: Pokemon | null): View {
+  // Before the starter, to import a game on a new phone
+  if (location.hash === MENU_HASH) return "menu";
   if (needsStarter()) return "starter";
   if (openPokemon !== null) return "details";
   if (location.hash.startsWith(POKEDEX_HASH)) return "pokedex";
@@ -199,8 +211,10 @@ function showCurrentView(): void {
   detailsView.hidden = view !== "details";
   teamView.hidden = view !== "team";
   starterView.hidden = view !== "starter";
+  menuView.hidden = view !== "menu";
   if (openPokemon !== null) detailsScreen.show(openPokemon, save.collection);
-  statusBar.showNavigation(view, battle !== null);
+  if (view === "menu") menuScreen.show(save, loadReplacedGame());
+  statusBar.showNavigation(view, battle !== null, needsStarter());
 }
 
 /** The world menu and the Pokédex always show the same region. */

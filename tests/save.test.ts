@@ -1,11 +1,24 @@
 import assert from "node:assert/strict";
 import { beforeEach, mock, test } from "node:test";
-import { BACKUP_KEY, SAVE_KEY, createNewSave, loadGame, parseSave, saveGame } from "../src/save.ts";
+import {
+  BACKUP_KEY,
+  REPLACED_KEY,
+  SAVE_KEY,
+  createNewSave,
+  formatSave,
+  importGame,
+  loadGame,
+  loadReplacedGame,
+  parseSave,
+  saveGame,
+} from "../src/save.ts";
 import type { SaveData } from "../src/types.ts";
 
 // Minimal replacement for the browser storage, which Node does not provide by default.
 const stored = new Map<string, string>();
 let storageBlocked = false;
+/** Key that the storage refuses to write, as if it were full */
+let refusedKey: string | null = null;
 
 function checkAccess(): void {
   if (storageBlocked) throw new Error("Storage blocked");
@@ -19,6 +32,7 @@ Object.defineProperty(globalThis, "localStorage", {
     },
     setItem(key: string, text: string): void {
       checkAccess();
+      if (key === refusedKey) throw new Error("Storage full");
       stored.set(key, text);
     },
   },
@@ -30,6 +44,7 @@ mock.method(console, "warn", () => {});
 beforeEach(() => {
   stored.clear();
   storageBlocked = false;
+  refusedKey = null;
 });
 
 const save: SaveData = {
@@ -101,4 +116,50 @@ test("a blocked storage does not crash the game", () => {
   storageBlocked = true;
   assert.deepEqual(loadGame(), createNewSave());
   assert.doesNotThrow(() => saveGame(save));
+});
+
+const otherSave: SaveData = {
+  ...createNewSave(),
+  money: 9000,
+  collection: { 1: { normal: 2, shiny: 0 } },
+  team: [1],
+};
+
+test("an exported game is imported unchanged", () => {
+  const imported = parseSave(formatSave(save));
+  assert.ok(imported !== null);
+  assert.equal(importGame(createNewSave(), imported), true);
+  assert.deepEqual(loadGame(), save);
+});
+
+test("the replaced game is kept, and can be exchanged with the imported one", () => {
+  saveGame(save);
+  assert.equal(loadReplacedGame(), null);
+  assert.equal(importGame(save, otherSave), true);
+  assert.deepEqual(loadGame(), otherSave);
+  const replaced = loadReplacedGame();
+  assert.deepEqual(replaced, save);
+
+  assert.ok(replaced !== null);
+  assert.equal(importGame(otherSave, replaced), true);
+  assert.deepEqual(loadGame(), save);
+  assert.deepEqual(loadReplacedGame(), otherSave);
+});
+
+test("a game without any capture does not overwrite the replaced one", () => {
+  stored.set(REPLACED_KEY, formatSave(save));
+  assert.equal(importGame(createNewSave(), otherSave), true);
+  assert.deepEqual(loadReplacedGame(), save);
+});
+
+test("an import refused by the storage loses neither game", () => {
+  for (const key of [SAVE_KEY, REPLACED_KEY]) {
+    refusedKey = null;
+    saveGame(save);
+    stored.set(REPLACED_KEY, formatSave(otherSave));
+    refusedKey = key;
+    assert.equal(importGame(save, otherSave), false, key);
+    assert.deepEqual(loadGame(), save, key);
+    assert.deepEqual(loadReplacedGame(), otherSave, key);
+  }
 });

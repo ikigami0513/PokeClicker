@@ -1,6 +1,7 @@
 // Choice of the first Pokémon, while nothing is caught. The rules are in progress.ts.
 import { createElement, getSpriteUrl } from "./dom.ts";
 import { TYPE_NAMES } from "./pokemon-types.ts";
+import { MENU_HASH } from "./status-bar.ts";
 import type { Pokemon } from "./types.ts";
 
 function createChoice(pokemon: Pokemon, onChoose: (pokemon: Pokemon) => void): HTMLLIElement {
@@ -30,12 +31,15 @@ export function createStarterScreen(
   starters: readonly Pokemon[],
   onChoose: (pokemon: Pokemon) => void,
 ): void {
+  const importLink = createElement("a", "nav-link starter-import", "Importer une partie");
+  importLink.href = MENU_HASH;
   parent.append(
     createElement(
       "section",
       "starter-screen",
       createElement("h1", "starter-title", "Choisis ton premier Pokémon"),
       createElement("ul", "starters", ...starters.map((pokemon) => createChoice(pokemon, onChoose))),
+      importLink,
     ),
   );
 }
