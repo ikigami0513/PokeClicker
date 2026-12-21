@@ -11,6 +11,7 @@ export const BALLS: readonly { ball: Ball; label: string }[] = [
   { ball: "pokeBall", label: "Poké Ball" },
   { ball: "superBall", label: "Super Ball" },
   { ball: "hyperBall", label: "Hyper Ball" },
+  { ball: "masterBall", label: "Master Ball" },
 ];
 
 /** French names of the stars of a zone */

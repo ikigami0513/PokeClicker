@@ -49,6 +49,14 @@ export function getUsableBall(balls: BallStock, selected: Ball): Ball {
 }
 
 /**
+ * Ball for the next fight. A Master Ball is chosen for one fight only: the ball chosen before it
+ * comes back, even if the Master Ball was not used.
+ */
+export function getNextBall(balls: BallStock, selected: Ball, previous: Ball): Ball {
+  return getUsableBall(balls, selected === "masterBall" ? previous : selected);
+}
+
+/**
  * A new species takes a free place in the team, even during a run, unless the challenge of the
  * run refuses it.
  */
@@ -134,7 +142,8 @@ export function getPrice(save: SaveData, item: ShopItem, zone: Zone, count = 1):
 
 /**
  * Number of items for the chosen quantity. "max" is what the money can buy, with a limit for the
- * balls, and at least 1, so that there is always a price to show.
+ * balls, and at least 1, so that there is always a price to show. The Master Balls are bought one
+ * by one, whatever the quantity, so that a mistake does not cost everything.
  */
 export function getPurchaseCount(
   save: SaveData,
@@ -142,6 +151,7 @@ export function getPurchaseCount(
   zone: Zone,
   quantity: Quantity,
 ): number {
+  if (item === "masterBall") return 1;
   if (quantity !== "max") return quantity;
   const limit = item === "clickUpgrade" ? Infinity : MAX_BALLS_PER_PURCHASE;
   let count = 1;

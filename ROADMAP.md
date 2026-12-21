@@ -39,7 +39,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-33 : Souvenirs de voyage
 - [x] PC-34 : Runs à défi
 - [x] PC-35 : Barre du haut avec une grosse somme
-- [ ] PC-36 : Master Ball
+- [x] PC-36 : Master Ball
 - [ ] PC-37 : Pokémon déjà possédé, signalé en combat
 
 ## Décisions validées
@@ -49,7 +49,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Sauvegarde :** `localStorage`, avec des compteurs par Pokémon.
 - **Équipe :** jusqu'à 6 Pokémon, choisis avant chaque run (« Relancer » compris), à partir de la dernière équipe. Seule l'équipe attaque, et les doublons la renforcent. Chaque espèce capturée ajoute 1 % à la puissance de l'équipe. Pendant un run, l'équipe ne change pas, sauf une nouvelle espèce, capturée ou obtenue par évolution, qui prend une place libre.
 - **Échec de capture :** le Pokémon fuit, mais le joueur gagne quand même les Pokédollars.
-- **Balls :** Poké Ball gratuite et illimitée, Super Ball et Hyper Ball payantes.
+- **Balls :** Poké Ball gratuite et illimitée, Super Ball, Hyper Ball et Master Ball payantes. La Master Ball capture toujours et coûte 200 000 ₽ dans toutes les zones. Elle s'achète une par une et se choisit pour un seul combat : la Ball précédente revient ensuite. La sauvegarde (version 6) garde son stock. Dans la boutique et le choix de la Ball, une icône remplace le nom.
 - **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste. À partir de PC-7, ce biais s'applique dans le biome.
 - **Biomes :** Kanto est découpé en 7 biomes. Les 8 autres régions en ont 6 chacune, dans le même ordre, sans la Mer. Une zone est un biome d'une région.
 - **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié. Un leurre, proposé sur l'écran d'équipe dans les zones qui en ont, coûte 60 ₽ × la difficulté de la zone et vaut pour un seul run. Il est décoché à chaque run, payé au lancement, et perdu si le joueur quitte le run ou recharge la page. La sauvegarde ne change pas.

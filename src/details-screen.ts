@@ -138,7 +138,8 @@ export function createDetailsScreen(
       createRow("Zone", getZoneName(pokemon)),
       createRow("Exemplaires", formatCounts(count)),
       createRow("Puissance en équipe", formatNumber(power, 1)),
-      ...BALLS.map(({ ball, label }) =>
+      // The Master Ball never fails: nothing to show
+      ...BALLS.filter(({ ball }) => ball !== "masterBall").map(({ ball, label }) =>
         createRow(`Capture, ${label}`, formatPercent(getCaptureChance(pokemon, ball))),
       ),
     );

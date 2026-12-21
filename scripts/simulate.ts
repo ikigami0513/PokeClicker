@@ -3,10 +3,10 @@
 // the zone, buys every click upgrade it can afford and only uses Poké Balls. After each run, it
 // evolves into every missing species it can. It never uses the shiny lab.
 // Then it hunts the missing legendary Pokémon, with and without a lure, and keeps its Hyper Balls
-// for them.
+// for them. A last hunt adds the Master Balls to the lures.
 // Last, it compares each challenge with the normal run, in the middle and at the end of the game.
 // Usage: npm run simulate [-- <taps per second>]
-import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "../src/balance.ts";
+import { MASTER_BALL_PRICE, NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "../src/balance.ts";
 import { ZONES, isSameZone } from "../src/biomes.ts";
 import type { Zone } from "../src/biomes.ts";
 import {
@@ -33,7 +33,7 @@ import { TYPE_IDS } from "../src/pokemon-types.ts";
 import { buy, buyLure, chooseStarter, evolve, finishCombat } from "../src/progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "../src/run.ts";
 import { createNewSave } from "../src/save.ts";
-import type { Challenge, Collection, Pokemon, SaveData } from "../src/types.ts";
+import type { Ball, Challenge, Collection, Pokemon, SaveData } from "../src/types.ts";
 
 const DEFAULT_TAPS_PER_SECOND = 3;
 /** Compared with the given speed, for a player who taps slowly */
@@ -114,6 +114,7 @@ interface GameResult {
   end: SaveData;
   hunt: Totals;
   huntWithLure: Totals;
+  huntWithMasterBall: Totals;
 }
 
 function createTotals(speeds: readonly number[]): Totals {
@@ -121,8 +122,19 @@ function createTotals(speeds: readonly number[]): Totals {
 }
 
 /**
+ * Best ball that the player can buy for a missing legendary Pokémon. The Master Ball is only for the
+ * ones that can escape from a Hyper Ball.
+ */
+function buyHuntBall(save: SaveData, pokemon: Pokemon, useMasterBall: boolean): Ball {
+  const zone = getFurthestZone(pokedex, save.collection);
+  const canEscape = getCaptureChance(pokemon, "hyperBall") < 1;
+  if (useMasterBall && canEscape && buy(save, "masterBall", zone)) return "masterBall";
+  return buy(save, "hyperBall", zone) ? "hyperBall" : "pokeBall";
+}
+
+/**
  * Adds a run to the totals. During the hunt, the player keeps the given reserve of money, and
- * buys a Hyper Ball for each missing legendary Pokémon. Without a reserve, there is no hunt.
+ * buys a ball for each missing legendary Pokémon. Without a reserve, there is no hunt.
  */
 function simulateRun(
   save: SaveData,
@@ -132,6 +144,7 @@ function simulateRun(
   random: Random,
   totals: Totals,
   reserve = 0,
+  useMasterBall = false,
 ): void {
   save.team = getBestTeam(pokedex, save.collection, getZoneInhabitants(pokedex, zone));
   const run = startRun(zone, lure);
@@ -144,9 +157,9 @@ function simulateRun(
       totals.seconds[index] += taps / speed + NEXT_FIGHT_DELAY_MS / 1000;
     });
     const wanted = wild.pokemon.legendary && !isCaught(save.collection, wild.pokemon.id);
-    const useHyperBall =
-      reserve > 0 && wanted && buy(save, "hyperBall", getFurthestZone(pokedex, save.collection));
-    const result = finishCombat(save, wild, useHyperBall ? "hyperBall" : "pokeBall", random);
+    const ball =
+      reserve > 0 && wanted ? buyHuntBall(save, wild.pokemon, useMasterBall) : "pokeBall";
+    const result = finishCombat(save, wild, ball, random);
     totals.earned += result.reward;
     recordCombat(run, wild, result);
     while (save.money - getClickUpgradeCost(save.upgrades) >= reserve) {
@@ -163,18 +176,20 @@ function simulateRun(
 function simulateHunt(
   save: SaveData,
   useLure: boolean,
+  useMasterBall: boolean,
   speeds: readonly number[],
   random: Random,
 ): Totals {
   const totals = createTotals(speeds);
   const ballPrice = getBallPrice("hyperBall", getFurthestZone(pokedex, save.collection));
   for (const zone of ZONES) {
-    const reserve = RESERVED_RUNS * (ballPrice + getLurePrice(zone));
+    const masterBallPrice = useMasterBall ? MASTER_BALL_PRICE : 0;
+    const reserve = RESERVED_RUNS * (ballPrice + getLurePrice(zone)) + masterBallPrice;
     const isMissing = (pokemon: Pokemon): boolean =>
       pokemon.legendary && isSameZone(pokemon, zone) && !isCaught(save.collection, pokemon.id);
     while (pokedex.some(isMissing)) {
       const lure = useLure && buyLure(save, pokedex, zone);
-      simulateRun(save, zone, lure, speeds, random, totals, reserve);
+      simulateRun(save, zone, lure, speeds, random, totals, reserve, useMasterBall);
     }
   }
   return totals;
@@ -197,8 +212,9 @@ function simulate(speeds: readonly number[], random: Random, starter: number): G
     left: save.money,
     middle: middle ?? structuredClone(save),
     end: structuredClone(save),
-    hunt: simulateHunt(structuredClone(save), false, speeds, random),
-    huntWithLure: simulateHunt(structuredClone(save), true, speeds, random),
+    hunt: simulateHunt(structuredClone(save), false, false, speeds, random),
+    huntWithLure: simulateHunt(structuredClone(save), true, false, speeds, random),
+    huntWithMasterBall: simulateHunt(structuredClone(save), true, true, speeds, random),
   };
 }
 
@@ -331,5 +347,9 @@ console.log(
 );
 printHunt("Legendary hunt", results.map(({ hunt }) => hunt));
 printHunt("With lures", results.map(({ huntWithLure }) => huntWithLure));
+printHunt(
+  "With lures and Master Balls",
+  results.map(({ huntWithMasterBall }) => huntWithMasterBall),
+);
 printChallenges("Middle of the game", results[0].middle, tapsPerSecond);
 printChallenges("End of the game", results[0].end, tapsPerSecond);

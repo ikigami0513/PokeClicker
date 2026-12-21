@@ -135,12 +135,19 @@ export const BALL_MULTIPLIERS: Record<Ball, number> = {
   pokeBall: 1,
   superBall: 1.5,
   hyperBall: 2,
+  /** Never fails, whatever the Pokémon */
+  masterBall: Infinity,
 };
 /** Multiplied by the difficulty of the zone */
-export const BALL_BASE_PRICES: Record<PaidBall, number> = {
+export const BALL_BASE_PRICES: Record<Exclude<PaidBall, "masterBall">, number> = {
   superBall: 15,
   hyperBall: 30,
 };
+/**
+ * The same in every zone, so that a stock bought early is not cheaper. A little more than the
+ * Hyper Balls spent on average for a legendary Pokémon at the end of the game.
+ */
+export const MASTER_BALL_PRICE = 200_000;
 
 // Shop
 /** Most balls bought at once with the "Max" quantity, so that a mistake does not cost everything */

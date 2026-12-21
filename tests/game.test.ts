@@ -298,6 +298,8 @@ test("the best team for a zone deals the most damage to its inhabitants", () => 
 test("ball prices follow the difficulty of the zone", () => {
   assert.equal(getBallPrice("superBall", meadow), 30);
   assert.equal(getBallPrice("hyperBall", forest), 450);
+  assert.equal(getBallPrice("masterBall", meadow), 200_000);
+  assert.equal(getBallPrice("masterBall", forest), 200_000);
 });
 
 test("capture chance has a minimum and a maximum", () => {
@@ -306,6 +308,7 @@ test("capture chance has a minimum and a maximum", () => {
   assertClose(getCaptureChance(legendary, "pokeBall"), 0.05);
   assertClose(getCaptureChance(legendary, "hyperBall"), 0.1);
   assert.equal(getCaptureChance(common, "hyperBall"), 1);
+  assert.equal(getCaptureChance(legendary, "masterBall"), 1);
 });
 
 test("capture succeeds only below the chance", () => {

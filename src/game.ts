@@ -22,6 +22,7 @@ import {
   LEGENDARY_BOSS_RATE,
   LURE_BASE_PRICE,
   LURE_LEGENDARY_BOSS_RATE,
+  MASTER_BALL_PRICE,
   MAX_CAPTURE_RATE,
   MIN_CAPTURE_CHANCE,
   MISSING_ENCOUNTER_RATE,
@@ -382,7 +383,9 @@ export function hasEvolutionCopies(collection: Collection, target: Pokemon): boo
   return base !== undefined && base.normal >= getEvolutionRequirement(base);
 }
 
+/** Only the Master Ball has the same price in every zone. */
 export function getBallPrice(ball: PaidBall, zone: Zone): number {
+  if (ball === "masterBall") return MASTER_BALL_PRICE;
   return Math.ceil(BALL_BASE_PRICES[ball] * getDifficulty(zone));
 }
 

@@ -82,6 +82,7 @@ export interface Upgrades {
 export interface BallStock {
   superBall: number;
   hyperBall: number;
+  masterBall: number;
 }
 
 export type PaidBall = keyof BallStock;

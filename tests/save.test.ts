@@ -49,10 +49,10 @@ beforeEach(() => {
 });
 
 const save: SaveData = {
-  version: 5,
+  version: 6,
   money: 250,
   upgrades: { clickLevel: 4 },
-  balls: { superBall: 2, hyperBall: 1 },
+  balls: { superBall: 2, hyperBall: 1, masterBall: 3 },
   collection: { 25: { normal: 3, shiny: 1 }, 1025: { normal: 1, shiny: 0 } },
   team: [1025],
   cards: { pierre: 2, "levy-tatia": 1 },
@@ -67,6 +67,9 @@ const save: SaveData = {
     souvenir: "kanto-forest",
   },
 };
+
+/** Before version 6 */
+const oldBalls = { superBall: 2, hyperBall: 1 };
 
 test("a saved game is loaded unchanged", () => {
   saveGame(save);
@@ -85,10 +88,11 @@ test("an unreadable save starts a new game and is backed up", () => {
 });
 
 test("a version 1 save keeps its progress, with the strongest species as a team", () => {
-  const { team, cards, souvenirs, profile, ...oldSave } = { ...save, version: 1 };
+  const { team, cards, souvenirs, profile, ...oldSave } = { ...save, version: 1, balls: oldBalls };
   // Pikachu: 55 attack and 13 copies. Pêchaminus: 88 attack and 1 copy.
   assert.deepEqual(parseSave(JSON.stringify(oldSave)), {
     ...save,
+    balls: { ...oldBalls, masterBall: 0 },
     team: [25, 1025],
     cards: {},
     souvenirs: [],
@@ -101,9 +105,10 @@ test("a version 1 save keeps its progress, with the strongest species as a team"
 });
 
 test("a version 2 save keeps its progress, with an empty album", () => {
-  const { cards, souvenirs, profile, ...oldSave } = { ...save, version: 2 };
+  const { cards, souvenirs, profile, ...oldSave } = { ...save, version: 2, balls: oldBalls };
   assert.deepEqual(parseSave(JSON.stringify(oldSave)), {
     ...save,
+    balls: { ...oldBalls, masterBall: 0 },
     cards: {},
     souvenirs: [],
     profile: createProfile(),
@@ -114,9 +119,10 @@ test("a version 2 save keeps its progress, with an empty album", () => {
 });
 
 test("a version 3 save keeps its progress and its album, with a default card", () => {
-  const { souvenirs, profile, ...oldSave } = { ...save, version: 3 };
+  const { souvenirs, profile, ...oldSave } = { ...save, version: 3, balls: oldBalls };
   assert.deepEqual(parseSave(JSON.stringify(oldSave)), {
     ...save,
+    balls: { ...oldBalls, masterBall: 0 },
     souvenirs: [],
     profile: createProfile(),
   });
@@ -125,15 +131,23 @@ test("a version 3 save keeps its progress and its album, with a default card", (
 });
 
 test("a version 4 save keeps its progress and the player's card, without any souvenir", () => {
-  const { souvenirs, profile, ...oldSave } = { ...save, version: 4 };
+  const { souvenirs, profile, ...oldSave } = { ...save, version: 4, balls: oldBalls };
   const { souvenir, ...oldProfile } = profile;
   assert.deepEqual(parseSave(JSON.stringify({ ...oldSave, profile: oldProfile })), {
     ...save,
+    balls: { ...oldBalls, masterBall: 0 },
     souvenirs: [],
     profile: { ...profile, souvenir: null },
   });
   assert.equal(souvenirs.length, 2);
   assert.equal(souvenir, "kanto-forest");
+});
+
+test("a version 5 save loses nothing, and starts without any Master Ball", () => {
+  assert.deepEqual(parseSave(JSON.stringify({ ...save, version: 5, balls: oldBalls })), {
+    ...save,
+    balls: { ...oldBalls, masterBall: 0 },
+  });
 });
 
 test("an invalid choice of the player's card is the default, without losing the save", () => {
@@ -186,12 +200,14 @@ test("invalid data is rejected", () => {
     { ...save, version: undefined },
     { ...save, version: 0 },
     { ...save, version: 1.5 },
-    { ...save, version: "5" },
-    { ...save, version: 6 },
+    { ...save, version: "6" },
+    { ...save, version: 7 },
     { ...save, money: -1 },
     { ...save, money: "250" },
     { ...save, upgrades: {} },
     { ...save, balls: { superBall: 1 } },
+    { ...save, balls: oldBalls },
+    { ...save, balls: { ...oldBalls, masterBall: -1 } },
     { ...save, collection: [] },
     { ...save, collection: { pikachu: { normal: 1, shiny: 0 } } },
     { ...save, collection: { 25: { normal: 1.5, shiny: 0 } } },

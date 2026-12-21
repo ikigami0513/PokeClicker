@@ -6,7 +6,7 @@ import { trainers } from "./trainers.ts";
 import type { Cards, Collection, Profile, SaveData } from "./types.ts";
 
 /** Increase it when the SaveData format changes, and convert older saves in parseSave. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export const SAVE_KEY = "pokeclicker-save";
 /** Format of the ids of the trainers and of the souvenirs */
 const ID_PATTERN = /^[a-z]+(-[a-z]+)*$/;
@@ -20,7 +20,7 @@ export function createNewSave(): SaveData {
     version: SAVE_VERSION,
     money: 0,
     upgrades: { clickLevel: 0 },
-    balls: { superBall: 0, hyperBall: 0 },
+    balls: { superBall: 0, hyperBall: 0, masterBall: 0 },
     collection: {},
     team: [],
     cards: {},
@@ -117,6 +117,9 @@ export function parseSave(text: string): SaveData | null {
   const { clickLevel } = upgrades;
   const { superBall, hyperBall } = balls;
   if (!isCount(clickLevel) || !isCount(superBall) || !isCount(hyperBall)) return null;
+  // The Master Ball came with version 6.
+  const masterBall = version < 6 ? 0 : balls.masterBall;
+  if (!isCount(masterBall)) return null;
   const collection = parseCollection(data.collection);
   if (collection === null) return null;
   // Version 1 had no team: the whole collection attacked. The strongest species take over.
@@ -137,7 +140,7 @@ export function parseSave(text: string): SaveData | null {
     version: SAVE_VERSION,
     money,
     upgrades: { clickLevel },
-    balls: { superBall, hyperBall },
+    balls: { superBall, hyperBall, masterBall },
     collection,
     team,
     cards,

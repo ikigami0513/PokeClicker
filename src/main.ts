@@ -37,8 +37,8 @@ import {
   convertToShiny,
   evolve,
   finishCombat,
+  getNextBall,
   getPurchaseCount,
-  getUsableBall,
 } from "./progress.ts";
 import type { Quantity } from "./progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "./run.ts";
@@ -93,6 +93,8 @@ let teamPower = getTeamPower(pokedex, save.collection, save.team);
 /** Already earned or not. The ones of the loaded save are never announced. */
 let badges = getBadges(pokedex, trainers, save);
 let selectedBall: Ball = "pokeBall";
+/** Comes back after the fight for which a Master Ball is chosen */
+let previousBall: Ball = "pokeBall";
 /** For every item of the shop. Not saved. */
 let selectedQuantity: Quantity = 1;
 /** Null until the player chooses a zone */
@@ -149,6 +151,7 @@ const runSummary = createRunSummary(battleView, () => {
 const shopPanel = createShopPanel(
   battleView,
   (ball) => {
+    if (selectedBall !== "masterBall") previousBall = selectedBall;
     selectedBall = ball;
     updateProgress();
   },
@@ -427,7 +430,8 @@ function updateProgress(): void {
   if (battle === null) return;
   const priceZone = getFurthestZone(pokedex, save.collection);
   const { pokemon } = battle.combat.wild;
-  shopPanel.update(save, pokemon, priceZone, selectedBall, selectedQuantity);
+  const fightOver = isOver(battle.combat);
+  shopPanel.update(save, pokemon, priceZone, selectedBall, selectedQuantity, fightOver);
 }
 
 function hit(current: Battle, damage: number): void {
@@ -470,6 +474,8 @@ function openTeam(zone: Zone, challenge: Challenge | null): void {
 function beginRun(zone: Zone, lure: boolean, challenge: Challenge | null): void {
   clearTimeout(nextStep);
   runSummary.hide();
+  // A Master Ball chosen in the run left behind was for its opponent only.
+  selectedBall = getNextBall(save.balls, selectedBall, previousBall);
   const run = startRun(zone, lure, challenge);
   const wild = pickOpponent(run, pokedex, save.collection);
   const furthestZone = getFurthestZone(pokedex, save.collection);
@@ -485,7 +491,7 @@ function endCombat(current: Battle): void {
   const result = finishCombat(save, wild, selectedBall, Math.random, run.challenge);
   recordCombat(run, wild, result);
   saveGame(save);
-  selectedBall = getUsableBall(save.balls, selectedBall);
+  selectedBall = getNextBall(save.balls, selectedBall, previousBall);
   teamPower = getTeamPower(pokedex, save.collection, save.team);
   battleScreen.showResult(result, wild.shiny);
   // A knockout only happens on the battle view, so the team screen is never open here.

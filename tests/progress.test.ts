@@ -22,6 +22,7 @@ import {
   convertToShiny,
   evolve,
   finishCombat,
+  getNextBall,
   getPrice,
   getPurchaseCount,
   getUsableBall,
@@ -106,19 +107,34 @@ test("a boss gives a better reward for the same HP", () => {
 
 test("a paid ball is used at each attempt, even a failed one", () => {
   const save = createNewSave();
-  save.balls = { superBall: 2, hyperBall: 1 };
+  save.balls = { superBall: 2, hyperBall: 1, masterBall: 0 };
   assert.equal(finishCombat(save, wild, "superBall", () => 0.29).captured, true);
   assert.equal(finishCombat(save, wild, "superBall", () => 0.31).captured, false);
-  assert.deepEqual(save.balls, { superBall: 0, hyperBall: 1 });
+  assert.deepEqual(save.balls, { superBall: 0, hyperBall: 1, masterBall: 0 });
 });
 
 test("a ball out of stock is replaced by the Poké Ball", () => {
-  assert.equal(getUsableBall({ superBall: 1, hyperBall: 0 }, "superBall"), "superBall");
-  assert.equal(getUsableBall({ superBall: 1, hyperBall: 0 }, "hyperBall"), "pokeBall");
+  assert.equal(getUsableBall({ superBall: 1, hyperBall: 0, masterBall: 0 }, "superBall"), "superBall");
+  assert.equal(getUsableBall({ superBall: 1, hyperBall: 0, masterBall: 0 }, "hyperBall"), "pokeBall");
 
   const save = createNewSave();
   assert.equal(finishCombat(save, wild, "hyperBall", () => 0.3).captured, false);
-  assert.deepEqual(save.balls, { superBall: 0, hyperBall: 0 });
+  assert.deepEqual(save.balls, { superBall: 0, hyperBall: 0, masterBall: 0 });
+});
+
+test("a Master Ball never fails, and is used up", () => {
+  const save = createNewSave();
+  save.balls.masterBall = 2;
+  const legendary = { ...wild, pokemon: { ...wild.pokemon, captureRate: 1, legendary: true } };
+  assert.equal(finishCombat(save, legendary, "masterBall", () => 0.9999).captured, true);
+  assert.deepEqual(save.balls, { superBall: 0, hyperBall: 0, masterBall: 1 });
+});
+
+test("after a Master Ball, the ball chosen before it comes back", () => {
+  const balls = { superBall: 1, hyperBall: 0, masterBall: 3 };
+  assert.equal(getNextBall(balls, "masterBall", "superBall"), "superBall");
+  assert.equal(getNextBall(balls, "masterBall", "hyperBall"), "pokeBall");
+  assert.equal(getNextBall(balls, "superBall", "pokeBall"), "superBall");
 });
 
 test("a purchase takes the exact price", () => {
@@ -129,11 +145,11 @@ test("a purchase takes the exact price", () => {
   assert.equal(buy(save, "hyperBall", meadow), true);
   assert.equal(save.money, 0);
   assert.equal(save.upgrades.clickLevel, 1);
-  assert.deepEqual(save.balls, { superBall: 1, hyperBall: 1 });
+  assert.deepEqual(save.balls, { superBall: 1, hyperBall: 1, masterBall: 0 });
 });
 
 test("a purchase without enough money changes nothing", () => {
-  for (const item of ["clickUpgrade", "superBall", "hyperBall"] as const) {
+  for (const item of ["clickUpgrade", "superBall", "hyperBall", "masterBall"] as const) {
     const save = createNewSave();
     save.money = getPrice(save, item, meadow) - 1;
     const before = structuredClone(save);
@@ -142,6 +158,7 @@ test("a purchase without enough money changes nothing", () => {
   }
 });
 
+/** The Master Ball is never sold in batches. */
 const shopItems = ["clickUpgrade", "superBall", "hyperBall"] as const;
 
 test("a batch costs the sum of the purchases one by one", () => {
@@ -186,6 +203,18 @@ test("the max quantity is limited for the balls only", () => {
   assert.equal(getPurchaseCount(save, "superBall", meadow, "max"), MAX_BALLS_PER_PURCHASE);
   assert.equal(getPurchaseCount(save, "hyperBall", meadow, "max"), MAX_BALLS_PER_PURCHASE);
   assert.ok(getPurchaseCount(save, "clickUpgrade", meadow, "max") > MAX_BALLS_PER_PURCHASE);
+});
+
+test("the Master Balls are bought one by one, for the same price in every zone", () => {
+  const save = createNewSave();
+  save.money = 1e12;
+  for (const quantity of [1, 10, "max"] as const) {
+    assert.equal(getPurchaseCount(save, "masterBall", forest, quantity), 1);
+  }
+  assert.equal(buy(save, "masterBall", meadow), true);
+  assert.equal(buy(save, "masterBall", forest), true);
+  assert.equal(save.money, 1e12 - 400_000);
+  assert.equal(save.balls.masterBall, 2);
 });
 
 test("without enough money, the max quantity is 1 and cannot be bought", () => {

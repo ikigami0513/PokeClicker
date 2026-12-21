@@ -506,6 +506,88 @@ body {
   gap: 8px;
 }
 
+/* Ball choice and shop: four buttons side by side at 360 px. Each column follows its text. */
+.panel-row.is-balls,
+.panel-row.is-shop {
+  grid-template-columns: repeat(4, auto);
+  gap: 6px;
+}
+
+.is-balls .panel-button,
+.is-shop .panel-button {
+  padding: 4px 2px;
+}
+
+/* What is for sale and how many, on one line */
+.panel-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 20px;
+  white-space: nowrap;
+}
+
+/* Drawing of a ball */
+.ball-art {
+  --ball-upper: #d3392f;
+  --ball-mark: #d3392f;
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
+}
+
+.panel-label .ball-art {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.ball-art.is-superBall {
+  --ball-upper: #3173c6;
+}
+
+.ball-art.is-hyperBall {
+  --ball-upper: #3b3d47;
+  --ball-mark: #f2c230;
+}
+
+.ball-art.is-masterBall {
+  --ball-upper: #7a3da3;
+  --ball-mark: #ee7fb8;
+}
+
+.ball-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+
+.ball-art .lower,
+.ball-art .button {
+  fill: #ffffff;
+}
+
+.ball-art .upper {
+  fill: var(--ball-upper);
+}
+
+.ball-art .mark {
+  fill: var(--ball-mark);
+}
+
+.ball-art .letter {
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.ball-art .outline,
+.ball-art .button {
+  stroke: var(--color-border);
+  stroke-width: 2.5;
+}
+
 .panel-quantities {
   display: flex;
   gap: 8px;
