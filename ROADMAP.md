@@ -41,6 +41,9 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-35 : Barre du haut avec une grosse somme
 - [x] PC-36 : Master Ball
 - [x] PC-37 : Pokémon déjà possédé, signalé en combat
+- [ ] PC-38 : Journal de statistiques
+- [ ] PC-39 : Capacités de l'équipe
+- [ ] PC-40 : Arènes
 
 ## Décisions validées
 
@@ -1061,4 +1064,126 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Aucune Ball pour une espèce jamais capturée.
 - Les Balls sont justes après une capture, une évolution ou une conversion faite pendant un combat.
 - À 360 × 640, elles ne cachent ni le Pokémon ni un texte, et ne gênent pas les taps.
+- `npm test` et `npm run build` passent.
+
+## PC-38 : Journal de statistiques
+
+**Dépend de :** PC-37
+
+**Objectif :** garder une trace de sa partie, et savoir quand elle n'est plus enregistrée.
+
+**Constat**
+- Aucun compteur n'existe : ce qui n'est pas compté aujourd'hui ne pourra pas être retrouvé.
+- Si le stockage est plein ou bloqué, `saveGame` n'écrit qu'un message dans la console : le joueur peut perdre sa progression sans le savoir.
+
+**À faire**
+- Créer l'écran « Journal » dans le Menu.
+- Compter les runs terminés, les combats gagnés, les taps, l'argent gagné en combat, les captures et les fuites.
+- Compter les shiny et les légendaires, rencontrés et capturés.
+- Garder deux records : le tap le plus fort et le run qui a rapporté le plus.
+- Passer la sauvegarde en version 7.
+- Afficher un avertissement quand la sauvegarde échoue, avec un lien vers l'export du Menu.
+
+**Décisions**
+- Les compteurs partent de zéro pour une partie existante : rien n'est estimé depuis la collection.
+- Un compteur absent de la sauvegarde vaut 0 : les tickets suivants pourront en ajouter.
+- Les taps sont enregistrés à la fin du combat, avec les gains, et non à chaque tap.
+- L'avertissement reste affiché tant que la sauvegarde échoue, et disparaît quand elle réussit de nouveau.
+
+**À trancher**
+- Temps de jeu : le compter ou non, et si oui, seulement en combat ou sur tous les écrans.
+- Date de début du journal, affichée ou non.
+
+**Hors périmètre :** graphiques, historique par jour, nouveaux badges, remise à zéro du journal.
+
+**Critères d'acceptation**
+- Les sauvegardes des versions 1 à 6 gardent toute leur progression.
+- Une partie exportée puis importée garde son journal.
+- Un combat ne compte qu'une fois, et un run abandonné ne compte pas comme terminé.
+- Un stockage bloqué affiche l'avertissement, et le jeu continue.
+- Le journal fonctionne hors ligne et reste lisible à 360 px.
+- `npm test` et `npm run build` passent.
+
+## PC-39 : Capacités de l'équipe
+
+**Dépend de :** PC-38
+
+**Objectif :** voir son équipe pendant le combat, et utiliser une fois par run la capacité de chaque Pokémon.
+
+**À faire**
+- Afficher les membres de l'équipe pendant le combat, chacun avec un bouton pour sa capacité.
+- Donner à chacun des 18 types une capacité, avec un nom français et un effet. Faire valider la liste avant d'écrire le code.
+- Ajouter au journal le nombre de capacités utilisées.
+- Mesurer l'effet des capacités dans `npm run simulate`.
+- Mettre à jour les décisions « Équipe », « Taps » et « Combat ».
+
+**Décisions**
+- La capacité dépend du type principal du Pokémon.
+- Trois effets :
+  - Frappe : dégâts immédiats, selon la puissance du Pokémon et l'efficacité de son type principal ;
+  - Élan : les 10 prochains taps font double dégât ;
+  - Piège : meilleure chance de capture pour le combat en cours.
+- Chaque membre utilise sa capacité une fois par run. Elle est grisée ensuite, et revient au run suivant.
+- Une nouvelle espèce qui rejoint l'équipe pendant le run arrive avec sa capacité prête.
+- Toucher un membre ne compte pas comme un tap.
+- Seule une action du joueur inflige des dégâts : rien ne se déclenche seul.
+- Une capacité ne peut pas être utilisée entre deux combats.
+- Objectif d'équilibrage : une Frappe vaut 4 ou 5 taps, et les six capacités raccourcissent un run d'environ 20 %.
+- La sauvegarde ne garde que le compteur du journal : l'état des capacités est perdu avec le run.
+
+**À trancher**
+- Répartition des trois effets entre les 18 types.
+- Force du Piège, et son comportement avec une Master Ball.
+- Deux Élans lancés à la suite : ils s'ajoutent, ou le second attend la fin du premier.
+- Présentation de l'effet avant usage : sur l'écran d'équipe, en combat, ou les deux.
+
+**Hors périmètre :** capacités propres à une espèce, choix de la capacité, amélioration des capacités.
+
+**Critères d'acceptation**
+- Une capacité ne sert qu'une fois par run, même après un passage par un autre écran.
+- Une Frappe qui met l'adversaire K.O. termine le combat une seule fois, avec les mêmes gains qu'un tap.
+- Un run joué sans capacité garde les mêmes règles et la même durée.
+- À 360 × 640, l'équipe, le combat et la boutique tiennent sans défilement, avec des boutons d'au moins 44 px.
+- Chaque bouton donne le nom du Pokémon, sa capacité et son état aux lecteurs d'écran.
+- `npm test` et `npm run build` passent.
+
+## PC-40 : Arènes
+
+**Dépend de :** PC-30, PC-39
+
+**Objectif :** affronter les dresseurs de l'album, avec un vrai risque d'échec.
+
+**À faire**
+- Faire valider la conception et les premiers résultats de simulation avant d'écrire l'interface.
+- Composer l'équipe de chaque dresseur à partir de son type, de sa région et de son Pokémon emblématique.
+- Créer l'écran des arènes, avec les dresseurs à affronter et ceux déjà vaincus.
+- Ajouter le combat en temps limité, avec sa victoire et sa défaite.
+- Ajouter au journal les victoires et les défaites en arène.
+- Passer la sauvegarde en version 8, avec les dresseurs vaincus.
+- Ajouter les arènes à `npm run simulate`.
+
+**Décisions**
+- Le combat garde les règles des runs : taps, types et équipe de 6. Les capacités servent une fois par combat d'arène.
+- Le temps s'arrête quand le joueur quitte l'écran de combat ou met le jeu en arrière-plan.
+- Une défaite ne fait rien perdre, sauf le temps passé. Le joueur peut réessayer aussitôt.
+- Les Pokémon des dresseurs ne se capturent pas.
+- L'équipe d'un dresseur est toujours la même : elle ne change pas d'un essai à l'autre.
+- Les identifiants des dresseurs sont ceux de l'album.
+
+**À trancher**
+- Dresseurs concernés : les 229, ou seulement une partie, comme les champions et les maîtres.
+- Accès : posséder la carte du dresseur, ouvrir sa région, ou les deux.
+- Taille des équipes, durée du combat et difficulté par région, d'après la simulation à 1 et à 3 taps/s.
+- Récompense : argent, carte, Ball ou badge, et gain ou non pour une revanche.
+- Place de l'écran : le Menu, le menu-monde ou l'album.
+
+**Hors périmètre :** combats entre joueurs, attaques de l'adversaire, classement, défis quotidiens.
+
+**Critères d'acceptation**
+- Les sauvegardes des versions 1 à 7 gardent toute leur progression.
+- Une victoire est sauvegardée avant d'être affichée, et sa récompense n'est donnée qu'une fois.
+- Quitter l'écran ou mettre le jeu en arrière-plan ne fait ni perdre ni gagner de temps.
+- Une arène adaptée à la progression est gagnable à 1 tap/s, avec une bonne équipe.
+- Les runs gardent les mêmes règles et la même durée.
+- Les arènes fonctionnent hors ligne et restent lisibles à 360 px.
 - `npm test` et `npm run build` passent.
