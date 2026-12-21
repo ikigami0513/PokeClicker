@@ -47,7 +47,21 @@ test("the summary matches the gains of the run", () => {
   assert.deepEqual(run.captures, captured);
 });
 
+test("a lure raises the chance of a legendary boss, only for its run", () => {
+  const zone: Zone = { region: "kanto", biome: "sea" };
+  const isBossLegendary = (lure: boolean, value: number): boolean => {
+    const run = startRun(zone, lure);
+    run.finishedCombats = RUN_LENGTH - 1;
+    return pickOpponent(run, pokedex, {}, () => value).pokemon.legendary;
+  };
+  assert.equal(isBossLegendary(true, 0.749), true);
+  assert.equal(isBossLegendary(true, 0.75), false);
+  assert.equal(isBossLegendary(false, 0.249), true);
+  assert.equal(isBossLegendary(false, 0.25), false);
+});
+
 test("a new run starts from zero", () => {
   const zone: Zone = { region: "kanto", biome: "sea" };
-  assert.deepEqual(startRun(zone), { zone, finishedCombats: 0, captures: [], money: 0 });
+  const run = { zone, lure: false, finishedCombats: 0, captures: [], money: 0 };
+  assert.deepEqual(startRun(zone), run);
 });

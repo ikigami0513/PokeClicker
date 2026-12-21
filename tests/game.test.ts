@@ -16,6 +16,7 @@ import {
   getEvolutionRequirement,
   getEvolutions,
   getFurthestZone,
+  getLurePrice,
   getMaxHp,
   getPokedexProgress,
   getPokemonPower,
@@ -27,6 +28,7 @@ import {
   getWorldProgress,
   getZoneInhabitants,
   getZoneStars,
+  hasLegendary,
   pickBoss,
   pickWildPokemon,
   rollCapture,
@@ -313,6 +315,18 @@ test("the boss is the legendary Pokémon of the zone one time out of 4", () => {
   const boss = pickBoss(pokedex, sea, {}, sequence(0.249, 0, 0.5));
   assert.deepEqual(boss, { pokemon: legendary, shiny: false, boss: true, maxHp: 26500 });
   assert.equal(pickBoss(pokedex, sea, {}, sequence(0.25, 0.99, 0.5)).pokemon, seaCommon);
+});
+
+test("with a lure, the boss is legendary three times out of 4", () => {
+  const boss = pickBoss(pokedex, sea, {}, sequence(0.749, 0, 0.5), true);
+  assert.deepEqual(boss, { pokemon: legendary, shiny: false, boss: true, maxHp: 26500 });
+  assert.equal(pickBoss(pokedex, sea, {}, sequence(0.75, 0.99, 0.5), true).pokemon, seaCommon);
+});
+
+test("the price of a lure depends on the zone, and 9 zones have no legendary Pokémon", () => {
+  assert.equal(getLurePrice({ region: "kanto", biome: "forest" }), 900);
+  assert.equal(getLurePrice({ region: "paldea", biome: "mountain" }), 36000);
+  assert.equal(ZONES.filter((zone) => !hasLegendary(fullPokedex, zone)).length, 9);
 });
 
 test("a missing legendary Pokémon comes before the ones already caught", () => {

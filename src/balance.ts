@@ -32,6 +32,10 @@ export const NEXT_FIGHT_DELAY_MS = 1000;
 export const RUN_LENGTH = 10;
 /** Chance that the boss is the legendary Pokémon of the zone, if there is one */
 export const LEGENDARY_BOSS_RATE = 0.25;
+/** The same chance in a run started with a lure */
+export const LURE_LEGENDARY_BOSS_RATE = 0.75;
+/** Price of a lure, multiplied by the difficulty of the zone: about half of what a run earns */
+export const LURE_BASE_PRICE = 60;
 export const BOSS_HP_MULTIPLIER = 5;
 /** Applied on top of the reward for the extra HP */
 export const BOSS_REWARD_MULTIPLIER = 1.5;

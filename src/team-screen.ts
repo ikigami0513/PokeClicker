@@ -1,11 +1,13 @@
-// Preparation of a run: up to 6 caught Pokémon. The rules are in game.ts.
-import { TEAM_SIZE } from "./balance.ts";
+// Preparation of a run: up to 6 caught Pokémon, and a lure. The rules are in game.ts.
+import { LEGENDARY_BOSS_RATE, LURE_LEGENDARY_BOSS_RATE, TEAM_SIZE } from "./balance.ts";
 import { getZoneName } from "./biomes.ts";
 import type { Zone } from "./biomes.ts";
 import {
   createElement,
   createTypeBadges,
+  formatMoney,
   formatNumber,
+  formatPercent,
   getSpriteUrl,
   markEffectiveness,
 } from "./dom.ts";
@@ -13,21 +15,25 @@ import {
   getBestTeam,
   getCaughtByPower,
   getEffectiveness,
+  getLurePrice,
   getPokemonPower,
   getTeamMultiplier,
   getTeamPower,
   getZoneInhabitants,
+  hasLegendary,
 } from "./game.ts";
 import { TYPE_IDS } from "./pokemon-types.ts";
 import type { TypeId } from "./pokemon-types.ts";
-import type { Collection, Pokemon } from "./types.ts";
+import type { Collection, Pokemon, SaveData } from "./types.ts";
 
 /** Number of types shown for the zone */
 const ZONE_TYPE_COUNT = 4;
 
 export interface TeamScreen {
-  /** Starts from the given team, the last one. The damage is the one dealt in the zone. */
-  show(zone: Zone, collection: Collection, team: readonly number[]): void;
+  /** Starts from the last team, and without a lure. The damage is the one dealt in the zone. */
+  show(zone: Zone, save: SaveData): void;
+  /** The money can be spent before the launch, in the lab: the lure is then no longer chosen. */
+  updateMoney(money: number): void;
 }
 
 /** Shows the shiny image if the player has one, like the Pokédex. */
@@ -60,7 +66,7 @@ function getMainTypes(pokemons: readonly Pokemon[]): TypeId[] {
 export function createTeamScreen(
   parent: HTMLElement,
   pokedex: readonly Pokemon[],
-  onLaunch: (team: number[]) => void,
+  onLaunch: (team: number[], lure: boolean) => void,
 ): TeamScreen {
   const byId = new Map(pokedex.map((pokemon) => [pokemon.id, pokemon]));
   let collection: Collection = {};
@@ -68,11 +74,26 @@ export function createTeamScreen(
   /** Pokémon met in the zone before the boss */
   let opponents: Pokemon[] = [];
   let cells = new Map<number, HTMLButtonElement>();
+  let lure = false;
+  let lurePrice = 0;
 
   const title = createElement("h1", "team-title");
   const zoneTypes = createElement("ul", "types");
   const slots = createElement("ul", "team-slots");
   const powerText = createElement("p", "team-preview");
+  const lureTitle = createElement("span", "");
+  const lureButton = createElement(
+    "button",
+    "panel-button",
+    lureTitle,
+    createElement(
+      "span",
+      "panel-detail",
+      `Boss légendaire : ${formatPercent(LURE_LEGENDARY_BOSS_RATE)} au lieu de ${formatPercent(LEGENDARY_BOSS_RATE)}`,
+    ),
+  );
+  lureButton.type = "button";
+  lureButton.addEventListener("click", () => setLure(!lure));
   const bestButton = createElement("button", "panel-button", "Meilleure équipe");
   bestButton.type = "button";
   bestButton.addEventListener("click", () => {
@@ -81,7 +102,7 @@ export function createTeamScreen(
   });
   const launchButton = createElement("button", "summary-button is-main", "Lancer le run");
   launchButton.type = "button";
-  launchButton.addEventListener("click", () => onLaunch([...team]));
+  launchButton.addEventListener("click", () => onLaunch([...team], lure));
   const grid = createElement("ul", "grid team-list");
   parent.append(
     createElement(
@@ -91,10 +112,21 @@ export function createTeamScreen(
       zoneTypes,
       slots,
       powerText,
+      lureButton,
       createElement("div", "team-actions", bestButton, launchButton),
     ),
     grid,
   );
+
+  function setLure(chosen: boolean): void {
+    lure = chosen;
+    lureButton.ariaPressed = String(lure);
+  }
+
+  function updateMoney(money: number): void {
+    lureButton.disabled = money < lurePrice;
+    if (lureButton.disabled) setLure(false);
+  }
 
   function toggle(id: number): void {
     team = team.includes(id) ? team.filter((other) => other !== id) : [...team, id];
@@ -172,12 +204,19 @@ export function createTeamScreen(
   }
 
   return {
-    show(zone, current, lastTeam) {
+    updateMoney,
+
+    show(zone, save) {
       title.textContent = getZoneName(zone);
       opponents = getZoneInhabitants(pokedex, zone);
       zoneTypes.replaceChildren(...createTypeBadges(getMainTypes(opponents)));
-      collection = current;
-      team = [...lastTeam];
+      lurePrice = getLurePrice(zone);
+      lureTitle.textContent = `Leurre à légendaire · ${formatMoney(lurePrice)}`;
+      lureButton.hidden = !hasLegendary(pokedex, zone);
+      setLure(false);
+      updateMoney(save.money);
+      collection = save.collection;
+      team = [...save.team];
       showList();
       showTeam();
       grid.scrollTop = 0;

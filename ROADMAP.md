@@ -31,7 +31,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-25 : Achats par lots
 - [x] PC-26 : Laboratoire shiny
 - [x] PC-27 : Étoiles et Pokémon de la zone
-- [ ] PC-28 : Leurre à légendaire
+- [x] PC-28 : Leurre à légendaire
 - [ ] PC-29 : Filtres du Pokédex et de l'équipe
 - [ ] PC-30 : Cartes de dresseurs à collectionner
 - [ ] PC-31 : Badges
@@ -50,8 +50,8 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Balls :** Poké Ball gratuite et illimitée, Super Ball et Hyper Ball payantes.
 - **Apparitions :** environ 50 % des rencontres sont réservées aux Pokémon manquants, tant qu'il en reste. À partir de PC-7, ce biais s'applique dans le biome.
 - **Biomes :** Kanto est découpé en 7 biomes. Les 8 autres régions en ont 6 chacune, dans le même ordre, sans la Mer. Une zone est un biome d'une région.
-- **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié.
-- **Runs :** 10 Pokémon dont un boss final, sans défaite possible. Les légendaires n'apparaissent qu'en boss, avec 25 % de chance dans leur biome, même déjà capturés.
+- **Légendaires :** répartis dans les biomes selon leur thème, sans biome dédié. Un leurre, proposé sur l'écran d'équipe dans les zones qui en ont, coûte 60 ₽ × la difficulté de la zone et vaut pour un seul run. Il est décoché à chaque run, payé au lancement, et perdu si le joueur quitte le run ou recharge la page. La sauvegarde ne change pas.
+- **Runs :** 10 Pokémon dont un boss final, sans défaite possible. Les légendaires n'apparaissent qu'en boss, avec 25 % de chance dans leur biome, ou 75 % avec un leurre, même déjà capturés.
 - **Déblocage :** calculé depuis la collection, sans changer le format de la sauvegarde.
 - **Taps :** seuls les taps infligent des dégâts : sans taper, l'adversaire ne perd aucun PV. Un tap inflige 1 + une part de la puissance de l'équipe contre l'adversaire : les types comptent donc. Cette part vaut 25 %, et chaque amélioration au clic ajoute 1 point. La puissance de l'équipe ne sert qu'à renforcer les taps. À 1 tap/s, un run va environ 3 fois moins vite qu'à 3 taps/s. Il faut au moins un Pokémon dans l'équipe. `npm run simulate` donne les durées.
 - **Combat :** l'adversaire ne prend des dégâts que des taps, donc seulement sur l'écran de combat. Ailleurs, le combat reste en l'état et reprend au retour. Le délai entre deux combats et l'apparition du bilan continuent sur les autres vues. Une capture n'a donc jamais lieu pendant que l'écran d'équipe est ouvert.
@@ -764,7 +764,7 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 **Objectif :** payer pour rencontrer plus souvent les légendaires.
 
 **Constat**
-- Avec des Hyper Balls, capturer les légendaires manquants demande environ 3 000 runs et 113 h après les autres espèces.
+- Avec des Hyper Balls, capturer les légendaires manquants demande environ 3 000 runs après les autres espèces, soit 42 h à 3 taps/s et 100 h à 1 tap/s.
 
 **À faire**
 - Proposer le leurre sur l'écran d'équipe, dans les zones qui ont un légendaire.
@@ -773,12 +773,9 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 - Mettre à jour les décisions « Légendaires » et « Runs ».
 
 **Décisions**
-- Le leurre fait passer la chance d'un boss légendaire de 25 % à 50 %, pour un seul run.
-- Prix de départ : 60 ₽ × la difficulté de la zone, soit environ la moitié du gain d'un run.
+- Le leurre fait passer la chance d'un boss légendaire de 25 % à 75 %, pour un seul run. Avec 50 %, la chasse simulée n'était que 1,5 fois plus courte.
+- Prix : 60 ₽ × la difficulté de la zone, soit environ la moitié du gain d'un run.
 - Il est payé au lancement, et perdu si le joueur quitte le run ou recharge la page. La sauvegarde ne change pas.
-
-**À trancher**
-- Prix et chance définitifs, selon la simulation.
 
 **Hors périmètre :** stock de leurres, leurres à shiny ou à type.
 

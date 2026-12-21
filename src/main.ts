@@ -22,6 +22,7 @@ import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
 import {
   buy,
+  buyLure,
   chooseStarter,
   convertToShiny,
   evolve,
@@ -190,12 +191,13 @@ const detailsScreen = createDetailsScreen(
   },
 );
 
-const teamScreen = createTeamScreen(teamView, pokedex, (team) => {
+const teamScreen = createTeamScreen(teamView, pokedex, (team, lure) => {
   if (teamZone === null) return;
+  if (lure && !buyLure(save, pokedex, teamZone)) return;
   save.team = team;
   saveGame(save);
   teamPower = getTeamPower(pokedex, save.collection, save.team);
-  beginRun(teamZone);
+  beginRun(teamZone, lure);
   // Replaces the team screen, so that the back button does not open it again.
   history.replaceState(null, "", "#");
   showCurrentView();
@@ -286,10 +288,11 @@ function updateCells(pokemon: Pokemon): void {
 
 /**
  * Displays everything that depends on the save, on the selected ball or on the selected
- * quantity, except the Pokédex, the list of a zone and the details.
+ * quantity, except the Pokédex, the list of a zone, the details and the list of the team screen.
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
+  teamScreen.updateMoney(save.money);
   statusBar.updateTapDamage(getClickDamage(save.upgrades, teamPower));
   worldScreen.update(save.collection, getRunZone());
   if (battle === null) return;
@@ -324,15 +327,18 @@ function showCombat(current: Battle, sprite: HTMLImageElement): void {
 /** Starts from the last team. The fight in progress stays where it was until the launch. */
 function openTeam(zone: Zone): void {
   teamZone = zone;
-  teamScreen.show(zone, save.collection, save.team);
+  teamScreen.show(zone, save);
   location.hash = TEAM_HASH;
 }
 
-/** Also leaves the run in progress, if there is one. Its gains are already saved. */
-function beginRun(zone: Zone): void {
+/**
+ * Also leaves the run in progress, if there is one. Its gains are already saved, but its lure is
+ * lost. The lure of the new run is already paid.
+ */
+function beginRun(zone: Zone, lure: boolean): void {
   clearTimeout(nextStep);
   runSummary.hide();
-  const run = startRun(zone);
+  const run = startRun(zone, lure);
   const wild = pickOpponent(run, pokedex, save.collection);
   const furthestZone = getFurthestZone(pokedex, save.collection);
   const earnedStars = getEarnedStars(pokedex, save.collection, zone);

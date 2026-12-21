@@ -10,14 +10,16 @@ import type { Collection, Pokemon, WildPokemon } from "./types.ts";
 export interface Run {
   /** Never changes during the run */
   readonly zone: Zone;
+  /** Paid at the start: raises the chance of a legendary boss */
+  readonly lure: boolean;
   finishedCombats: number;
   captures: WildPokemon[];
   /** Money earned in the fights of the run. Purchases are not deducted. */
   money: number;
 }
 
-export function startRun(zone: Zone): Run {
-  return { zone, finishedCombats: 0, captures: [], money: 0 };
+export function startRun(zone: Zone, lure = false): Run {
+  return { zone, lure, finishedCombats: 0, captures: [], money: 0 };
 }
 
 export function isRunOver(run: Run): boolean {
@@ -32,7 +34,7 @@ export function pickOpponent(
   random: Random = Math.random,
 ): WildPokemon {
   return run.finishedCombats === RUN_LENGTH - 1
-    ? pickBoss(pokedex, run.zone, collection, random)
+    ? pickBoss(pokedex, run.zone, collection, random, run.lure)
     : pickWildPokemon(pokedex, run.zone, collection, random);
 }
 

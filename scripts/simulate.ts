@@ -2,13 +2,19 @@
 // Each game starts with a different starter. The player always fights with the best team for
 // the zone, buys every click upgrade it can afford and only uses Poké Balls. After each run, it
 // evolves into every missing species it can. It never uses the shiny lab.
+// Then it hunts the missing legendary Pokémon, with and without a lure, and keeps its Hyper Balls
+// for them.
 // Usage: npm run simulate [-- <taps per second>]
 import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "../src/balance.ts";
-import { isSameZone } from "../src/biomes.ts";
+import { ZONES, isSameZone } from "../src/biomes.ts";
 import type { Zone } from "../src/biomes.ts";
 import {
+  getBallPrice,
   getBestTeam,
   getClickDamage,
+  getClickUpgradeCost,
+  getFurthestZone,
+  getLurePrice,
   getPokedexProgress,
   getTeamPower,
   getWorldProgress,
@@ -18,10 +24,10 @@ import {
 } from "../src/game.ts";
 import type { Random } from "../src/game.ts";
 import { pokedex } from "../src/pokedex.ts";
-import { buy, chooseStarter, evolve, finishCombat } from "../src/progress.ts";
+import { buy, buyLure, chooseStarter, evolve, finishCombat } from "../src/progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "../src/run.ts";
 import { createNewSave } from "../src/save.ts";
-import type { Collection, SaveData } from "../src/types.ts";
+import type { Collection, Pokemon, SaveData } from "../src/types.ts";
 
 const DEFAULT_TAPS_PER_SECOND = 3;
 /** Compared with the given speed, for a player who taps slowly */
@@ -30,6 +36,8 @@ const SLOW_TAPS_PER_SECOND = 1;
 const SEEDS = [1, 2, 3];
 /** Time spent on the summary and on the team screen between two runs */
 const SECONDS_BETWEEN_RUNS = 5;
+/** During the hunt, a click upgrade must leave the price of this many lures and Hyper Balls. */
+const RESERVED_RUNS = 3;
 
 function parseTapsPerSecond(arg: string | undefined): number {
   if (arg === undefined) return DEFAULT_TAPS_PER_SECOND;
@@ -78,70 +86,139 @@ function evolveMissing(save: SaveData): void {
   }
 }
 
-interface GameResult {
-  seconds: number;
+/** Totals of several runs */
+interface Totals {
+  /** For each tapping speed. It changes the time of the fights, not their number or their gains. */
+  seconds: number[];
+  runs: number;
   /** Money of all the fights */
   earned: number;
-  /** Money left at the end. The rest was spent. */
-  left: number;
 }
 
-function simulate(tapsPerSecond: number, random: Random, starter: number): GameResult {
+interface GameResult {
+  game: Totals;
+  /** Money left at the end of the game. The rest was spent. */
+  left: number;
+  hunt: Totals;
+  huntWithLure: Totals;
+}
+
+function createTotals(speeds: readonly number[]): Totals {
+  return { seconds: speeds.map(() => 0), runs: 0, earned: 0 };
+}
+
+/**
+ * Adds a run to the totals. During the hunt, the player keeps the given reserve of money, and
+ * buys a Hyper Ball for each missing legendary Pokémon. Without a reserve, there is no hunt.
+ */
+function simulateRun(
+  save: SaveData,
+  zone: Zone,
+  lure: boolean,
+  speeds: readonly number[],
+  random: Random,
+  totals: Totals,
+  reserve = 0,
+): void {
+  save.team = getBestTeam(pokedex, save.collection, getZoneInhabitants(pokedex, zone));
+  const run = startRun(zone, lure);
+  while (!isRunOver(run)) {
+    const wild = pickOpponent(run, pokedex, save.collection, random);
+    const teamPower = getTeamPower(pokedex, save.collection, save.team, [wild.pokemon]);
+    // Only the taps deal damage.
+    const taps = wild.maxHp / getClickDamage(save.upgrades, teamPower);
+    speeds.forEach((speed, index) => {
+      totals.seconds[index] += taps / speed + NEXT_FIGHT_DELAY_MS / 1000;
+    });
+    const wanted = wild.pokemon.legendary && !isCaught(save.collection, wild.pokemon.id);
+    const useHyperBall =
+      reserve > 0 && wanted && buy(save, "hyperBall", getFurthestZone(pokedex, save.collection));
+    const result = finishCombat(save, wild, useHyperBall ? "hyperBall" : "pokeBall", random);
+    totals.earned += result.reward;
+    recordCombat(run, wild, result);
+    while (save.money - getClickUpgradeCost(save.upgrades) >= reserve) {
+      buy(save, "clickUpgrade", zone);
+    }
+  }
+  totals.runs++;
+  speeds.forEach((_, index) => {
+    totals.seconds[index] += SECONDS_BETWEEN_RUNS;
+  });
+}
+
+/** Zone by zone, until every legendary Pokémon is caught. Changes the given save. */
+function simulateHunt(
+  save: SaveData,
+  useLure: boolean,
+  speeds: readonly number[],
+  random: Random,
+): Totals {
+  const totals = createTotals(speeds);
+  const ballPrice = getBallPrice("hyperBall", getFurthestZone(pokedex, save.collection));
+  for (const zone of ZONES) {
+    const reserve = RESERVED_RUNS * (ballPrice + getLurePrice(zone));
+    const isMissing = (pokemon: Pokemon): boolean =>
+      pokemon.legendary && isSameZone(pokemon, zone) && !isCaught(save.collection, pokemon.id);
+    while (pokedex.some(isMissing)) {
+      const lure = useLure && buyLure(save, pokedex, zone);
+      simulateRun(save, zone, lure, speeds, random, totals, reserve);
+    }
+  }
+  return totals;
+}
+
+function simulate(speeds: readonly number[], random: Random, starter: number): GameResult {
   const save = createNewSave();
   chooseStarter(save, starter);
-  let seconds = 0;
-  let earned = 0;
+  const game = createTotals(speeds);
   while (!isComplete(save.collection)) {
-    const zone = pickZone(save.collection);
-    save.team = getBestTeam(pokedex, save.collection, getZoneInhabitants(pokedex, zone));
-    const run = startRun(zone);
-    while (!isRunOver(run)) {
-      const wild = pickOpponent(run, pokedex, save.collection, random);
-      const teamPower = getTeamPower(pokedex, save.collection, save.team, [wild.pokemon]);
-      // Only the taps deal damage.
-      const damagePerSecond = tapsPerSecond * getClickDamage(save.upgrades, teamPower);
-      seconds += wild.maxHp / damagePerSecond + NEXT_FIGHT_DELAY_MS / 1000;
-      const result = finishCombat(save, wild, "pokeBall", random);
-      earned += result.reward;
-      recordCombat(run, wild, result);
-      while (buy(save, "clickUpgrade", zone));
-    }
+    simulateRun(save, pickZone(save.collection), false, speeds, random, game);
     evolveMissing(save);
-    seconds += SECONDS_BETWEEN_RUNS;
   }
-  return { seconds, earned, left: save.money };
-}
-
-function simulateGames(tapsPerSecond: number): GameResult[] {
-  return SEEDS.map((seed, index) => {
-    const starter = STARTER_IDS[index % STARTER_IDS.length];
-    return simulate(tapsPerSecond, createRandom(seed), starter);
-  });
+  return {
+    game,
+    left: save.money,
+    hunt: simulateHunt(structuredClone(save), false, speeds, random),
+    huntWithLure: simulateHunt(structuredClone(save), true, speeds, random),
+  };
 }
 
 function getAverage(values: readonly number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function getAverageHours(games: readonly GameResult[]): number {
-  return getAverage(games.map(({ seconds }) => seconds)) / 3600;
+function getAverageHours(totals: readonly Totals[], speedIndex: number): number {
+  return getAverage(totals.map(({ seconds }) => seconds[speedIndex])) / 3600;
 }
 
 function formatMillions(amount: number): string {
   return `${(amount / 1e6).toFixed(1)} M₽`;
 }
 
+function printHunt(label: string, hunts: readonly Totals[]): void {
+  const runs = getAverage(hunts.map((hunt) => hunt.runs));
+  const [hours, slowHours] = speeds.map((_, index) => getAverageHours(hunts, index));
+  console.log(
+    `${label}: ${runs.toFixed(0)} runs, ${hours.toFixed(1)} h, or ${slowHours.toFixed(1)} h at ${SLOW_TAPS_PER_SECOND} tap/s`,
+  );
+}
+
 const tapsPerSecond = parseTapsPerSecond(process.argv[2]);
-const games = simulateGames(tapsPerSecond);
-const hours = getAverageHours(games);
-const slowHours = getAverageHours(simulateGames(SLOW_TAPS_PER_SECOND));
+const speeds = [tapsPerSecond, SLOW_TAPS_PER_SECOND];
+const results = SEEDS.map((seed, index) =>
+  simulate(speeds, createRandom(seed), STARTER_IDS[index % STARTER_IDS.length]),
+);
+const games = results.map(({ game }) => game);
+const hours = getAverageHours(games, 0);
+const slowHours = getAverageHours(games, 1);
 const earned = getAverage(games.map((game) => game.earned));
-const left = getAverage(games.map((game) => game.left));
+const left = getAverage(results.map((result) => result.left));
 console.log(`${tapsPerSecond} taps/s: ${hours.toFixed(1)} h`);
 console.log(
   `${SLOW_TAPS_PER_SECOND} tap/s: ${slowHours.toFixed(1)} h (x${(slowHours / hours).toFixed(1)})`,
 );
-// The speed changes the time of the fights, not their number, so the money is the same.
 console.log(
   `Money: ${formatMillions(earned)} earned, ${formatMillions(earned - left)} spent, ${formatMillions(left)} left`,
 );
+printHunt("Legendary hunt", results.map(({ hunt }) => hunt));
+printHunt("With lures", results.map(({ huntWithLure }) => huntWithLure));

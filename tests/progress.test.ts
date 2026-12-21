@@ -6,6 +6,7 @@ import { getShinyPrice, getTeamPower, getWorldProgress, isCaught } from "../src/
 import { pokedex } from "../src/pokedex.ts";
 import {
   buy,
+  buyLure,
   chooseStarter,
   convertToShiny,
   evolve,
@@ -286,4 +287,18 @@ test("a conversion does not change the team power", () => {
   assert.equal(convertToShiny(save, findPokemon(1)), true);
   assert.equal(getTeamPower(pokedex, save.collection, save.team), power);
   assert.deepEqual(save.team, [1, 4]);
+});
+
+test("a lure costs its price, and nothing changes when it cannot be bought", () => {
+  const save = createNewSave();
+  save.money = 899;
+  assert.equal(buyLure(save, pokedex, forest), false);
+  assert.equal(save.money, 899);
+  save.money = 1000;
+  assert.equal(buyLure(save, pokedex, forest), true);
+  assert.equal(save.money, 100);
+  // The meadow has no legendary Pokémon.
+  save.money = 1000;
+  assert.equal(buyLure(save, pokedex, meadow), false);
+  assert.equal(save.money, 1000);
 });

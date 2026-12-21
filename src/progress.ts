@@ -1,13 +1,15 @@
-// Rules that change the save: end of a fight, evolutions, shiny lab and purchases. Nothing here
-// touches the DOM or the storage.
+// Rules that change the save: end of a fight, evolutions, shiny lab, purchases and lures.
+// Nothing here touches the DOM or the storage.
 import { EVOLUTION_COST, MAX_BALLS_PER_PURCHASE, SHINY_COPIES, TEAM_SIZE } from "./balance.ts";
 import type { Zone } from "./biomes.ts";
 import {
   getBallPrice,
   getClickUpgradeCost,
+  getLurePrice,
   getReward,
   getShinyPrice,
   hasEvolutionCopies,
+  hasLegendary,
   isCaught,
   isZoneOpen,
   rollCapture,
@@ -122,6 +124,17 @@ export function buy(save: SaveData, item: ShopItem, zone: Zone, count = 1): bool
   save.money -= price;
   if (item === "clickUpgrade") save.upgrades.clickLevel += count;
   else save.balls[item] += count;
+  return true;
+}
+
+/**
+ * Pays for the lure of one run, which is not saved. Returns false, and changes nothing, without
+ * enough money or in a zone without a legendary Pokémon.
+ */
+export function buyLure(save: SaveData, pokedex: readonly Pokemon[], zone: Zone): boolean {
+  const price = getLurePrice(zone);
+  if (!hasLegendary(pokedex, zone) || save.money < price) return false;
+  save.money -= price;
   return true;
 }
 

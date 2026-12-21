@@ -16,6 +16,8 @@ import {
   KANTO_DIFFICULTIES,
   LAST_DIFFICULTY,
   LEGENDARY_BOSS_RATE,
+  LURE_BASE_PRICE,
+  LURE_LEGENDARY_BOSS_RATE,
   MAX_CAPTURE_RATE,
   MIN_CAPTURE_CHANCE,
   MISSING_ENCOUNTER_RATE,
@@ -223,6 +225,11 @@ export function getZoneInhabitants(pokedex: readonly Pokemon[], zone: Zone): Pok
   return pokedex.filter((pokemon) => isSameZone(pokemon, zone) && !pokemon.legendary);
 }
 
+/** Without one, a lure has no effect. */
+export function hasLegendary(pokedex: readonly Pokemon[], zone: Zone): boolean {
+  return pokedex.some((pokemon) => pokemon.legendary && isSameZone(pokemon, zone));
+}
+
 /** Damage multiplier of one attacking type against a Pokémon of the given types */
 export function getTypeMultiplier(attack: TypeId, defense: readonly TypeId[]): number {
   const { superEffective, notVeryEffective, noEffect } = TYPE_CHART[attack];
@@ -336,6 +343,11 @@ export function getBallPrice(ball: PaidBall, zone: Zone): number {
   return Math.ceil(BALL_BASE_PRICES[ball] * getDifficulty(zone));
 }
 
+/** Price of a lure, for one run in the zone */
+export function getLurePrice(zone: Zone): number {
+  return LURE_BASE_PRICE * getDifficulty(zone);
+}
+
 /** Price of a conversion into a shiny, on top of the copies */
 export function getShinyPrice(pokemon: Pokemon): number {
   return SHINY_BASE_PRICE * getDifficulty(pokemon);
@@ -383,18 +395,20 @@ export function pickWildPokemon(
 
 /**
  * Picks the boss of the given zone. The chance of a legendary Pokémon is the same once they are
- * all caught, but a missing one comes first.
+ * all caught, but a missing one comes first. Only a lure raises this chance.
  */
 export function pickBoss(
   pokedex: readonly Pokemon[],
   zone: Zone,
   collection: Collection,
   random: Random = Math.random,
+  lure = false,
 ): WildPokemon {
   const inhabitants = pokedex.filter((pokemon) => isSameZone(pokemon, zone));
   const legendaries = inhabitants.filter(({ legendary }) => legendary);
   const missing = legendaries.filter(({ id }) => !isCaught(collection, id));
-  const pickLegendary = legendaries.length > 0 && random() < LEGENDARY_BOSS_RATE;
+  const legendaryRate = lure ? LURE_LEGENDARY_BOSS_RATE : LEGENDARY_BOSS_RATE;
+  const pickLegendary = legendaries.length > 0 && random() < legendaryRate;
   let candidates = inhabitants.filter(({ legendary }) => !legendary);
   if (pickLegendary) candidates = missing.length > 0 ? missing : legendaries;
   const shinyRate = getShinyRate(pokedex, collection, zone);

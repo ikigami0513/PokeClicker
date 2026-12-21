@@ -178,7 +178,8 @@ export function createBattleScreen(
       const { wild } = combat;
       area.hidden = false;
       const step = wild.boss ? "Boss" : `${run.finishedCombats + 1}/${RUN_LENGTH}`;
-      zoneName.textContent = `${getZoneName(run.zone)} · ${step}`;
+      const lure = run.lure ? " · Leurre" : "";
+      zoneName.textContent = `${getZoneName(run.zone)} · ${step}${lure}`;
       zoneName.classList.toggle("is-boss", wild.boss);
       name.textContent = formatName(wild);
       types.replaceChildren(...createTypeBadges(wild.pokemon.types));
