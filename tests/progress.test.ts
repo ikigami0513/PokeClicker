@@ -2,10 +2,19 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MAX_BALLS_PER_PURCHASE, SHINY_COPIES } from "../src/balance.ts";
 import type { Zone } from "../src/biomes.ts";
-import { getShinyPrice, getTeamPower, getWorldProgress, isCaught } from "../src/game.ts";
+import {
+  getCardPackPrice,
+  getCardPackState,
+  getCardProgress,
+  getShinyPrice,
+  getTeamPower,
+  getWorldProgress,
+  isCaught,
+} from "../src/game.ts";
 import { pokedex } from "../src/pokedex.ts";
 import {
   buy,
+  buyCardPack,
   buyLure,
   chooseStarter,
   convertToShiny,
@@ -16,6 +25,7 @@ import {
   getUsableBall,
 } from "../src/progress.ts";
 import { createNewSave } from "../src/save.ts";
+import { trainers } from "../src/trainers.ts";
 import type { Pokemon, WildPokemon } from "../src/types.ts";
 
 const meadow: Zone = { region: "kanto", biome: "meadow" };
@@ -301,4 +311,58 @@ test("a lure costs its price, and nothing changes when it cannot be bought", () 
   save.money = 1000;
   assert.equal(buyLure(save, pokedex, meadow), false);
   assert.equal(save.money, 1000);
+});
+
+test("the price of a pack follows the last zone of its region", () => {
+  assert.equal(getCardPackPrice("kanto"), 10_000);
+  assert.equal(getCardPackPrice("paldea"), 60_000);
+});
+
+test("a pack adds one card of its region and takes its price", () => {
+  const save = createNewSave();
+  save.money = 25_000;
+  const first = buyCardPack(save, pokedex, trainers, "kanto", () => 0);
+  assert.equal(first?.id, "pierre");
+  assert.equal(save.money, 15_000);
+  assert.deepEqual(save.cards, { pierre: 1 });
+
+  buyCardPack(save, pokedex, trainers, "kanto", () => 0);
+  assert.equal(save.money, 5_000);
+  assert.deepEqual(save.cards, { pierre: 2 });
+});
+
+test("a pack that is not on sale changes nothing", () => {
+  const save = createNewSave();
+  save.money = 9_999;
+  assert.equal(getCardPackState(save, pokedex, trainers, "kanto"), "tooExpensive");
+  assert.equal(buyCardPack(save, pokedex, trainers, "kanto"), null);
+  save.money = 1_000_000;
+  assert.equal(getCardPackState(save, pokedex, trainers, "johto"), "closed");
+  assert.equal(buyCardPack(save, pokedex, trainers, "johto"), null);
+  assert.equal(save.money, 1_000_000);
+  assert.deepEqual(save.cards, {});
+});
+
+test("a pack is on sale as soon as the first zone of its region is open", () => {
+  const save = createNewSave();
+  save.money = 1_000_000;
+  for (const { id, region, legendary } of pokedex) {
+    if (region === "kanto" && !legendary) save.collection[id] = { normal: 1, shiny: 0 };
+  }
+  assert.equal(getCardPackState(save, pokedex, trainers, "johto"), "available");
+  assert.equal(getCardPackState(save, pokedex, trainers, "hoenn"), "closed");
+});
+
+test("a shiny card leaves the packs, so two packs per card complete a region", () => {
+  const save = createNewSave();
+  save.money = 1_000_000;
+  const kanto = trainers.filter(({ region }) => region === "kanto");
+  for (let i = 0; i < kanto.length * 2; i++) {
+    assert.equal(getCardPackState(save, pokedex, trainers, "kanto"), "available");
+    assert.equal(buyCardPack(save, pokedex, trainers, "kanto")?.region, "kanto");
+  }
+  const total = kanto.length;
+  assert.deepEqual(getCardProgress(kanto, save.cards), { owned: total, shiny: total, total });
+  assert.equal(getCardPackState(save, pokedex, trainers, "kanto"), "complete");
+  assert.equal(buyCardPack(save, pokedex, trainers, "kanto"), null);
 });

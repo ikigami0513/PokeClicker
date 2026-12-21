@@ -1,8 +1,8 @@
-// Display of the menu: export and import of the game. The rules are in save.ts.
+// Display of the menu: album of cards, export and import of the game. The rules are in save.ts.
 import { createElement, formatMoney } from "./dom.ts";
-import { getPokedexProgress } from "./game.ts";
+import { getCardProgress, getPokedexProgress } from "./game.ts";
 import { formatSave, parseSave } from "./save.ts";
-import type { Pokemon, SaveData } from "./types.ts";
+import type { Pokemon, SaveData, Trainer } from "./types.ts";
 
 /** Time left to the browser to read the exported file before it is freed */
 const FILE_LIFETIME_MS = 60_000;
@@ -43,11 +43,22 @@ function downloadSave(save: SaveData): void {
 export function createMenuScreen(
   parent: HTMLElement,
   pokedex: readonly Pokemon[],
+  trainers: readonly Trainer[],
+  onOpenAlbum: () => void,
   /** Returns false if the game could not be saved. */
   onImport: (imported: SaveData) => boolean,
 ): MenuScreen {
   let current: SaveData | null = null;
   let replacedGame: SaveData | null = null;
+
+  const albumText = createElement("p", "menu-note");
+  const albumBox = createElement(
+    "section",
+    "menu-box",
+    createElement("h2", "menu-title", "Cartes de dresseurs"),
+    albumText,
+    createButton("Ouvrir l'album", onOpenAlbum),
+  );
 
   const exportMessage = createMessage();
   // Only shown if the browser refuses the copy
@@ -107,9 +118,9 @@ export function createMenuScreen(
     restoreButton,
   );
 
-  // Takes the place of the two other boxes
+  // Takes the place of the other boxes
   const confirmBox = createElement("section", "menu-box");
-  const content = createElement("main", "menu", exportBox, importBox, confirmBox);
+  const content = createElement("main", "menu", albumBox, exportBox, importBox, confirmBox);
   parent.append(content);
 
   function countSpecies(save: SaveData): number {
@@ -150,7 +161,9 @@ export function createMenuScreen(
   }
 
   function showForms(): void {
-    exportBox.hidden = current === null || countSpecies(current) === 0;
+    const isNewGame = current === null || countSpecies(current) === 0;
+    albumBox.hidden = isNewGame;
+    exportBox.hidden = isNewGame;
     importBox.hidden = false;
     restoreButton.hidden = replacedGame === null;
     confirmBox.hidden = true;
@@ -194,6 +207,7 @@ export function createMenuScreen(
       createElement("div", "menu-actions", createButton("Annuler", showForms), confirmButton),
     );
     showMessage(importMessage, "");
+    albumBox.hidden = true;
     exportBox.hidden = true;
     importBox.hidden = true;
     confirmBox.hidden = false;
@@ -204,6 +218,8 @@ export function createMenuScreen(
     show(save, replaced) {
       current = save;
       replacedGame = replaced;
+      const { owned, total } = getCardProgress(trainers, save.cards);
+      albumText.textContent = `${owned} / ${total} cartes`;
       exportText.hidden = true;
       importText.value = "";
       showMessage(exportMessage, "");

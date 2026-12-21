@@ -1,12 +1,15 @@
-// Rules that change the save: end of a fight, evolutions, shiny lab, purchases and lures.
-// Nothing here touches the DOM or the storage.
+// Rules that change the save: end of a fight, evolutions, shiny lab, purchases, lures and
+// trainer cards. Nothing here touches the DOM or the storage.
 import { EVOLUTION_COST, MAX_BALLS_PER_PURCHASE, SHINY_COPIES, TEAM_SIZE } from "./balance.ts";
-import type { Zone } from "./biomes.ts";
+import type { RegionId, Zone } from "./biomes.ts";
 import {
   canConvertToShiny,
   getBallPrice,
+  getCardPackPrice,
+  getCardPackState,
   getClickUpgradeCost,
   getLurePrice,
+  getPackCards,
   getReward,
   getShinyPrice,
   hasEvolutionCopies,
@@ -16,7 +19,15 @@ import {
   rollCapture,
 } from "./game.ts";
 import type { Random } from "./game.ts";
-import type { Ball, BallStock, PaidBall, Pokemon, SaveData, WildPokemon } from "./types.ts";
+import type {
+  Ball,
+  BallStock,
+  PaidBall,
+  Pokemon,
+  SaveData,
+  Trainer,
+  WildPokemon,
+} from "./types.ts";
 
 export interface CombatResult {
   captured: boolean;
@@ -136,6 +147,25 @@ export function buyLure(save: SaveData, pokedex: readonly Pokemon[], zone: Zone)
   if (!hasLegendary(pokedex, zone) || save.money < price) return false;
   save.money -= price;
   return true;
+}
+
+/**
+ * Buys a pack of the region and adds its card, with the same chance for each one that is not
+ * shiny yet. Returns null, and changes nothing, if no pack is on sale or without enough money.
+ */
+export function buyCardPack(
+  save: SaveData,
+  pokedex: readonly Pokemon[],
+  trainers: readonly Trainer[],
+  region: RegionId,
+  random: Random = Math.random,
+): Trainer | null {
+  if (getCardPackState(save, pokedex, trainers, region) !== "available") return null;
+  const candidates = getPackCards(trainers, save.cards, region);
+  const trainer = candidates[Math.floor(random() * candidates.length)];
+  save.money -= getCardPackPrice(region);
+  save.cards[trainer.id] = (save.cards[trainer.id] ?? 0) + 1;
+  return trainer;
 }
 
 /**

@@ -84,6 +84,15 @@ export const EVOLUTION_COST = 3;
 /** Multiplied by the difficulty of the zone of the species */
 export const SHINY_BASE_PRICE = 200;
 
+// Trainer cards
+/**
+ * Price of a pack, multiplied by the difficulty of the last zone of the region. A complete album
+ * costs about 16 M₽, and 17 M₽ with every card shiny.
+ */
+export const CARD_PACK_BASE_PRICE = 100;
+/** Copies that make a card shiny. It then leaves the packs. */
+export const SHINY_CARD_COPIES = 2;
+
 // Types: damage of one attacking type against one defending type. They count for the taps.
 export const SUPER_EFFECTIVE_MULTIPLIER = 2;
 export const NOT_VERY_EFFECTIVE_MULTIPLIER = 0.5;

@@ -34,6 +34,23 @@ export interface PokemonDetails {
   description: string;
 }
 
+/** Trainer of a card */
+export interface Trainer {
+  /** Also the name of the image file. The save uses it, so it never changes. */
+  id: string;
+  /** French name */
+  name: string;
+  region: RegionId;
+  /** In French */
+  role: string;
+  /** Only for the background of the card */
+  type: TypeId;
+  /** Shown instead of the artwork if it is missing */
+  pokemon: Pokemon;
+  /** File name on Poképédia, for the script that downloads the artworks */
+  artwork: string;
+}
+
 export interface WildPokemon {
   pokemon: Pokemon;
   shiny: boolean;
@@ -64,6 +81,9 @@ export interface CaptureCount {
 /** Indexed by Pokémon id. A missing entry means the Pokémon was never caught. */
 export type Collection = Partial<Record<number, CaptureCount>>;
 
+/** Number of copies of each card, by trainer id. A missing entry means that there is none. */
+export type Cards = Partial<Record<string, number>>;
+
 export interface SaveData {
   version: number;
   money: number;
@@ -72,4 +92,5 @@ export interface SaveData {
   collection: Collection;
   /** Ids of the Pokémon of the team, in order: at most TEAM_SIZE, caught, without duplicates */
   team: number[];
+  cards: Cards;
 }

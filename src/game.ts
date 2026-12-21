@@ -5,6 +5,7 @@ import {
   BASE_CLICK_DAMAGE,
   BOSS_HP_MULTIPLIER,
   BOSS_REWARD_MULTIPLIER,
+  CARD_PACK_BASE_PRICE,
   CLICK_SHARE_PER_LEVEL,
   CLICK_TEAM_POWER_SHARE,
   CLICK_UPGRADE_BASE_COST,
@@ -26,6 +27,7 @@ import {
   NOT_VERY_EFFECTIVE_MULTIPLIER,
   POWER_PER_ATTACK,
   SHINY_BASE_PRICE,
+  SHINY_CARD_COPIES,
   SHINY_COPIES,
   SHINY_RATE,
   SHINY_STAR_SPECIES,
@@ -36,16 +38,18 @@ import {
   UNLOCK_RATE,
 } from "./balance.ts";
 import { ZONES, isSameZone } from "./biomes.ts";
-import type { Zone } from "./biomes.ts";
+import type { RegionId, Zone } from "./biomes.ts";
 import { TYPE_CHART } from "./pokemon-types.ts";
 import type { TypeId } from "./pokemon-types.ts";
 import type {
   Ball,
   CaptureCount,
+  Cards,
   Collection,
   PaidBall,
   Pokemon,
   SaveData,
+  Trainer,
   Upgrades,
   WildPokemon,
 } from "./types.ts";
@@ -408,6 +412,62 @@ export function filterPokemons(
     case "lab":
       return pokemons.filter((pokemon) => canConvertToShiny(save, pokemon));
   }
+}
+
+export function isCardOwned(cards: Cards, { id }: Trainer): boolean {
+  return (cards[id] ?? 0) > 0;
+}
+
+export function isCardShiny(cards: Cards, { id }: Trainer): boolean {
+  return (cards[id] ?? 0) >= SHINY_CARD_COPIES;
+}
+
+export interface CardProgress {
+  owned: number;
+  shiny: number;
+  total: number;
+}
+
+export function getCardProgress(trainers: readonly Trainer[], cards: Cards): CardProgress {
+  return {
+    owned: trainers.filter((trainer) => isCardOwned(cards, trainer)).length,
+    shiny: trainers.filter((trainer) => isCardShiny(cards, trainer)).length,
+    total: trainers.length,
+  };
+}
+
+export function getCardPackPrice(region: RegionId): number {
+  const zones = ZONES.filter((zone) => zone.region === region);
+  return CARD_PACK_BASE_PRICE * getDifficulty(zones[zones.length - 1]);
+}
+
+/** Cards that a pack of the region can hold: a shiny one would be useless. */
+export function getPackCards(
+  trainers: readonly Trainer[],
+  cards: Cards,
+  region: RegionId,
+): Trainer[] {
+  return trainers.filter(
+    (trainer) => trainer.region === region && !isCardShiny(cards, trainer),
+  );
+}
+
+/** Why a pack cannot be bought: every card is shiny, no open zone, or not enough money */
+export type CardPackState = "available" | "complete" | "closed" | "tooExpensive";
+
+export function getCardPackState(
+  { cards, collection, money }: SaveData,
+  pokedex: readonly Pokemon[],
+  trainers: readonly Trainer[],
+  region: RegionId,
+): CardPackState {
+  if (getPackCards(trainers, cards, region).length === 0) return "complete";
+  // The zones open in order, so the first open one of a region is always its first one.
+  const isOpen = getWorldProgress(pokedex, collection).some(
+    ({ zone, unlocked }) => unlocked && zone.region === region,
+  );
+  if (!isOpen) return "closed";
+  return money < getCardPackPrice(region) ? "tooExpensive" : "available";
 }
 
 /** Probability from 0 to 1 */

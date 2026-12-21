@@ -17,6 +17,9 @@ dev-dist
 public/sprites
 public/data
 
+# Downloaded by npm run trainers
+public/trainers
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

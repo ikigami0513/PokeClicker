@@ -6,6 +6,7 @@ PokeClicker n'a pas d'hébergement. Le jeu s'installe sur un téléphone Android
 
 - Node 22 et les dépendances du projet (`npm install`).
 - Les données et les sprites générés (`npm run data`, environ 1 min, demande ImageMagick). `public/data` et `public/sprites` ne sont pas versionnés.
+- Les artworks des cartes de dresseurs (`npm run trainers`, quelques secondes, demande aussi ImageMagick). Ils viennent de [Poképédia](https://www.pokepedia.fr) et appartiennent à Nintendo / The Pokémon Company : `public/trainers` n'est pas versionné. Une image déjà présente n'est pas remplacée. Pour en choisir une autre, déposez `public/trainers/<id>.webp`, où `<id>` est l'identifiant du dresseur dans `src/trainers.ts`. Si une image manque, la carte affiche le Pokémon emblématique.
 - `adb` (Android platform-tools) sur l'ordinateur.
 - Un téléphone Android avec Chrome, les options pour les développeurs et le débogage USB activés.
 
@@ -28,7 +29,7 @@ PokeClicker n'a pas d'hébergement. Le jeu s'installe sur un téléphone Android
    adb reverse tcp:4173 tcp:4173
    ```
    `adb devices` doit lister le téléphone avec l'état `device`.
-3. Dans Chrome sur le téléphone, ouvrez `http://localhost:4173`. Attendez la fin du premier chargement : tous les sprites et les données sont mis en cache, environ 37 Mo.
+3. Dans Chrome sur le téléphone, ouvrez `http://localhost:4173`. Attendez la fin du premier chargement : tous les sprites et les données sont mis en cache, environ 40 Mo.
 4. Menu ⋮ → **Ajouter à l'écran d'accueil** (ou **Installer l'application**).
 5. Vérifiez en mode avion : le jeu doit démarrer depuis son icône et afficher les sprites.
 

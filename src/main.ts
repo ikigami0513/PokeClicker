@@ -1,4 +1,5 @@
 import "./style.css";
+import { createAlbumScreen } from "./album-screen.ts";
 import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "./balance.ts";
 import { createBattleScreen, loadSprite } from "./battle-screen.ts";
 import { isSameZone } from "./biomes.ts";
@@ -22,6 +23,7 @@ import { pokedex } from "./pokedex.ts";
 import { createPokedexScreen } from "./pokedex-screen.ts";
 import {
   buy,
+  buyCardPack,
   buyLure,
   chooseStarter,
   convertToShiny,
@@ -38,6 +40,7 @@ import { SAVE_KEY, importGame, loadGame, loadReplacedGame, saveGame } from "./sa
 import { createShopPanel } from "./shop-panel.ts";
 import { createStarterScreen } from "./starter-screen.ts";
 import {
+  ALBUM_HASH,
   MENU_HASH,
   POKEDEX_HASH,
   TEAM_HASH,
@@ -50,6 +53,7 @@ import {
 } from "./status-bar.ts";
 import type { View } from "./status-bar.ts";
 import { createTeamScreen } from "./team-screen.ts";
+import { trainers } from "./trainers.ts";
 import type { Ball, Pokemon } from "./types.ts";
 import { createWorldScreen } from "./world-screen.ts";
 import { createZoneScreen } from "./zone-screen.ts";
@@ -90,6 +94,7 @@ const detailsView = createElement("div", "view");
 const teamView = createElement("div", "view");
 const starterView = createElement("div", "view");
 const menuView = createElement("div", "view");
+const albumView = createElement("div", "view");
 // The run is not saved, so the game always starts on the world menu.
 history.replaceState(null, "", WORLD_HASH);
 // The hidden views stay out of the page layout, so their lazy images do not load.
@@ -103,6 +108,7 @@ app.append(
   teamView,
   starterView,
   menuView,
+  albumView,
 );
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
@@ -216,11 +222,28 @@ createStarterScreen(starterView, starters, (pokemon) => {
   showCurrentView();
 });
 
-const menuScreen = createMenuScreen(menuView, pokedex, (imported) => {
-  if (!importGame(save, imported)) return false;
-  // The game starts again from the new save, on the world menu.
-  location.reload();
-  return true;
+const menuScreen = createMenuScreen(
+  menuView,
+  pokedex,
+  trainers,
+  () => {
+    location.hash = ALBUM_HASH;
+  },
+  (imported) => {
+    if (!importGame(save, imported)) return false;
+    // The game starts again from the new save, on the world menu.
+    location.reload();
+    return true;
+  },
+);
+
+const albumScreen = createAlbumScreen(albumView, pokedex, trainers, showRegion, (region) => {
+  const trainer = buyCardPack(save, pokedex, trainers, region);
+  if (trainer === null) return;
+  // Before the display: a reload cannot lose the card.
+  saveGame(save);
+  updateProgress();
+  albumScreen.showDrawnCard(save, trainer);
 });
 
 /** A new game, or an old save without any capture */
@@ -251,6 +274,7 @@ function getCurrentView(openPokemon: Pokemon | null, openZone: Zone | null): Vie
   if (openPokemon !== null) return "details";
   if (location.hash.startsWith(POKEDEX_HASH)) return "pokedex";
   if (openZone !== null) return "zone";
+  if (location.hash === ALBUM_HASH) return "album";
   if (location.hash === TEAM_HASH && teamZone !== null) return "team";
   return location.hash === WORLD_HASH || battle === null ? "world" : "battle";
 }
@@ -269,18 +293,21 @@ function showCurrentView(): void {
   teamView.hidden = view !== "team";
   starterView.hidden = view !== "starter";
   menuView.hidden = view !== "menu";
+  albumView.hidden = view !== "album";
   if (openZone !== null) zoneScreen.show(openZone, save.collection);
   if (view === "pokedex") pokedexScreen.refreshFilter(save);
   if (openPokemon !== null) detailsScreen.show(openPokemon, save);
   if (view === "menu") menuScreen.show(save, loadReplacedGame());
+  if (view === "album") albumScreen.update(save);
   statusBar.showNavigation(view, battle !== null, needsStarter());
 }
 
-/** The world menu and the Pokédex always show the same region. */
+/** The world menu, the Pokédex and the album always show the same region. */
 function showRegion(region: RegionId): void {
   worldScreen.showRegion(region);
   worldScreen.update(save.collection, getRunZone());
   pokedexScreen.showRegion(region, save);
+  albumScreen.showRegion(region, save);
 }
 
 /** Call it for each Pokémon whose copies change. */
@@ -291,7 +318,8 @@ function updateCells(pokemon: Pokemon): void {
 
 /**
  * Displays everything that depends on the save, on the selected ball or on the selected
- * quantity, except the Pokédex, the list of a zone, the details and the list of the team screen.
+ * quantity, except the Pokédex, the list of a zone, the details, the list of the team screen
+ * and the album.
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
@@ -389,7 +417,11 @@ function endCombat(current: Battle): void {
   }, NEXT_FIGHT_DELAY_MS);
 }
 
-window.addEventListener("hashchange", showCurrentView);
+window.addEventListener("hashchange", () => {
+  // The back button leaves the album even with a card open over it.
+  albumScreen.closeCard();
+  showCurrentView();
+});
 
 // Another tab has saved: reload, so that this one does not overwrite its progress later.
 window.addEventListener("storage", (event) => {

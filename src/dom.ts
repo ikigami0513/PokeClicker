@@ -1,7 +1,7 @@
 import type { StarId } from "./game.ts";
 import { TYPE_NAMES } from "./pokemon-types.ts";
 import type { TypeId } from "./pokemon-types.ts";
-import type { Ball, CaptureCount, Pokemon, WildPokemon } from "./types.ts";
+import type { Ball, CaptureCount, Pokemon, Trainer, WildPokemon } from "./types.ts";
 
 /** French names, in the order of display */
 export const BALLS: readonly { ball: Ball; label: string }[] = [
@@ -56,6 +56,10 @@ export function createTypeBadges(types: readonly TypeId[]): HTMLLIElement[] {
 
 export function getSpriteUrl(pokemon: Pokemon, shiny: boolean): string {
   return `${import.meta.env.BASE_URL}sprites/${shiny ? "shiny/" : ""}${pokemon.id}.webp`;
+}
+
+export function getArtworkUrl({ id }: Trainer): string {
+  return `${import.meta.env.BASE_URL}trainers/${id}.webp`;
 }
 
 export function getDetailsUrl(): string {

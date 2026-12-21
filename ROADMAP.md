@@ -33,7 +33,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-27 : Étoiles et Pokémon de la zone
 - [x] PC-28 : Leurre à légendaire
 - [x] PC-29 : Filtres du Pokédex et de l'équipe
-- [ ] PC-30 : Cartes de dresseurs à collectionner
+- [x] PC-30 : Cartes de dresseurs à collectionner
 - [ ] PC-31 : Badges
 - [ ] PC-32 : Ma carte de dresseur
 - [ ] PC-33 : Souvenirs de voyage
@@ -60,6 +60,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Laboratoire :** depuis la fiche, une conversion dépense 10 exemplaires normaux et 200 ₽ × la difficulté de la zone de l'espèce, et donne un shiny de la même espèce, légendaires compris. La puissance ne change pas. Il peut ne rester aucun exemplaire normal. Une confirmation est demandée. La sauvegarde ne change pas.
 - **Étoiles :** chaque zone en a une pour toutes ses espèces non légendaires, une pour tous ses légendaires s'il y en a, et une pour cinq espèces en shiny, légendaires compris. La première porte la chance de shiny de 1 % à 2 % dans la zone, boss compris. Le bilan annonce les nouvelles étoiles de la zone du run. Tout est calculé depuis la collection, sans changer la sauvegarde.
 - **Liste d'une zone :** elle s'ouvre en touchant la partie gauche de sa carte dans le menu-monde, même si la zone est verrouillée. Le total d'étoiles s'affiche pour la région et pour le monde.
+- **Cartes de dresseurs :** 229 cartes, de 19 à 34 par région, dans un album ouvert depuis le Menu. Une pochette contient une carte de sa région et coûte 100 ₽ × la difficulté de la dernière zone de la région. Le deuxième exemplaire rend la carte brillante, et elle quitte alors le tirage. La sauvegarde (version 3) garde le nombre d'exemplaires par identifiant de dresseur : un identifiant ne change jamais.
 - **Interface :** boîtes gris chaud clair à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Boutons un peu plus clairs que leur boîte. Police Fredoka (SIL OFL 1.1), stockée en local.
 
 **Hors MVP :** gains hors ligne, sons.
@@ -824,7 +825,7 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 **À faire**
 - Rédiger la liste des dresseurs : nom français, région, rôle, type et Pokémon emblématique. La faire valider avant d'écrire le code.
 - Ajouter le dossier des artworks à `.gitignore` avant d'y déposer la moindre image.
-- Donner au propriétaire la liste des fichiers à fournir, avec le nom exact, le format et la taille conseillée de chacun.
+- Télécharger les artworks avec un script, `npm run trainers`.
 - Vendre des pochettes par région et montrer la carte tirée.
 - Créer l'album dans le Menu : cartes par région, manquantes masquées, progression.
 - Passer la sauvegarde en version 3, avec le nombre d'exemplaires de chaque carte.
@@ -832,23 +833,18 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 
 **Décisions**
 - La liste est un fichier du dépôt, écrit à la main. `npm run data` ne change pas.
-- Chaque carte montre l'artwork officiel du dresseur, sur un décor CSS. Le propriétaire récupère ces images à la main.
+- Chaque carte montre l'artwork officiel du dresseur, sur un décor CSS. `npm run trainers` les télécharge depuis Poképédia et les convertit en WebP avec ImageMagick. Le nom de chaque fichier est écrit dans la liste, et une image déjà présente n'est pas remplacée.
 - Les artworks vont dans `public/trainers`, ignoré par git comme les sprites : le dépôt est public et ces images appartiennent à Nintendo / The Pokémon Company.
 - Les artworks sont mis en cache à l'installation, comme les sprites.
 - Si un artwork manque, la carte affiche le sprite du Pokémon emblématique à la place.
-- Point de départ : 6 cartes par région, soit 54, dont le Maître quand la région en a un.
-- Une pochette contient une carte, tirée au hasard dans la région avec la même chance pour chacune. Elle s'achète uniquement avec l'argent du jeu.
-- Le deuxième exemplaire rend la carte brillante. Les suivants n'ont pas d'effet.
+- 229 cartes, de 19 à 34 par région, au lieu des 54 prévues au départ.
+- Une pochette contient une carte, tirée au hasard dans la région avec la même chance pour chacune, sauf les cartes déjà brillantes, retirées du tirage. Elle s'achète uniquement avec l'argent du jeu.
+- Le deuxième exemplaire rend la carte brillante. Il n'y en a jamais de troisième.
 - Une pochette est en vente dès que la première zone de sa région est ouverte.
-- Prix de départ : 300 ₽ × la difficulté de la dernière zone de la région, soit de 30 000 à 180 000 ₽. L'album complet coûterait en moyenne 14 M₽, et 23 M₽ avec toutes les cartes brillantes.
+- Prix : 100 ₽ × la difficulté de la dernière zone de la région, soit de 10 000 à 60 000 ₽. L'album complet coûte en moyenne 15,7 M₽, et 16,9 M₽ avec toutes les cartes brillantes (458 pochettes).
 - Les cartes ne donnent aucun bonus en combat.
 
-**À trancher**
-- Choix des 54 dresseurs.
-- Images fournies directement en WebP, ou converties par un script avec ImageMagick.
-- Cartes déjà brillantes : les laisser dans le tirage, ou les en retirer pour éviter les pochettes inutiles.
-
-**Hors périmètre :** raretés, échanges, combats contre les dresseurs, téléchargement automatique des artworks.
+**Hors périmètre :** raretés, échanges, combats contre les dresseurs.
 
 **Critères d'acceptation**
 - Les noms français et les Pokémon emblématiques ont été vérifiés sur une source fiable.

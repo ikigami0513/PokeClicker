@@ -1,20 +1,24 @@
 // Generates src/data/pokemon.json and public/data/details.json, and downloads the artworks
 // into public/sprites as WebP images. Requires ImageMagick (the "magick" command).
 // Usage: npm run data [-- <limit>]
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import type { BiomeId, RegionId } from "../src/biomes.ts";
 import { isTypeId } from "../src/pokemon-types.ts";
 import type { TypeId } from "../src/pokemon-types.ts";
 import type { Pokemon, PokemonDetails } from "../src/types.ts";
+import {
+  convertToWebp,
+  download,
+  fetchJson,
+  getProperty,
+  requireText,
+  writeFileAtomic,
+} from "./download.ts";
 
 const DEFAULT_LIMIT = 1025;
 const MAX_CONCURRENT_REQUESTS = 8;
-const REQUEST_TIMEOUT_MS = 30_000;
-const WEBP_QUALITY = 75;
 
 const API_URL = "https://pokeapi.co/api/v2";
 const ARTWORK_URL =
@@ -23,8 +27,6 @@ const ARTWORK_URL =
 const DATA_DIR = fileURLToPath(new URL("../src/data", import.meta.url));
 const DETAILS_DIR = fileURLToPath(new URL("../public/data", import.meta.url));
 const SPRITES_DIR = fileURLToPath(new URL("../public/sprites", import.meta.url));
-
-const execFileAsync = promisify(execFile);
 
 function parseLimit(arg: string | undefined): number {
   if (arg === undefined) return DEFAULT_LIMIT;
@@ -140,41 +142,6 @@ const TYPE_BIOMES: Partial<Record<string, BiomeId>> = {
   flying: "mountain",
 };
 
-/** Downloads a resource completely. Any failure mentions the URL. */
-async function download(url: string): Promise<Buffer> {
-  try {
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return Buffer.from(await response.arrayBuffer());
-  } catch (error) {
-    throw new Error(`Request failed: ${url}`, { cause: error });
-  }
-}
-
-async function fetchJson(url: string): Promise<unknown> {
-  const body = await download(url);
-  try {
-    return JSON.parse(body.toString("utf8"));
-  } catch (error) {
-    throw new Error(`Invalid JSON: ${url}`, { cause: error });
-  }
-}
-
-/** Writes to a temporary file first, so an interrupted write never looks complete. */
-async function writeFileAtomic(path: string, data: string | Buffer): Promise<void> {
-  const temporaryPath = `${path}.tmp`;
-  await writeFile(temporaryPath, data);
-  await rename(temporaryPath, path);
-}
-
-/** Reads a property of an untyped API value, or undefined if it does not exist. */
-function getProperty(value: unknown, key: string): unknown {
-  if (typeof value !== "object" || value === null) return undefined;
-  return Object.getOwnPropertyDescriptor(value, key)?.value;
-}
-
 /** Keeps the entries whose nested resource has the given name, e.g. entry.stat.name === "hp". */
 function filterByResourceName(list: unknown, resourceKey: string, name: string): unknown[] {
   if (!Array.isArray(list)) return [];
@@ -185,11 +152,6 @@ function filterByResourceName(list: unknown, resourceKey: string, name: string):
 
 function requireNumber(value: unknown, label: string): number {
   if (typeof value !== "number") throw new Error(`Missing ${label}`);
-  return value;
-}
-
-function requireText(value: unknown, label: string): string {
-  if (typeof value !== "string" || value === "") throw new Error(`Missing ${label}`);
   return value;
 }
 
@@ -331,19 +293,6 @@ async function fetchPokemon(id: number): Promise<{ pokemon: Pokemon; details: Po
       description: getDescription(id, species),
     },
   };
-}
-
-/** Keeps the size of the image: only the format changes. */
-async function convertToWebp(png: Buffer): Promise<Buffer> {
-  const conversion = execFileAsync(
-    "magick",
-    ["png:-", "-strip", "-quality", String(WEBP_QUALITY), "webp:-"],
-    { encoding: "buffer" },
-  );
-  // If magick stops early, its own error below says more than the broken pipe.
-  conversion.child.stdin?.on("error", () => {});
-  conversion.child.stdin?.end(png);
-  return (await conversion).stdout;
 }
 
 /** Takes a path without extension. Returns false if the sprite was already there. */

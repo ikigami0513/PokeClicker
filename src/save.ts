@@ -1,10 +1,10 @@
 import { TEAM_SIZE } from "./balance.ts";
 import { getBestTeam, getPokedexProgress, isCaught } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
-import type { Collection, SaveData } from "./types.ts";
+import type { Cards, Collection, SaveData } from "./types.ts";
 
 /** Increase it when the SaveData format changes, and convert older saves in parseSave. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = "pokeclicker-save";
 /** Last save that could not be read, kept so that it can be recovered by hand */
 export const BACKUP_KEY = "pokeclicker-save-backup";
@@ -19,6 +19,7 @@ export function createNewSave(): SaveData {
     balls: { superBall: 0, hyperBall: 0 },
     collection: {},
     team: [],
+    cards: {},
   };
 }
 
@@ -57,6 +58,17 @@ function parseTeam(value: unknown, collection: Collection): number[] | null {
   return team.slice(0, TEAM_SIZE);
 }
 
+/** Keeps the unknown trainers, like the unknown Pokémon of the collection. */
+function parseCards(value: unknown): Cards | null {
+  if (!isRecord(value)) return null;
+  const cards: Cards = {};
+  for (const [id, count] of Object.entries(value)) {
+    if (!/^[a-z]+(-[a-z]+)*$/.test(id) || !isCount(count)) return null;
+    cards[id] = count;
+  }
+  return cards;
+}
+
 /** Returns null if the text is not a valid save. */
 export function parseSave(text: string): SaveData | null {
   let data: unknown;
@@ -65,7 +77,9 @@ export function parseSave(text: string): SaveData | null {
   } catch {
     return null;
   }
-  if (!isRecord(data) || (data.version !== 1 && data.version !== SAVE_VERSION)) return null;
+  if (!isRecord(data)) return null;
+  const { version } = data;
+  if (version !== 1 && version !== 2 && version !== SAVE_VERSION) return null;
 
   const { money, upgrades, balls } = data;
   if (!isCount(money) || !isRecord(upgrades) || !isRecord(balls)) return null;
@@ -76,8 +90,11 @@ export function parseSave(text: string): SaveData | null {
   if (collection === null) return null;
   // Version 1 had no team: the whole collection attacked. The strongest species take over.
   const team =
-    data.version === 1 ? getBestTeam(pokedex, collection) : parseTeam(data.team, collection);
+    version === 1 ? getBestTeam(pokedex, collection) : parseTeam(data.team, collection);
   if (team === null) return null;
+  // The cards came with version 3.
+  const cards = version === SAVE_VERSION ? parseCards(data.cards) : {};
+  if (cards === null) return null;
 
   return {
     version: SAVE_VERSION,
@@ -86,6 +103,7 @@ export function parseSave(text: string): SaveData | null {
     balls: { superBall, hyperBall },
     collection,
     team,
+    cards,
   };
 }
 
