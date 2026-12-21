@@ -1,5 +1,11 @@
-// Preparation of a run: up to 6 caught Pokémon, and a lure. The rules are in game.ts.
-import { LEGENDARY_BOSS_RATE, LURE_LEGENDARY_BOSS_RATE, TEAM_SIZE } from "./balance.ts";
+// Preparation of a run: up to 6 caught Pokémon, a lure and a challenge. The rules are in game.ts.
+import {
+  CHALLENGE_SHINY_MULTIPLIER,
+  GIANT_BOSS_HP_MULTIPLIER,
+  GIANT_BOSS_REWARD_MULTIPLIER,
+  LURE_LEGENDARY_BOSS_RATE,
+  TEAM_SIZE,
+} from "./balance.ts";
 import { getZoneName } from "./biomes.ts";
 import type { Zone } from "./biomes.ts";
 import {
@@ -7,35 +13,60 @@ import {
   createFilter,
   createTypeBadges,
   formatMoney,
+  formatMultiplier,
   formatNumber,
   formatPercent,
+  getChallengeName,
   getSpriteUrl,
   markEffectiveness,
 } from "./dom.ts";
+import type { FilterOption } from "./dom.ts";
 import {
   getBestTeam,
   getCaughtByPower,
   getEffectiveness,
   getLurePrice,
   getPokemonPower,
+  getRefusedMembers,
   getTeamMultiplier,
   getTeamPower,
   getZoneInhabitants,
   hasLegendary,
+  matchesChallenge,
 } from "./game.ts";
 import { TYPE_IDS, TYPE_NAMES } from "./pokemon-types.ts";
 import type { TypeId } from "./pokemon-types.ts";
-import type { Collection, Pokemon, SaveData } from "./types.ts";
+import type { Challenge, Collection, Pokemon, SaveData } from "./types.ts";
 
 /** Number of types shown for the zone */
 const ZONE_TYPE_COUNT = 4;
 
+const SHINY_BONUS = `Shiny ${formatMultiplier(CHALLENGE_SHINY_MULTIPLIER)}`;
+const GIANT_HP = formatMultiplier(GIANT_BOSS_HP_MULTIPLIER);
+const GIANT_REWARD = formatMultiplier(GIANT_BOSS_REWARD_MULTIPLIER);
+
+function createChallengeOption(challenge: Challenge, group: string): FilterOption<Challenge> {
+  return { value: challenge, label: getChallengeName(challenge), group };
+}
+
+/** The titles of the groups explain the rule and the reward. */
+const CHALLENGE_OPTIONS: readonly FilterOption<Challenge | null>[] = [
+  { value: null, label: "Sans défi" },
+  createChallengeOption(
+    { kind: "giantBoss" },
+    `${SHINY_BONUS} · Boss : PV ${GIANT_HP}, argent ${GIANT_REWARD}`,
+  ),
+  ...TYPE_IDS.map((type) =>
+    createChallengeOption({ kind: "singleType", type }, `${SHINY_BONUS} · Équipe d'un seul type`),
+  ),
+];
+
 export interface TeamScreen {
   /**
-   * Starts from the last team, without a lure and with every type in the list. The damage is the
-   * one dealt in the zone.
+   * Starts from the last team, without a lure. The damage is the one dealt in the zone. The
+   * challenge is null, or the one of a previous run.
    */
-  show(zone: Zone, save: SaveData): void;
+  show(zone: Zone, save: SaveData, challenge: Challenge | null): void;
   /** The money can be spent before the launch, in the lab: the lure is then no longer chosen. */
   updateMoney(money: number): void;
 }
@@ -70,7 +101,7 @@ function getMainTypes(pokemons: readonly Pokemon[]): TypeId[] {
 export function createTeamScreen(
   parent: HTMLElement,
   pokedex: readonly Pokemon[],
-  onLaunch: (team: number[], lure: boolean) => void,
+  onLaunch: (team: number[], lure: boolean, challenge: Challenge | null) => void,
 ): TeamScreen {
   const byId = new Map(pokedex.map((pokemon) => [pokemon.id, pokemon]));
   let collection: Collection = {};
@@ -82,6 +113,7 @@ export function createTeamScreen(
   let typeFilter: TypeId | null = null;
   let lure = false;
   let lurePrice = 0;
+  let challenge: Challenge | null = null;
 
   const title = createElement("h1", "team-title");
   const typeSelect = createFilter<TypeId | null>(
@@ -107,20 +139,25 @@ export function createTeamScreen(
     createElement(
       "span",
       "panel-detail",
-      `Boss légendaire : ${formatPercent(LURE_LEGENDARY_BOSS_RATE)} au lieu de ${formatPercent(LEGENDARY_BOSS_RATE)}`,
+      `Légendaire : ${formatPercent(LURE_LEGENDARY_BOSS_RATE)}`,
     ),
   );
   lureButton.type = "button";
   lureButton.addEventListener("click", () => setLure(!lure));
+  const challengeSelect = createFilter("Défi", CHALLENGE_OPTIONS, (chosen) => {
+    setChallenge(chosen);
+    showTeam();
+  });
   const bestButton = createElement("button", "panel-button", "Meilleure équipe");
   bestButton.type = "button";
   bestButton.addEventListener("click", () => {
-    team = getBestTeam(pokedex, collection, opponents);
+    const allowed = pokedex.filter((pokemon) => matchesChallenge(pokemon, challenge));
+    team = getBestTeam(allowed, collection, opponents);
     showTeam();
   });
   const launchButton = createElement("button", "summary-button is-main", "Lancer le run");
   launchButton.type = "button";
-  launchButton.addEventListener("click", () => onLaunch([...team], lure));
+  launchButton.addEventListener("click", () => onLaunch([...team], lure, challenge));
   const grid = createElement("ul", "grid team-list");
   const emptyText = createElement("p", "grid-empty");
   parent.append(
@@ -131,7 +168,7 @@ export function createTeamScreen(
       zoneTypes,
       slots,
       powerText,
-      lureButton,
+      createElement("div", "team-options", lureButton, challengeSelect),
       createElement("div", "team-actions", bestButton, launchButton),
     ),
     grid,
@@ -141,6 +178,16 @@ export function createTeamScreen(
   function setLure(chosen: boolean): void {
     lure = chosen;
     lureButton.ariaPressed = String(lure);
+  }
+
+  /** The list only shows the type of the challenge, or every type without one. */
+  function setChallenge(chosen: Challenge | null): void {
+    challenge = chosen;
+    typeFilter = challenge?.kind === "singleType" ? challenge.type : null;
+    // The first option shows every type.
+    typeSelect.selectedIndex = typeFilter === null ? 0 : TYPE_IDS.indexOf(typeFilter) + 1;
+    showMatching();
+    grid.scrollTop = 0;
   }
 
   function updateMoney(money: number): void {
@@ -200,13 +247,21 @@ export function createTeamScreen(
     slots.replaceChildren(
       ...Array.from({ length: TEAM_SIZE }, (_, index) => createSlot(byId.get(team[index]))),
     );
-    const power = getTeamPower(pokedex, collection, team, opponents);
-    const neutralPower = getTeamPower(pokedex, collection, team);
-    const value = formatNumber(power, 1);
-    powerText.textContent = `${team.length}/${TEAM_SIZE} · Puissance dans la zone : ${value}`;
-    markEffectiveness(powerText, neutralPower === 0 ? 1 : power / neutralPower);
+    const refusedCount = getRefusedMembers(pokedex, team, challenge).length;
+    if (challenge?.kind === "singleType" && refusedCount > 0) {
+      const verb = refusedCount > 1 ? "ne sont" : "n'est";
+      const typeName = TYPE_NAMES[challenge.type];
+      powerText.textContent = `${refusedCount} Pokémon ${verb} pas de type ${typeName}`;
+      markEffectiveness(powerText, 1);
+    } else {
+      const power = getTeamPower(pokedex, collection, team, opponents);
+      const neutralPower = getTeamPower(pokedex, collection, team);
+      const value = formatNumber(power, 1);
+      powerText.textContent = `${team.length}/${TEAM_SIZE} · Puissance dans la zone : ${value}`;
+      markEffectiveness(powerText, neutralPower === 0 ? 1 : power / neutralPower);
+    }
     // No run without a Pokémon
-    launchButton.disabled = team.length === 0;
+    launchButton.disabled = team.length === 0 || refusedCount > 0;
     for (const [id, button] of cells) {
       const selected = team.includes(id);
       button.ariaPressed = String(selected);
@@ -243,22 +298,24 @@ export function createTeamScreen(
   return {
     updateMoney,
 
-    show(zone, save) {
+    show(zone, save, previousChallenge) {
       title.textContent = getZoneName(zone);
       opponents = getZoneInhabitants(pokedex, zone);
       zoneTypes.replaceChildren(...createTypeBadges(getMainTypes(opponents)));
       lurePrice = getLurePrice(zone);
-      lureTitle.textContent = `Leurre à légendaire · ${formatMoney(lurePrice)}`;
+      lureTitle.textContent = `Leurre · ${formatMoney(lurePrice)}`;
       lureButton.hidden = !hasLegendary(pokedex, zone);
       setLure(false);
       updateMoney(save.money);
       collection = save.collection;
       team = [...save.team];
-      typeFilter = null;
-      typeSelect.selectedIndex = 0;
       showList();
+      // The challenge of a run is always one of the options themselves.
+      challengeSelect.selectedIndex = CHALLENGE_OPTIONS.findIndex(
+        ({ value }) => value === previousChallenge,
+      );
+      setChallenge(previousChallenge);
       showTeam();
-      grid.scrollTop = 0;
     },
   };
 }

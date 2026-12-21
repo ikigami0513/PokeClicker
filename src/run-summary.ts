@@ -1,11 +1,19 @@
 // Display of the summary at the end of a run. The rules are in run.ts.
-import { RUN_LENGTH } from "./balance.ts";
+import { CHALLENGE_SHINY_MULTIPLIER, RUN_LENGTH } from "./balance.ts";
 import { BIOME_NAMES, REGION_NAMES, getZoneName, isSameZone } from "./biomes.ts";
 import type { Zone } from "./biomes.ts";
-import { STAR_NAMES, createElement, formatMoney, formatName } from "./dom.ts";
+import {
+  STAR_NAMES,
+  createElement,
+  formatMoney,
+  formatMultiplier,
+  formatName,
+  getChallengeName,
+} from "./dom.ts";
 import type { StarId } from "./game.ts";
 import type { Run } from "./run.ts";
 import { WORLD_HASH } from "./status-bar.ts";
+import type { Challenge } from "./types.ts";
 
 export interface RunSummary {
   /**
@@ -27,8 +35,14 @@ function getStarsText(stars: readonly StarId[]): string {
   return `★ ${label} : ${stars.map((id) => STAR_NAMES[id]).join(", ")}`;
 }
 
+function getChallengeText(challenge: Challenge): string {
+  const bonus = formatMultiplier(CHALLENGE_SHINY_MULTIPLIER);
+  return `Défi : ${getChallengeName(challenge)} · Shiny ${bonus}`;
+}
+
 export function createRunSummary(parent: HTMLElement, onRestart: () => void): RunSummary {
   const zoneName = createElement("p", "zone-name");
+  const challengeText = createElement("p", "summary-count");
   const moneyText = createElement("p", "money");
   const captureCount = createElement("p", "summary-count");
   const unlockText = createElement("p", "summary-unlock");
@@ -44,6 +58,7 @@ export function createRunSummary(parent: HTMLElement, onRestart: () => void): Ru
     "summary",
     zoneName,
     createElement("h1", "summary-title", "Run terminé"),
+    challengeText,
     moneyText,
     unlockText,
     starsText,
@@ -55,8 +70,10 @@ export function createRunSummary(parent: HTMLElement, onRestart: () => void): Ru
   parent.append(summary);
 
   return {
-    show({ zone, captures, money }, previousZone, furthestZone, newStars) {
+    show({ zone, challenge, captures, money }, previousZone, furthestZone, newStars) {
       zoneName.textContent = getZoneName(zone);
+      challengeText.hidden = challenge === null;
+      challengeText.textContent = challenge === null ? "" : getChallengeText(challenge);
       moneyText.textContent = `+${formatMoney(money)}`;
       unlockText.hidden = isSameZone(previousZone, furthestZone);
       unlockText.textContent = getUnlockText(previousZone, furthestZone);

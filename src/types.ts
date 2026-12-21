@@ -71,6 +71,9 @@ export interface WildPokemon {
   maxHp: number;
 }
 
+/** Optional constraint of a run, rewarded with more shinies. Never saved. */
+export type Challenge = { kind: "giantBoss" } | { kind: "singleType"; type: TypeId };
+
 export interface Upgrades {
   clickLevel: number;
 }

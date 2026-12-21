@@ -18,12 +18,14 @@ import {
   hasLegendary,
   isCaught,
   isZoneOpen,
+  matchesChallenge,
   rollCapture,
 } from "./game.ts";
 import type { Random } from "./game.ts";
 import type {
   Ball,
   BallStock,
+  Challenge,
   PaidBall,
   Pokemon,
   SaveData,
@@ -46,9 +48,19 @@ export function getUsableBall(balls: BallStock, selected: Ball): Ball {
   return selected === "pokeBall" || balls[selected] > 0 ? selected : "pokeBall";
 }
 
-/** A new species takes a free place in the team, even during a run. */
-function addCopy(save: SaveData, id: number, shiny: boolean): void {
-  if (!isCaught(save.collection, id) && save.team.length < TEAM_SIZE) save.team.push(id);
+/**
+ * A new species takes a free place in the team, even during a run, unless the challenge of the
+ * run refuses it.
+ */
+function addCopy(
+  save: SaveData,
+  pokemon: Pokemon,
+  shiny: boolean,
+  challenge: Challenge | null,
+): void {
+  const { id } = pokemon;
+  const joins = !isCaught(save.collection, id) && matchesChallenge(pokemon, challenge);
+  if (joins && save.team.length < TEAM_SIZE) save.team.push(id);
   const count = save.collection[id] ?? { normal: 0, shiny: 0 };
   count[shiny ? "shiny" : "normal"]++;
   save.collection[id] = count;
@@ -60,31 +72,37 @@ export function finishCombat(
   wild: WildPokemon,
   selectedBall: Ball,
   random: Random = Math.random,
+  challenge: Challenge | null = null,
 ): CombatResult {
-  const reward = getReward(wild);
+  const reward = getReward(wild, challenge);
   save.money += reward;
 
   const ball = getUsableBall(save.balls, selectedBall);
   if (ball !== "pokeBall") save.balls[ball]--;
 
   const captured = rollCapture(wild.pokemon, ball, random);
-  if (captured) addCopy(save, wild.pokemon.id, wild.shiny);
+  if (captured) addCopy(save, wild.pokemon, wild.shiny, challenge);
   return { captured, reward };
 }
 
 /**
  * Spends normal copies of the base form for one normal copy of the evolved form, caught like
  * any other Pokémon. Returns false, and changes nothing, if the base form has too few copies or
- * if the zone of the evolved form is not open.
+ * if the zone of the evolved form is not open. The challenge is the one of the run in progress.
  */
-export function evolve(save: SaveData, pokedex: readonly Pokemon[], target: Pokemon): boolean {
+export function evolve(
+  save: SaveData,
+  pokedex: readonly Pokemon[],
+  target: Pokemon,
+  challenge: Challenge | null = null,
+): boolean {
   const baseId = target.evolvesFrom;
   const base = baseId === undefined ? undefined : save.collection[baseId];
   if (baseId === undefined || base === undefined) return false;
   if (!hasEvolutionCopies(save.collection, target)) return false;
   if (!isZoneOpen(pokedex, save.collection, target)) return false;
   save.collection[baseId] = { ...base, normal: base.normal - EVOLUTION_COST };
-  addCopy(save, target.id, false);
+  addCopy(save, target, false, challenge);
   return true;
 }
 

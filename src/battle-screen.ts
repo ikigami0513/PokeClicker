@@ -8,6 +8,7 @@ import {
   formatMoney,
   formatMultiplier,
   formatName,
+  getChallengeName,
   getSpriteUrl,
   markEffectiveness,
 } from "./dom.ts";
@@ -179,7 +180,8 @@ export function createBattleScreen(
       area.hidden = false;
       const step = wild.boss ? "Boss" : `${run.finishedCombats + 1}/${RUN_LENGTH}`;
       const lure = run.lure ? " · Leurre" : "";
-      zoneName.textContent = `${getZoneName(run.zone)} · ${step}${lure}`;
+      const challenge = run.challenge === null ? "" : ` · ${getChallengeName(run.challenge)}`;
+      zoneName.textContent = `${getZoneName(run.zone)} · ${step}${lure}${challenge}`;
       zoneName.classList.toggle("is-boss", wild.boss);
       name.textContent = formatName(wild);
       types.replaceChildren(...createTypeBadges(wild.pokemon.types));

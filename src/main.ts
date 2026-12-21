@@ -18,6 +18,7 @@ import {
   getEarnedStars,
   getFurthestZone,
   getPokedexProgress,
+  getRefusedMembers,
   getTeamPower,
   isCaught,
 } from "./game.ts";
@@ -68,7 +69,7 @@ import {
 import type { View } from "./status-bar.ts";
 import { createTeamScreen } from "./team-screen.ts";
 import { trainers } from "./trainers.ts";
-import type { Ball, Pokemon } from "./types.ts";
+import type { Ball, Challenge, Pokemon } from "./types.ts";
 import { createWorldScreen } from "./world-screen.ts";
 import { createZoneScreen } from "./zone-screen.ts";
 
@@ -142,7 +143,7 @@ const battleScreen = createBattleScreen(battleView, (x, y) => {
 });
 
 const runSummary = createRunSummary(battleView, () => {
-  if (battle !== null) openTeam(battle.run.zone);
+  if (battle !== null) openTeam(battle.run.zone, battle.run.challenge);
 });
 
 const shopPanel = createShopPanel(
@@ -172,7 +173,7 @@ const worldScreen = createWorldScreen(
   (zone) => {
     const runZone = getRunZone();
     if (runZone === null || !isSameZone(zone, runZone)) {
-      openTeam(zone);
+      openTeam(zone, null);
       return;
     }
     location.hash = "";
@@ -197,7 +198,7 @@ const detailsScreen = createDetailsScreen(
   createDetailsLoader(getDetailsUrl()),
   () => history.back(),
   (base, target) => {
-    if (!evolve(save, pokedex, target)) return;
+    if (!evolve(save, pokedex, target, getActiveRun()?.challenge)) return;
     saveGame(save);
     teamPower = getTeamPower(pokedex, save.collection, save.team);
     // The fight in progress is not on display, but its taps change too.
@@ -224,13 +225,15 @@ const detailsScreen = createDetailsScreen(
   },
 );
 
-const teamScreen = createTeamScreen(teamView, pokedex, (team, lure) => {
+const teamScreen = createTeamScreen(teamView, pokedex, (team, lure, challenge) => {
   if (teamZone === null) return;
+  // Before the lure, which would otherwise be paid for nothing
+  if (getRefusedMembers(pokedex, team, challenge).length > 0) return;
   if (lure && !buyLure(save, pokedex, teamZone)) return;
   save.team = team;
   saveGame(save);
   teamPower = getTeamPower(pokedex, save.collection, save.team);
-  beginRun(teamZone, lure);
+  beginRun(teamZone, lure, challenge);
   // Replaces the team screen, so that the back button does not open it again.
   history.replaceState(null, "", "#");
   showCurrentView();
@@ -332,9 +335,13 @@ function needsStarter(): boolean {
   return getPokedexProgress(pokedex, save.collection).caught === 0;
 }
 
-/** Zone of the run in progress, or null before the first run and during the summary */
+/** Run in progress, or null before the first run and during the summary */
+function getActiveRun(): Run | null {
+  return battle === null || isRunOver(battle.run) ? null : battle.run;
+}
+
 function getRunZone(): Zone | null {
-  return battle === null || isRunOver(battle.run) ? null : battle.run.zone;
+  return getActiveRun()?.zone ?? null;
 }
 
 function openDetails({ id }: Pokemon): void {
@@ -446,10 +453,13 @@ function showCombat(current: Battle, sprite: HTMLImageElement): void {
   updateProgress();
 }
 
-/** Starts from the last team. The fight in progress stays where it was until the launch. */
-function openTeam(zone: Zone): void {
+/**
+ * Starts from the last team, with the challenge of the last run if it starts again. The fight in
+ * progress stays where it was until the launch.
+ */
+function openTeam(zone: Zone, challenge: Challenge | null): void {
   teamZone = zone;
-  teamScreen.show(zone, save);
+  teamScreen.show(zone, save, challenge);
   location.hash = TEAM_HASH;
 }
 
@@ -457,10 +467,10 @@ function openTeam(zone: Zone): void {
  * Also leaves the run in progress, if there is one. Its gains are already saved, but its lure is
  * lost. The lure of the new run is already paid.
  */
-function beginRun(zone: Zone, lure: boolean): void {
+function beginRun(zone: Zone, lure: boolean, challenge: Challenge | null): void {
   clearTimeout(nextStep);
   runSummary.hide();
-  const run = startRun(zone, lure);
+  const run = startRun(zone, lure, challenge);
   const wild = pickOpponent(run, pokedex, save.collection);
   const furthestZone = getFurthestZone(pokedex, save.collection);
   const earnedStars = getEarnedStars(pokedex, save.collection, zone);
@@ -472,7 +482,7 @@ function beginRun(zone: Zone, lure: boolean): void {
 function endCombat(current: Battle): void {
   const { run, combat } = current;
   const { wild } = combat;
-  const result = finishCombat(save, wild, selectedBall);
+  const result = finishCombat(save, wild, selectedBall, Math.random, run.challenge);
   recordCombat(run, wild, result);
   saveGame(save);
   selectedBall = getUsableBall(save.balls, selectedBall);

@@ -37,8 +37,9 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - [x] PC-31 : Badges
 - [x] PC-32 : Ma carte de dresseur
 - [x] PC-33 : Souvenirs de voyage
-- [ ] PC-34 : Runs à défi
+- [x] PC-34 : Runs à défi
 - [ ] PC-35 : Barre du haut avec une grosse somme
+- [ ] PC-36 : Master Ball
 
 ## Décisions validées
 
@@ -64,6 +65,7 @@ Un ticket par conversation, dans l'ordre. Le workflow est décrit dans [CLAUDE.m
 - **Badges :** 57 badges en 7 familles (Pokédex, régions, types, shiny, légendaires, étoiles, album), calculés depuis la sauvegarde, sans la changer. Les régions ne comptent pas les légendaires, les types les comptent. Un badge gagné ne se perd pas, et son identifiant ne change jamais. Pas de récompense en argent : chaque badge débloque un cadre.
 - **Ma carte :** ouverte depuis le Menu. Une carte de dresseur possédée débloque son décor et son titre, « Élève de… », et un badge débloque son cadre. Jusqu'à 3 cartes exposées, pseudo de 12 caractères au maximum. La sauvegarde (version 4) ne garde que les choix : un choix invalide revient à sa valeur par défaut.
 - **Souvenirs :** un par zone, soit 55, dans une vitrine ouverte depuis le Menu, qui montre la même région que le menu-monde. Prix : 300 ₽ × la difficulté de la zone, environ 5,2 M₽ en tout. Achat unique, dans une zone ouverte, sans bonus ni revente. Un souvenir acheté peut être exposé sur « Ma carte », depuis la vitrine. La sauvegarde (version 5) garde les identifiants des souvenirs achetés : un identifiant ne change jamais.
+- **Défis :** un seul par run, facultatif, choisi sur l'écran d'équipe et cumulable avec un leurre. Il double la chance de shiny du run, y compris celle de l'étoile de zone (4 %). « Boss géant » : 3 fois plus de PV et 2 fois plus d'argent qu'un boss normal. « Équipe d'un seul type » : chaque membre possède le type choisi, et une nouvelle espèce sans ce type ne rejoint pas l'équipe pendant le run. « Relancer » garde le défi, le menu-monde repart sans défi. La sauvegarde ne change pas.
 - **Interface :** boîtes gris chaud clair à bordure épaisse sur fond sombre, façon menu de console portable, sans pixel art : les illustrations officielles restent les sprites. Boutons un peu plus clairs que leur boîte. Police Fredoka (SIL OFL 1.1), stockée en local.
 
 **Hors MVP :** gains hors ligne, sons.
@@ -1000,4 +1002,33 @@ Le DPS reste à 0 jusqu'aux premières captures, ajoutées en PC-4.
 **Critères d'acceptation**
 - À 360 px, rien ne dépasse ni ne passe à la ligne avec 999 999 999 ₽, sur toutes les vues, avec ou sans combat en cours.
 - Les liens gardent une hauteur d'au moins 44 px.
+- `npm test` et `npm run build` passent.
+
+## PC-36 : Master Ball
+
+**Dépend de :** PC-34
+
+**Objectif :** offrir une capture garantie, chère, surtout utile contre les légendaires et les shiny.
+
+**À faire**
+- Ajouter la Master Ball au choix de la Ball et à la boutique, avec une capture réussie à coup sûr.
+- Ajouter son stock à la sauvegarde (version 6), à 0 pour une sauvegarde plus ancienne.
+- Vérifier son effet sur la chasse aux légendaires dans `npm run simulate`.
+
+**Décisions**
+- Prix élevé, de l'ordre de 100 000 ₽.
+- Comme les autres Balls payantes, elle est dépensée à chaque utilisation.
+
+**À trancher**
+- Prix fixe, ou lié à la difficulté de la zone comme les autres Balls. En fin de partie, une Hyper Ball coûte 18 000 ₽ et capture un légendaire rare 1 fois sur 10 : à 100 000 ₽, la Master Ball reviendrait moins cher.
+- Place d'un quatrième bouton dans le choix de la Ball et dans la boutique, à 360 px de large.
+- Protection contre un usage par erreur : la Ball choisie sert à chaque combat, même contre un Pokémon commun.
+- Achat par lots (×10, Max), ou une par une.
+
+**Hors périmètre :** autres nouvelles Balls, Master Ball offerte en récompense.
+
+**Critères d'acceptation**
+- Une Master Ball capture toujours, et son stock baisse de 1.
+- Une sauvegarde en version 5 se charge sans perte.
+- À 360 × 640, le combat et la boutique restent lisibles, sans défilement en plus.
 - `npm test` et `npm run build` passent.

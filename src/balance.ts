@@ -40,6 +40,14 @@ export const BOSS_HP_MULTIPLIER = 5;
 /** Applied on top of the reward for the extra HP */
 export const BOSS_REWARD_MULTIPLIER = 1.5;
 
+// Challenge of a run
+/** Applied to the shiny rate of the whole run, on top of the star of the zone */
+export const CHALLENGE_SHINY_MULTIPLIER = 2;
+/** Compared with a normal boss */
+export const GIANT_BOSS_HP_MULTIPLIER = 3;
+/** Compared with a normal boss. Below the HP, so that the normal run earns more per hour. */
+export const GIANT_BOSS_REWARD_MULTIPLIER = 2;
+
 // Wild Pokémon
 export const HP_PER_BASE_HP = 0.5;
 /** Share of encounters reserved for the Pokémon of the zone not caught yet */

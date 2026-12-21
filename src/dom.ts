@@ -1,7 +1,7 @@
 import type { StarId } from "./game.ts";
 import { TYPE_NAMES } from "./pokemon-types.ts";
 import type { TypeId } from "./pokemon-types.ts";
-import type { Ball, CaptureCount, Pokemon, Trainer, WildPokemon } from "./types.ts";
+import type { Ball, CaptureCount, Challenge, Pokemon, Trainer, WildPokemon } from "./types.ts";
 
 /** French names, in the order of display */
 export const BALLS: readonly { ball: Ball; label: string }[] = [
@@ -17,6 +17,11 @@ export const STAR_NAMES: Record<StarId, string> = {
   shiny: "Espèces en shiny",
 };
 
+/** French name of a challenge, short enough for the line above the fight */
+export function getChallengeName(challenge: Challenge): string {
+  return challenge.kind === "giantBoss" ? "Boss géant" : `Type ${TYPE_NAMES[challenge.type]}`;
+}
+
 export function createElement<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className: string,
@@ -31,6 +36,8 @@ export function createElement<K extends keyof HTMLElementTagNameMap>(
 export interface FilterOption<T> {
   value: T;
   label: string;
+  /** Title shown above the options that follow each other with the same one */
+  group?: string;
 }
 
 /** Native list, whose first option is chosen at the start. The label is only read aloud. */
@@ -39,11 +46,21 @@ export function createFilter<T>(
   options: readonly FilterOption<T>[],
   onChoose: (value: T) => void,
 ): HTMLSelectElement {
-  const select = createElement(
-    "select",
-    "filter",
-    ...options.map((option) => createElement("option", "", option.label)),
-  );
+  const select = createElement("select", "filter");
+  let optionGroup: HTMLOptGroupElement | null = null;
+  for (const { label, group } of options) {
+    const option = createElement("option", "", label);
+    if (group === undefined) {
+      select.append(option);
+      continue;
+    }
+    if (optionGroup?.label !== group) {
+      optionGroup = createElement("optgroup", "");
+      optionGroup.label = group;
+      select.append(optionGroup);
+    }
+    optionGroup.append(option);
+  }
   select.ariaLabel = label;
   select.addEventListener("change", () => onChoose(options[select.selectedIndex].value));
   return select;

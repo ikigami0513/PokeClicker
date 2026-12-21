@@ -22,6 +22,7 @@ import {
   getMaxHp,
   getPokedexProgress,
   getPokemonPower,
+  getRefusedMembers,
   getReward,
   getShinyRate,
   getTeamMultiplier,
@@ -185,6 +186,27 @@ test("a boss has 5 times more HP and gives 7.5 times more money", () => {
   assert.equal(getMaxHp(common, true), 200);
   assert.equal(getReward(wild), 8);
   assert.equal(getReward({ ...wild, boss: true, maxHp: 200 }), 60);
+});
+
+test("a giant boss has 3 times more HP than a boss, and gives twice its money", () => {
+  const giant = { kind: "giantBoss" } as const;
+  assert.equal(getMaxHp(common, true, giant), 600);
+  assert.equal(getMaxHp(common, false, giant), 40);
+  const wild: WildPokemon = { pokemon: common, shiny: false, boss: true, maxHp: 600 };
+  assert.equal(getReward(wild, giant), 120);
+  assert.equal(getReward({ ...wild, boss: false, maxHp: 40 }, giant), 8);
+});
+
+test("the challenge of one type refuses the members without this type", () => {
+  const team = [1, 3];
+  const refuse = (type: TypeId): Pokemon[] =>
+    getRefusedMembers(pokedex, team, { kind: "singleType", type });
+  // Either of the two types is enough.
+  assert.deepEqual(refuse("ice"), [common]);
+  assert.deepEqual(refuse("flying"), [common]);
+  assert.deepEqual(refuse("fire"), [common, legendary]);
+  assert.deepEqual(getRefusedMembers(pokedex, team, { kind: "giantBoss" }), []);
+  assert.deepEqual(getRefusedMembers(pokedex, team, null), []);
 });
 
 test("click upgrades cost more each time", () => {
@@ -398,6 +420,13 @@ test("the star of the species doubles the shiny rate in its zone, boss included"
   assert.equal(isShiny(0.02), false);
   assert.equal(pickBoss(pokedex, sea, { 4: caught }, sequence(0, 0, 0.019)).shiny, true);
   assert.equal(pickBoss(pokedex, sea, {}, sequence(0, 0, 0.019)).shiny, false);
+});
+
+test("a challenge doubles the shiny rate, on top of the star", () => {
+  const giant = { kind: "giantBoss" } as const;
+  assert.equal(getShinyRate(pokedex, {}, sea, giant), 0.02);
+  assert.equal(getShinyRate(pokedex, { 4: caught }, sea, giant), 0.04);
+  assert.equal(getShinyRate(pokedex, {}, sea, { kind: "singleType", type: "fire" }), 0.02);
 });
 
 test("each evolved species knows its ancestor, with branches", () => {

@@ -6,6 +6,7 @@ import {
   BOSS_HP_MULTIPLIER,
   BOSS_REWARD_MULTIPLIER,
   CARD_PACK_BASE_PRICE,
+  CHALLENGE_SHINY_MULTIPLIER,
   CLICK_SHARE_PER_LEVEL,
   CLICK_TEAM_POWER_SHARE,
   CLICK_UPGRADE_BASE_COST,
@@ -13,6 +14,8 @@ import {
   COLLECTION_BONUS_PER_SPECIES,
   EVOLUTION_COST,
   FIRST_DIFFICULTY_AFTER_KANTO,
+  GIANT_BOSS_HP_MULTIPLIER,
+  GIANT_BOSS_REWARD_MULTIPLIER,
   HP_PER_BASE_HP,
   KANTO_DIFFICULTIES,
   LAST_DIFFICULTY,
@@ -46,6 +49,7 @@ import type {
   Ball,
   CaptureCount,
   Cards,
+  Challenge,
   Collection,
   PaidBall,
   Pokemon,
@@ -191,24 +195,56 @@ export function getEarnedStars(
     .map(({ id }) => id);
 }
 
-/** Chance that a wild Pokémon of the zone is shiny. Only the star of the species raises it. */
+/** Only the challenge of one type limits the Pokémon of the team. */
+export function matchesChallenge({ types }: Pokemon, challenge: Challenge | null): boolean {
+  return challenge?.kind !== "singleType" || types.includes(challenge.type);
+}
+
+/** Members of the team that the challenge refuses. The run cannot start with one of them. */
+export function getRefusedMembers(
+  pokedex: readonly Pokemon[],
+  team: readonly number[],
+  challenge: Challenge | null,
+): Pokemon[] {
+  return pokedex.filter(
+    (pokemon) => team.includes(pokemon.id) && !matchesChallenge(pokemon, challenge),
+  );
+}
+
+/**
+ * Chance that a wild Pokémon of the zone is shiny. The star of the species and a challenge raise
+ * it, and multiply each other.
+ */
 export function getShinyRate(
   pokedex: readonly Pokemon[],
   collection: Collection,
   zone: Zone,
+  challenge: Challenge | null = null,
 ): number {
-  return getEarnedStars(pokedex, collection, zone).includes("species")
-    ? STAR_SHINY_RATE
-    : SHINY_RATE;
+  const hasStar = getEarnedStars(pokedex, collection, zone).includes("species");
+  const rate = hasStar ? STAR_SHINY_RATE : SHINY_RATE;
+  return challenge === null ? rate : rate * CHALLENGE_SHINY_MULTIPLIER;
 }
 
-export function getMaxHp(pokemon: Pokemon, boss: boolean): number {
-  const multiplier = boss ? BOSS_HP_MULTIPLIER : 1;
+export function getMaxHp(
+  pokemon: Pokemon,
+  boss: boolean,
+  challenge: Challenge | null = null,
+): number {
+  let multiplier = boss ? BOSS_HP_MULTIPLIER : 1;
+  if (boss && challenge?.kind === "giantBoss") multiplier *= GIANT_BOSS_HP_MULTIPLIER;
   return Math.ceil(pokemon.hp * HP_PER_BASE_HP * getDifficulty(pokemon) * multiplier);
 }
 
-export function getReward({ maxHp, boss }: WildPokemon): number {
-  const multiplier = boss ? BOSS_REWARD_MULTIPLIER : 1;
+export function getReward(
+  { maxHp, boss }: WildPokemon,
+  challenge: Challenge | null = null,
+): number {
+  let multiplier = boss ? BOSS_REWARD_MULTIPLIER : 1;
+  // The HP already include the ones of the giant.
+  if (boss && challenge?.kind === "giantBoss") {
+    multiplier *= GIANT_BOSS_REWARD_MULTIPLIER / GIANT_BOSS_HP_MULTIPLIER;
+  }
   return Math.max(1, Math.round(maxHp * MONEY_PER_HP * multiplier));
 }
 
@@ -512,8 +548,10 @@ function createWild(
   boss: boolean,
   shinyRate: number,
   random: Random,
+  challenge: Challenge | null,
 ): WildPokemon {
-  return { pokemon, shiny: random() < shinyRate, boss, maxHp: getMaxHp(pokemon, boss) };
+  const maxHp = getMaxHp(pokemon, boss, challenge);
+  return { pokemon, shiny: random() < shinyRate, boss, maxHp };
 }
 
 /** Picks a Pokémon living in the given zone. The legendary ones only appear as a boss. */
@@ -522,6 +560,7 @@ export function pickWildPokemon(
   zone: Zone,
   collection: Collection,
   random: Random = Math.random,
+  challenge: Challenge | null = null,
 ): WildPokemon {
   const inhabitants = pokedex.filter(
     (pokemon) => isSameZone(pokemon, zone) && !pokemon.legendary,
@@ -529,8 +568,9 @@ export function pickWildPokemon(
   const missing = inhabitants.filter((pokemon) => !isCaught(collection, pokemon.id));
   const pickMissing = missing.length > 0 && random() < MISSING_ENCOUNTER_RATE;
   const candidates = pickMissing ? missing : inhabitants;
-  const shinyRate = getShinyRate(pokedex, collection, zone);
-  return createWild(candidates[Math.floor(random() * candidates.length)], false, shinyRate, random);
+  const shinyRate = getShinyRate(pokedex, collection, zone, challenge);
+  const pokemon = candidates[Math.floor(random() * candidates.length)];
+  return createWild(pokemon, false, shinyRate, random, challenge);
 }
 
 /**
@@ -543,6 +583,7 @@ export function pickBoss(
   collection: Collection,
   random: Random = Math.random,
   lure = false,
+  challenge: Challenge | null = null,
 ): WildPokemon {
   const inhabitants = pokedex.filter((pokemon) => isSameZone(pokemon, zone));
   const legendaries = inhabitants.filter(({ legendary }) => legendary);
@@ -551,6 +592,7 @@ export function pickBoss(
   const pickLegendary = legendaries.length > 0 && random() < legendaryRate;
   let candidates = inhabitants.filter(({ legendary }) => !legendary);
   if (pickLegendary) candidates = missing.length > 0 ? missing : legendaries;
-  const shinyRate = getShinyRate(pokedex, collection, zone);
-  return createWild(candidates[Math.floor(random() * candidates.length)], true, shinyRate, random);
+  const shinyRate = getShinyRate(pokedex, collection, zone, challenge);
+  const pokemon = candidates[Math.floor(random() * candidates.length)];
+  return createWild(pokemon, true, shinyRate, random, challenge);
 }

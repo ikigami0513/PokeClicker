@@ -80,6 +80,17 @@ test("a new species takes a free place in the team", () => {
   assert.deepEqual(save.team, [2]);
 });
 
+test("during a challenge of one type, a new species joins the team only with this type", () => {
+  const save = createNewSave();
+  finishCombat(save, wild, "pokeBall", () => 0, { kind: "singleType", type: "fire" });
+  assert.deepEqual(save.team, []);
+  assert.equal(isCaught(save.collection, wild.pokemon.id), true);
+
+  const other = createNewSave();
+  finishCombat(other, wild, "pokeBall", () => 0, { kind: "singleType", type: "normal" });
+  assert.deepEqual(other.team, [wild.pokemon.id]);
+});
+
 test("a full team does not change", () => {
   const save = createNewSave();
   save.team = [10, 11, 12, 13, 14, 15];
@@ -217,6 +228,15 @@ test("an evolution spends 3 normal copies, keeps the last one and joins the team
   assert.equal(evolve(save, pokedex, findPokemon(2)), true);
   assert.deepEqual(save.collection, { 1: { normal: 1, shiny: 0 }, 2: { normal: 1, shiny: 0 } });
   assert.deepEqual(save.team, [1, 2]);
+});
+
+test("during a challenge of one type, an evolution without this type stays out of the team", () => {
+  const save = createNewSave();
+  save.collection[1] = { normal: 4, shiny: 0 };
+  save.team = [1];
+  assert.equal(evolve(save, pokedex, findPokemon(2), { kind: "singleType", type: "fire" }), true);
+  assert.equal(isCaught(save.collection, 2), true);
+  assert.deepEqual(save.team, [1]);
 });
 
 test("a shiny copy is never spent and can be the one kept", () => {

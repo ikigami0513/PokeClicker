@@ -4,6 +4,7 @@
 // evolves into every missing species it can. It never uses the shiny lab.
 // Then it hunts the missing legendary Pokémon, with and without a lure, and keeps its Hyper Balls
 // for them.
+// Last, it compares each challenge with the normal run, in the middle and at the end of the game.
 // Usage: npm run simulate [-- <taps per second>]
 import { NEXT_FIGHT_DELAY_MS, STARTER_IDS } from "../src/balance.ts";
 import { ZONES, isSameZone } from "../src/biomes.ts";
@@ -11,23 +12,28 @@ import type { Zone } from "../src/biomes.ts";
 import {
   getBallPrice,
   getBestTeam,
+  getCaptureChance,
   getClickDamage,
   getClickUpgradeCost,
   getFurthestZone,
   getLurePrice,
   getPokedexProgress,
+  getReward,
+  getShinyRate,
   getTeamPower,
   getWorldProgress,
   getZoneInhabitants,
   hasEvolutionCopies,
   isCaught,
+  matchesChallenge,
 } from "../src/game.ts";
 import type { Random } from "../src/game.ts";
 import { pokedex } from "../src/pokedex.ts";
+import { TYPE_IDS } from "../src/pokemon-types.ts";
 import { buy, buyLure, chooseStarter, evolve, finishCombat } from "../src/progress.ts";
 import { isRunOver, pickOpponent, recordCombat, startRun } from "../src/run.ts";
 import { createNewSave } from "../src/save.ts";
-import type { Collection, Pokemon, SaveData } from "../src/types.ts";
+import type { Challenge, Collection, Pokemon, SaveData } from "../src/types.ts";
 
 const DEFAULT_TAPS_PER_SECOND = 3;
 /** Compared with the given speed, for a player who taps slowly */
@@ -38,6 +44,10 @@ const SEEDS = [1, 2, 3];
 const SECONDS_BETWEEN_RUNS = 5;
 /** During the hunt, a click upgrade must leave the price of this many lures and Hyper Balls. */
 const RESERVED_RUNS = 3;
+/** Species caught for the comparison of the challenges in the middle of the game */
+const MIDDLE_SPECIES = 400;
+/** Runs in each open zone, for each kind of run */
+const COMPARED_RUNS = 10;
 
 function parseTapsPerSecond(arg: string | undefined): number {
   if (arg === undefined) return DEFAULT_TAPS_PER_SECOND;
@@ -99,6 +109,9 @@ interface GameResult {
   game: Totals;
   /** Money left at the end of the game. The rest was spent. */
   left: number;
+  /** Copies of the save, in the middle and at the end of the game */
+  middle: SaveData;
+  end: SaveData;
   hunt: Totals;
   huntWithLure: Totals;
 }
@@ -171,16 +184,112 @@ function simulate(speeds: readonly number[], random: Random, starter: number): G
   const save = createNewSave();
   chooseStarter(save, starter);
   const game = createTotals(speeds);
+  let middle: SaveData | null = null;
   while (!isComplete(save.collection)) {
     simulateRun(save, pickZone(save.collection), false, speeds, random, game);
     evolveMissing(save);
+    if (middle === null && getPokedexProgress(pokedex, save.collection).caught >= MIDDLE_SPECIES) {
+      middle = structuredClone(save);
+    }
   }
   return {
     game,
     left: save.money,
+    middle: middle ?? structuredClone(save),
+    end: structuredClone(save),
     hunt: simulateHunt(structuredClone(save), false, speeds, random),
     huntWithLure: simulateHunt(structuredClone(save), true, speeds, random),
   };
+}
+
+type RunKind = "normal" | Challenge["kind"];
+
+/** Average of several runs, with the gains per hour */
+interface Gains {
+  /** For one run */
+  seconds: number;
+  money: number;
+  captures: number;
+  shinies: number;
+}
+
+/** With the best team that the challenge allows. For one type, the type that deals the most. */
+function prepareRun(
+  save: SaveData,
+  zone: Zone,
+  kind: RunKind,
+): { team: number[]; challenge: Challenge | null } {
+  const opponents = getZoneInhabitants(pokedex, zone);
+  if (kind !== "singleType") {
+    const team = getBestTeam(pokedex, save.collection, opponents);
+    return { team, challenge: kind === "normal" ? null : { kind } };
+  }
+  const choices = TYPE_IDS.map((type) => {
+    const challenge: Challenge = { kind, type };
+    const allowed = pokedex.filter((pokemon) => matchesChallenge(pokemon, challenge));
+    const team = getBestTeam(allowed, save.collection, opponents);
+    return { team, challenge, power: getTeamPower(pokedex, save.collection, team, opponents) };
+  });
+  return choices.reduce((best, choice) => (choice.power > best.power ? choice : best));
+}
+
+/**
+ * Runs in the zone that change nothing in the save. The captures and the shinies are the expected
+ * ones, not random draws: a shiny is too rare to be counted.
+ */
+function measureRuns(
+  save: SaveData,
+  zone: Zone,
+  kind: RunKind,
+  speed: number,
+  random: Random,
+): Gains {
+  const { team, challenge } = prepareRun(save, zone, kind);
+  const shinyRate = getShinyRate(pokedex, save.collection, zone, challenge);
+  let seconds = 0;
+  let money = 0;
+  let captures = 0;
+  for (let i = 0; i < COMPARED_RUNS; i++) {
+    const run = startRun(zone, false, challenge);
+    while (!isRunOver(run)) {
+      const wild = pickOpponent(run, pokedex, save.collection, random);
+      const teamPower = getTeamPower(pokedex, save.collection, team, [wild.pokemon]);
+      const taps = wild.maxHp / getClickDamage(save.upgrades, teamPower);
+      const reward = getReward(wild, challenge);
+      seconds += taps / speed + NEXT_FIGHT_DELAY_MS / 1000;
+      money += reward;
+      captures += getCaptureChance(wild.pokemon, "pokeBall");
+      recordCombat(run, wild, { captured: false, reward });
+    }
+    seconds += SECONDS_BETWEEN_RUNS;
+  }
+  const hours = seconds / 3600;
+  return {
+    seconds: seconds / COMPARED_RUNS,
+    money: money / hours,
+    captures: captures / hours,
+    shinies: (captures * shinyRate) / hours,
+  };
+}
+
+/** Each challenge compared with the normal run, on average over the open zones */
+function printChallenges(label: string, save: SaveData, speed: number): void {
+  const zones = getWorldProgress(pokedex, save.collection)
+    .filter(({ unlocked }) => unlocked)
+    .map(({ zone }) => zone);
+  const measure = (kind: RunKind): Gains[] =>
+    // The same seed, so that every kind of run meets the same opponents
+    zones.map((zone, index) => measureRuns(save, zone, kind, speed, createRandom(index + 1)));
+  const normal = measure("normal");
+  const kinds: Challenge["kind"][] = ["giantBoss", "singleType"];
+  for (const kind of kinds) {
+    const gains = measure(kind);
+    const compare = (key: keyof Gains): string =>
+      `x${getAverage(gains.map((gain, index) => gain[key] / normal[index][key])).toFixed(2)}`;
+    console.log(
+      `${label}, ${kind}: time ${compare("seconds")}, per hour: money ${compare("money")}, captures ${compare("captures")}, shinies ${compare("shinies")}`,
+    );
+  }
 }
 
 function getAverage(values: readonly number[]): number {
@@ -222,3 +331,5 @@ console.log(
 );
 printHunt("Legendary hunt", results.map(({ hunt }) => hunt));
 printHunt("With lures", results.map(({ huntWithLure }) => huntWithLure));
+printChallenges("Middle of the game", results[0].middle, tapsPerSecond);
+printChallenges("End of the game", results[0].end, tapsPerSecond);
