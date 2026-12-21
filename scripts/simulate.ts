@@ -10,7 +10,7 @@ import {
   getBestTeam,
   getClickDamage,
   getPokedexProgress,
-  getTeamDps,
+  getTeamPower,
   getWorldProgress,
   getZoneInhabitants,
   hasEvolutionCopies,
@@ -89,9 +89,9 @@ function simulate(tapsPerSecond: number, random: Random, starter: number): numbe
     const run = startRun(zone);
     while (!isRunOver(run)) {
       const wild = pickOpponent(run, pokedex, save.collection, random);
-      const teamDps = getTeamDps(pokedex, save.collection, save.team, [wild.pokemon]);
+      const teamPower = getTeamPower(pokedex, save.collection, save.team, [wild.pokemon]);
       // Only the taps deal damage.
-      const damagePerSecond = tapsPerSecond * getClickDamage(save.upgrades, teamDps);
+      const damagePerSecond = tapsPerSecond * getClickDamage(save.upgrades, teamPower);
       seconds += wild.maxHp / damagePerSecond + NEXT_FIGHT_DELAY_MS / 1000;
       recordCombat(run, wild, finishCombat(save, wild, "pokeBall", random));
       while (buy(save, "clickUpgrade", zone));

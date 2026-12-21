@@ -29,7 +29,7 @@ export interface StatusBar {
 
 export function createStatusBar(parent: HTMLElement): StatusBar {
   const moneyText = createElement("p", "money");
-  const dpsText = createElement("p", "team-dps");
+  const tapText = createElement("p", "tap-damage");
   const pokedexLink = createElement("a", "nav-link", "Pokédex");
   pokedexLink.href = POKEDEX_HASH;
   const worldLink = createElement("a", "nav-link", "Monde");
@@ -40,7 +40,7 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
     createElement(
       "header",
       "status",
-      createElement("div", "status-values", moneyText, dpsText),
+      createElement("div", "status-values", moneyText, tapText),
       createElement("nav", "nav", battleLink, worldLink, pokedexLink),
     ),
   );
@@ -51,7 +51,7 @@ export function createStatusBar(parent: HTMLElement): StatusBar {
     },
 
     updateTapDamage(damage) {
-      dpsText.textContent = `Tap : ${damage.toLocaleString("fr-FR")}`;
+      tapText.textContent = `Tap : ${damage.toLocaleString("fr-FR")}`;
     },
 
     showNavigation(view, hasBattle) {

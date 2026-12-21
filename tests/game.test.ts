@@ -6,7 +6,7 @@ import {
   getBallPrice,
   getBestTeam,
   getCaptureChance,
-  getCaughtByDps,
+  getCaughtByPower,
   getClickDamage,
   getClickShare,
   getClickUpgradeCost,
@@ -17,10 +17,10 @@ import {
   getFurthestZone,
   getMaxHp,
   getPokedexProgress,
-  getPokemonDps,
+  getPokemonPower,
   getReward,
-  getTeamDps,
   getTeamMultiplier,
+  getTeamPower,
   getTypeMultiplier,
   getWorldProgress,
   getZoneInhabitants,
@@ -184,7 +184,7 @@ test("click upgrades cost more each time", () => {
   assert.equal(getClickUpgradeCost({ clickLevel: 1 }), 13);
 });
 
-test("each tap deals 1 + 25% of the team DPS, rounded, and 1 point more per upgrade", () => {
+test("each tap deals 1 + 25% of the team power, rounded, and 1 point more per upgrade", () => {
   assert.equal(getClickDamage({ clickLevel: 0 }, 0), 1);
   assert.equal(getClickDamage({ clickLevel: 0 }, 10), 4);
   assert.equal(getClickDamage({ clickLevel: 0 }, 9), 3);
@@ -193,10 +193,10 @@ test("each tap deals 1 + 25% of the team DPS, rounded, and 1 point more per upgr
 });
 
 test("copies and shinies strengthen a Pokémon", () => {
-  assertClose(getPokemonDps(common, { normal: 1, shiny: 0 }), 1);
-  assertClose(getPokemonDps(common, { normal: 4, shiny: 0 }), 2);
-  assertClose(getPokemonDps(common, { normal: 0, shiny: 1 }), Math.sqrt(10));
-  assertClose(getPokemonDps(medium, { normal: 1, shiny: 0 }), 0.5);
+  assertClose(getPokemonPower(common, { normal: 1, shiny: 0 }), 1);
+  assertClose(getPokemonPower(common, { normal: 4, shiny: 0 }), 2);
+  assertClose(getPokemonPower(common, { normal: 0, shiny: 1 }), Math.sqrt(10));
+  assertClose(getPokemonPower(medium, { normal: 1, shiny: 0 }), 0.5);
 });
 
 test("each species caught adds 1% to the team multiplier of 2.68", () => {
@@ -208,17 +208,17 @@ test("each species caught adds 1% to the team multiplier of 2.68", () => {
 test("only the team attacks, with the sum of what its members bring", () => {
   const count = { normal: 6, shiny: 1 };
   const collection = { 1: count, 2: count };
-  assert.equal(getTeamDps(pokedex, collection, []), 0);
-  assertClose(getTeamDps(pokedex, collection, [2]), 2 * 2.68 * 1.02);
-  assertClose(getTeamDps(pokedex, collection, [1, 2]), 6 * 2.68 * 1.02);
+  assert.equal(getTeamPower(pokedex, collection, []), 0);
+  assertClose(getTeamPower(pokedex, collection, [2]), 2 * 2.68 * 1.02);
+  assertClose(getTeamPower(pokedex, collection, [1, 2]), 6 * 2.68 * 1.02);
   // A Pokémon of the team that is not caught brings nothing.
-  assertClose(getTeamDps(pokedex, collection, [1, 4]), 4 * 2.68 * 1.02);
+  assertClose(getTeamPower(pokedex, collection, [1, 4]), 4 * 2.68 * 1.02);
 });
 
 test("the best team takes the species that bring the most", () => {
   const collection = { 1: caught, 2: { normal: 16, shiny: 0 }, 3: { normal: 0, shiny: 0 }, 4: caught };
   // Ties keep the order of the Pokédex, and the legendary one is not caught.
-  assert.deepEqual(getCaughtByDps(pokedex, collection), [medium, common, seaCommon]);
+  assert.deepEqual(getCaughtByPower(pokedex, collection), [medium, common, seaCommon]);
   assert.deepEqual(getBestTeam(pokedex, collection), [2, 1, 4]);
   const full = Object.fromEntries(fullPokedex.map(({ id }) => [id, caught]));
   assert.equal(getBestTeam(fullPokedex, full).length, 6);
@@ -252,14 +252,14 @@ test("a Pokémon attacks with the best of its types, on average over the opponen
 
 test("the team deals damage according to the types of the opponent", () => {
   const collection = { 6: caught, 7: caught };
-  assertClose(getTeamDps([water, fire], collection, [6, 7]), 2 * 2.68 * 1.02);
-  assertClose(getTeamDps([water, fire], collection, [6, 7], [fire]), 2.5 * 2.68 * 1.02);
+  assertClose(getTeamPower([water, fire], collection, [6, 7]), 2 * 2.68 * 1.02);
+  assertClose(getTeamPower([water, fire], collection, [6, 7], [fire]), 2.5 * 2.68 * 1.02);
 });
 
 test("the best team for a zone deals the most damage to its inhabitants", () => {
   const collection = { 6: caught, 7: { normal: 4, shiny: 0 } };
-  assert.deepEqual(getCaughtByDps([water, fire], collection), [fire, water]);
-  assert.deepEqual(getCaughtByDps([water, fire], collection, [fire]), [water, fire]);
+  assert.deepEqual(getCaughtByPower([water, fire], collection), [fire, water]);
+  assert.deepEqual(getCaughtByPower([water, fire], collection, [fire]), [water, fire]);
   assert.deepEqual(getBestTeam([water, fire], collection, [fire]), [6, 7]);
   // The legendary Pokémon only appear as a boss.
   assert.deepEqual(getZoneInhabitants(pokedex, sea), [seaCommon]);

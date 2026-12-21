@@ -43,10 +43,10 @@ const SPARKLES: readonly { x: number; y: number; delay: number }[] = [
 export interface BattleScreen {
   showCombat(combat: Combat, run: Run, sprite: HTMLImageElement): void;
   /**
-   * Damage of one tap against the opponent. The two DPS, against it and without the types, give
-   * the effectiveness. Hidden without a team.
+   * Damage of one tap against the opponent. The two powers of the team, against it and
+   * without the types, give the effectiveness. Hidden without a team.
    */
-  showTapDamage(damage: number, dps: number, neutralDps: number): void;
+  showTapDamage(damage: number, power: number, neutralPower: number): void;
   updateHp(combat: Combat): void;
   /** Coordinates are relative to the battle area. */
   showHit(damage: number, x: number, y: number): void;
@@ -196,10 +196,10 @@ export function createBattleScreen(
       if (wild.shiny) animateSparkles();
     },
 
-    showTapDamage(damage, dps, neutralDps) {
-      teamText.hidden = neutralDps === 0;
-      if (neutralDps === 0) return;
-      const effectiveness = dps / neutralDps;
+    showTapDamage(damage, power, neutralPower) {
+      teamText.hidden = neutralPower === 0;
+      if (neutralPower === 0) return;
+      const effectiveness = power / neutralPower;
       const value = damage.toLocaleString("fr-FR");
       teamText.textContent = `Équipe ${formatMultiplier(effectiveness)} · ${value} par tap`;
       markEffectiveness(teamText, effectiveness);

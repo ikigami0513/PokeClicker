@@ -12,7 +12,7 @@ import {
   getClickDamage,
   getFurthestZone,
   getPokedexProgress,
-  getTeamDps,
+  getTeamPower,
   isCaught,
 } from "./game.ts";
 import { pokedex } from "./pokedex.ts";
@@ -45,13 +45,13 @@ interface Battle {
   combat: Combat;
   /** Furthest open zone at the start of the run, to announce a new one in the summary */
   furthestZone: Zone;
-  /** Team DPS against the current opponent, the base of the taps */
-  dps: number;
+  /** Team power against the current opponent, the base of the taps */
+  power: number;
 }
 
 const save = loadGame();
 /** Without the types: the base of the tap shown in the status bar */
-let teamDps = getTeamDps(pokedex, save.collection, save.team);
+let teamPower = getTeamPower(pokedex, save.collection, save.team);
 let selectedBall: Ball = "pokeBall";
 /** Null until the player chooses a zone */
 let battle: Battle | null = null;
@@ -75,7 +75,7 @@ app.append(battleView, worldView, pokedexView, detailsView, teamView, starterVie
 
 const battleScreen = createBattleScreen(battleView, (x, y) => {
   if (battle === null || isOver(battle.combat)) return;
-  const damage = getClickDamage(save.upgrades, battle.dps);
+  const damage = getClickDamage(save.upgrades, battle.power);
   battleScreen.showHit(damage, x, y);
   hit(battle, damage);
 });
@@ -127,10 +127,11 @@ const detailsScreen = createDetailsScreen(
   (base, target) => {
     if (!evolve(save, pokedex, target)) return;
     saveGame(save);
-    teamDps = getTeamDps(pokedex, save.collection, save.team);
+    teamPower = getTeamPower(pokedex, save.collection, save.team);
     // The fight in progress is not on display, but its taps change too.
     if (battle !== null) {
-      battle.dps = getTeamDps(pokedex, save.collection, save.team, [battle.combat.wild.pokemon]);
+      const opponents = [battle.combat.wild.pokemon];
+      battle.power = getTeamPower(pokedex, save.collection, save.team, opponents);
       showTapDamage(battle);
     }
     pokedexScreen.update(save.collection, base);
@@ -144,7 +145,7 @@ const teamScreen = createTeamScreen(teamView, pokedex, (team) => {
   if (teamZone === null) return;
   save.team = team;
   saveGame(save);
-  teamDps = getTeamDps(pokedex, save.collection, save.team);
+  teamPower = getTeamPower(pokedex, save.collection, save.team);
   beginRun(teamZone);
   // Replaces the team screen, so that the back button does not open it again.
   history.replaceState(null, "", "#");
@@ -156,7 +157,7 @@ const starters = pokedex.filter(({ id }) => STARTER_IDS.includes(id));
 createStarterScreen(starterView, starters, (pokemon) => {
   chooseStarter(save, pokemon.id);
   saveGame(save);
-  teamDps = getTeamDps(pokedex, save.collection, save.team);
+  teamPower = getTeamPower(pokedex, save.collection, save.team);
   pokedexScreen.update(save.collection, pokemon);
   updateProgress();
   showCurrentView();
@@ -215,7 +216,7 @@ function showRegion(region: RegionId): void {
  */
 function updateProgress(): void {
   statusBar.updateMoney(save.money);
-  statusBar.updateTapDamage(getClickDamage(save.upgrades, teamDps));
+  statusBar.updateTapDamage(getClickDamage(save.upgrades, teamPower));
   worldScreen.update(save.collection, getRunZone());
   if (battle === null) return;
   const priceZone = getFurthestZone(pokedex, save.collection);
@@ -229,7 +230,8 @@ function hit(current: Battle, damage: number): void {
 }
 
 function showTapDamage(current: Battle): void {
-  battleScreen.showTapDamage(getClickDamage(save.upgrades, current.dps), current.dps, teamDps);
+  const damage = getClickDamage(save.upgrades, current.power);
+  battleScreen.showTapDamage(damage, current.power, teamPower);
 }
 
 /**
@@ -238,7 +240,7 @@ function showTapDamage(current: Battle): void {
  */
 function showCombat(current: Battle, sprite: HTMLImageElement): void {
   const { combat, run } = current;
-  current.dps = getTeamDps(pokedex, save.collection, save.team, [combat.wild.pokemon]);
+  current.power = getTeamPower(pokedex, save.collection, save.team, [combat.wild.pokemon]);
   battleScreen.showCombat(combat, run, sprite);
   showTapDamage(current);
   updateProgress();
@@ -259,7 +261,7 @@ function beginRun(zone: Zone): void {
   const wild = pickOpponent(run, pokedex, save.collection);
   const furthestZone = getFurthestZone(pokedex, save.collection);
   // The damage is set by showCombat.
-  battle = { run, combat: startCombat(wild), furthestZone, dps: 0 };
+  battle = { run, combat: startCombat(wild), furthestZone, power: 0 };
   showCombat(battle, loadSprite(wild));
 }
 
@@ -270,7 +272,7 @@ function endCombat(current: Battle): void {
   recordCombat(run, wild, result);
   saveGame(save);
   selectedBall = getUsableBall(save.balls, selectedBall);
-  teamDps = getTeamDps(pokedex, save.collection, save.team);
+  teamPower = getTeamPower(pokedex, save.collection, save.team);
   battleScreen.showResult(result, wild.shiny);
   // A knockout only happens on the battle view, so the team screen is never open here.
   if (result.captured) {

@@ -15,7 +15,7 @@ import {
   getCaptureChance,
   getEvolutionRequirement,
   getEvolutions,
-  getPokemonDps,
+  getPokemonPower,
   getTeamMultiplier,
   isZoneOpen,
 } from "./game.ts";
@@ -108,12 +108,12 @@ export function createDetailsScreen(
 
   function updateCopies(pokemon: Pokemon, collection: Collection): void {
     const count = collection[pokemon.id] ?? { normal: 0, shiny: 0 };
-    const dps = getPokemonDps(pokemon, count) * getTeamMultiplier(pokedex, collection);
+    const power = getPokemonPower(pokemon, count) * getTeamMultiplier(pokedex, collection);
     imageChoice.hidden = count.normal === 0 || count.shiny === 0;
     rows.replaceChildren(
       createRow("Zone", getZoneName(pokemon)),
       createRow("Exemplaires", formatCounts(count)),
-      createRow("Puissance en équipe", formatNumber(dps, 1)),
+      createRow("Puissance en équipe", formatNumber(power, 1)),
       ...BALLS.map(({ ball, label }) =>
         createRow(`Capture, ${label}`, formatPercent(getCaptureChance(pokemon, ball))),
       ),

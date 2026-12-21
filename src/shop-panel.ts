@@ -62,7 +62,7 @@ export function createShopPanel(
       for (const { item, detail, button } of shopButtons) {
         const price = getPrice(save, item, priceZone);
         const money = formatMoney(price);
-        // The click upgrade also shows the share of the team DPS dealt by each tap.
+        // The click upgrade also shows the share of the team power dealt by each tap.
         const share = formatPercent(getClickShare(save.upgrades));
         detail.textContent = item === "clickUpgrade" ? `${share} · ${money}` : money;
         button.disabled = save.money < price;

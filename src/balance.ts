@@ -45,24 +45,24 @@ export const SHINY_RATE = 1 / 100;
 // Money
 export const MONEY_PER_HP = 0.2;
 
-// Click damage: the only damage. Each tap deals a share of the team DPS against the opponent, so
+// Click damage: the only damage. Each tap deals a share of the team power against the opponent, so
 // the types count.
 export const BASE_CLICK_DAMAGE = 1;
-/** Share of the team DPS dealt by each tap, before the upgrades */
-export const CLICK_TEAM_DPS_SHARE = 0.25;
+/** Share of the team power dealt by each tap, before the upgrades */
+export const CLICK_TEAM_POWER_SHARE = 0.25;
 /** Added to that share by each click upgrade */
 export const CLICK_SHARE_PER_LEVEL = 0.01;
 export const CLICK_UPGRADE_BASE_COST = 10;
 export const CLICK_UPGRADE_COST_GROWTH = 1.25;
 
-// Team DPS: the power of the team, which only makes the taps stronger
+// Team power: it only makes the taps stronger
 /** Most Pokémon in a team */
 export const TEAM_SIZE = 6;
 /** Applied to what the members of the team bring */
-export const TEAM_DPS_MULTIPLIER = 2.68;
-/** Added to the team DPS for each species caught, in the team or not, legendary ones included */
+export const TEAM_POWER_MULTIPLIER = 2.68;
+/** Added to the team power for each species caught, in the team or not, legendary ones included */
 export const COLLECTION_BONUS_PER_SPECIES = 0.01;
-export const DPS_PER_ATTACK = 0.01;
+export const POWER_PER_ATTACK = 0.01;
 /** A shiny counts as this many normal copies. */
 export const SHINY_COPIES = 10;
 

@@ -6,11 +6,10 @@ import {
   BOSS_HP_MULTIPLIER,
   BOSS_REWARD_MULTIPLIER,
   CLICK_SHARE_PER_LEVEL,
-  CLICK_TEAM_DPS_SHARE,
+  CLICK_TEAM_POWER_SHARE,
   CLICK_UPGRADE_BASE_COST,
   CLICK_UPGRADE_COST_GROWTH,
   COLLECTION_BONUS_PER_SPECIES,
-  DPS_PER_ATTACK,
   EVOLUTION_COST,
   FIRST_DIFFICULTY_AFTER_KANTO,
   HP_PER_BASE_HP,
@@ -23,10 +22,11 @@ import {
   MONEY_PER_HP,
   NO_EFFECT_MULTIPLIER,
   NOT_VERY_EFFECTIVE_MULTIPLIER,
+  POWER_PER_ATTACK,
   SHINY_COPIES,
   SHINY_RATE,
   SUPER_EFFECTIVE_MULTIPLIER,
-  TEAM_DPS_MULTIPLIER,
+  TEAM_POWER_MULTIPLIER,
   TEAM_SIZE,
   UNLOCK_RATE,
 } from "./balance.ts";
@@ -141,14 +141,14 @@ export function getReward({ maxHp, boss }: WildPokemon): number {
   return Math.max(1, Math.round(maxHp * MONEY_PER_HP * multiplier));
 }
 
-/** Share of the team DPS dealt by each tap */
+/** Share of the team power dealt by each tap */
 export function getClickShare(upgrades: Upgrades): number {
-  return CLICK_TEAM_DPS_SHARE + upgrades.clickLevel * CLICK_SHARE_PER_LEVEL;
+  return CLICK_TEAM_POWER_SHARE + upgrades.clickLevel * CLICK_SHARE_PER_LEVEL;
 }
 
-/** The team DPS is the one against the opponent, so the types count for the taps too. */
-export function getClickDamage(upgrades: Upgrades, teamDps: number): number {
-  return BASE_CLICK_DAMAGE + Math.round(teamDps * getClickShare(upgrades));
+/** The team power is the one against the opponent, so the types count for the taps too. */
+export function getClickDamage(upgrades: Upgrades, teamPower: number): number {
+  return BASE_CLICK_DAMAGE + Math.round(teamPower * getClickShare(upgrades));
 }
 
 /** Cost of the next click upgrade */
@@ -190,41 +190,41 @@ export function getEffectiveness(attacker: Pokemon, opponents: readonly Pokemon[
  * What one species brings to the team, before the multiplier. Extra copies help less and less
  * (square root).
  */
-export function getPokemonDps(pokemon: Pokemon, { normal, shiny }: CaptureCount): number {
-  return pokemon.attack * DPS_PER_ATTACK * Math.sqrt(normal + shiny * SHINY_COPIES);
+export function getPokemonPower(pokemon: Pokemon, { normal, shiny }: CaptureCount): number {
+  return pokemon.attack * POWER_PER_ATTACK * Math.sqrt(normal + shiny * SHINY_COPIES);
 }
 
 /** Applied to what each member of the team brings. Each species caught makes it bigger. */
 export function getTeamMultiplier(pokedex: readonly Pokemon[], collection: Collection): number {
   const { caught } = getPokedexProgress(pokedex, collection);
-  return TEAM_DPS_MULTIPLIER * (1 + caught * COLLECTION_BONUS_PER_SPECIES);
+  return TEAM_POWER_MULTIPLIER * (1 + caught * COLLECTION_BONUS_PER_SPECIES);
 }
 
 /**
  * Only the members of the team attack. Against the given opponents, the types count, on average
  * if there are several.
  */
-export function getTeamDps(
+export function getTeamPower(
   pokedex: readonly Pokemon[],
   collection: Collection,
   team: readonly number[],
   opponents: readonly Pokemon[] = [],
 ): number {
-  let dps = 0;
+  let power = 0;
   for (const pokemon of pokedex) {
     const count = collection[pokemon.id];
     if (count !== undefined && team.includes(pokemon.id)) {
-      dps += getPokemonDps(pokemon, count) * getEffectiveness(pokemon, opponents);
+      power += getPokemonPower(pokemon, count) * getEffectiveness(pokemon, opponents);
     }
   }
-  return dps * getTeamMultiplier(pokedex, collection);
+  return power * getTeamMultiplier(pokedex, collection);
 }
 
 /**
  * Caught Pokémon, from the one that deals the most damage to the given opponents. Ties keep the
  * order of the Pokédex.
  */
-export function getCaughtByDps(
+export function getCaughtByPower(
   pokedex: readonly Pokemon[],
   collection: Collection,
   opponents: readonly Pokemon[] = [],
@@ -233,10 +233,10 @@ export function getCaughtByDps(
     .flatMap((pokemon) => {
       const count = collection[pokemon.id];
       if (count === undefined || !isCaught(collection, pokemon.id)) return [];
-      const dps = getPokemonDps(pokemon, count) * getEffectiveness(pokemon, opponents);
-      return [{ pokemon, dps }];
+      const power = getPokemonPower(pokemon, count) * getEffectiveness(pokemon, opponents);
+      return [{ pokemon, power }];
     })
-    .sort((a, b) => b.dps - a.dps)
+    .sort((a, b) => b.power - a.power)
     .map(({ pokemon }) => pokemon);
 }
 
@@ -245,7 +245,7 @@ export function getBestTeam(
   collection: Collection,
   opponents: readonly Pokemon[] = [],
 ): number[] {
-  return getCaughtByDps(pokedex, collection, opponents)
+  return getCaughtByPower(pokedex, collection, opponents)
     .slice(0, TEAM_SIZE)
     .map(({ id }) => id);
 }

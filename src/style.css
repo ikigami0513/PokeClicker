@@ -17,7 +17,7 @@
   --color-text: #26304f;
   --color-muted: #41465a;
   --color-button: #cdc7bc;
-  --color-main: #2f8a4a;
+  --color-main: #2d8548;
   --color-selected: #d6c07c;
   --color-team: #a5bea3;
   --color-accent: #f2b632;
@@ -228,13 +228,13 @@ body {
 }
 
 .hp-text,
-.team-dps,
+.tap-damage,
 .battle-team {
   color: var(--color-muted);
 }
 
 .hp-text,
-.team-dps,
+.tap-damage,
 .battle-team,
 .money,
 .biome-count,
@@ -769,7 +769,7 @@ body {
 }
 
 .type-water {
-  background-color: #6390f0;
+  background-color: #6f99f1;
 }
 
 .type-electric {
@@ -801,7 +801,7 @@ body {
 }
 
 .type-psychic {
-  background-color: #f95587;
+  background-color: #fa6894;
 }
 
 .type-bug {

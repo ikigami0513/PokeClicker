@@ -11,11 +11,11 @@ import {
 } from "./dom.ts";
 import {
   getBestTeam,
-  getCaughtByDps,
+  getCaughtByPower,
   getEffectiveness,
-  getPokemonDps,
-  getTeamDps,
+  getPokemonPower,
   getTeamMultiplier,
+  getTeamPower,
   getZoneInhabitants,
 } from "./game.ts";
 import { TYPE_IDS } from "./pokemon-types.ts";
@@ -72,7 +72,7 @@ export function createTeamScreen(
   const title = createElement("h1", "team-title");
   const zoneTypes = createElement("ul", "types");
   const slots = createElement("ul", "team-slots");
-  const dpsText = createElement("p", "team-preview");
+  const powerText = createElement("p", "team-preview");
   const bestButton = createElement("button", "panel-button", "Meilleure équipe");
   bestButton.type = "button";
   bestButton.addEventListener("click", () => {
@@ -90,7 +90,7 @@ export function createTeamScreen(
       title,
       zoneTypes,
       slots,
-      dpsText,
+      powerText,
       createElement("div", "team-actions", bestButton, launchButton),
     ),
     grid,
@@ -127,15 +127,15 @@ export function createTeamScreen(
   function createCell(pokemon: Pokemon, multiplier: number): HTMLButtonElement {
     const count = collection[pokemon.id] ?? { normal: 0, shiny: 0 };
     const effectiveness = getEffectiveness(pokemon, opponents);
-    const dps = getPokemonDps(pokemon, count) * multiplier * effectiveness;
-    const dpsLabel = createElement("span", "cell-counts", formatNumber(dps, 1));
-    markEffectiveness(dpsLabel, effectiveness);
+    const power = getPokemonPower(pokemon, count) * multiplier * effectiveness;
+    const powerLabel = createElement("span", "cell-counts", formatNumber(power, 1));
+    markEffectiveness(powerLabel, effectiveness);
     const button = createElement(
       "button",
       "cell",
       createPicture(pokemon, collection),
       createElement("span", "cell-name", pokemon.name),
-      dpsLabel,
+      powerLabel,
     );
     button.type = "button";
     button.classList.toggle("is-shiny", count.shiny > 0);
@@ -148,11 +148,11 @@ export function createTeamScreen(
     slots.replaceChildren(
       ...Array.from({ length: TEAM_SIZE }, (_, index) => createSlot(byId.get(team[index]))),
     );
-    const dps = getTeamDps(pokedex, collection, team, opponents);
-    const neutralDps = getTeamDps(pokedex, collection, team);
-    const value = formatNumber(dps, 1);
-    dpsText.textContent = `${team.length}/${TEAM_SIZE} · Puissance dans la zone : ${value}`;
-    markEffectiveness(dpsText, neutralDps === 0 ? 1 : dps / neutralDps);
+    const power = getTeamPower(pokedex, collection, team, opponents);
+    const neutralPower = getTeamPower(pokedex, collection, team);
+    const value = formatNumber(power, 1);
+    powerText.textContent = `${team.length}/${TEAM_SIZE} · Puissance dans la zone : ${value}`;
+    markEffectiveness(powerText, neutralPower === 0 ? 1 : power / neutralPower);
     // No run without a Pokémon
     launchButton.disabled = team.length === 0;
     for (const [id, button] of cells) {
@@ -164,7 +164,7 @@ export function createTeamScreen(
 
   function showList(): void {
     const multiplier = getTeamMultiplier(pokedex, collection);
-    const caught = getCaughtByDps(pokedex, collection, opponents);
+    const caught = getCaughtByPower(pokedex, collection, opponents);
     cells = new Map(caught.map((pokemon) => [pokemon.id, createCell(pokemon, multiplier)]));
     grid.replaceChildren(
       ...Array.from(cells.values(), (button) => createElement("li", "grid-item", button)),
